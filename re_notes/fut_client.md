@@ -393,3 +393,14 @@ that falls per rating point: 100 up to 80, then -3 a point to 85, -8 a point to
 Pack holds an 86+ about 1 in 6, 89+ 1 in 43, 91+ 1 in 230, a given 94 1 in 530
 (all equal weights: 1 in 4, 21, 82, 163). A first, steeper curve was judged too
 hard by the user.
+
+## Special card stats: an outside source (2026-12-03)
+
+`futwiz.com/fifa13/players` (opened once in the user's browser) lists FUT 13
+cards with rating, position, club, six stats, and item types for TOTW 1-52,
+TOTY, the TOTS sets, MOTM, transfers and upgrades. Its six columns are the
+game's `attributeList` indexes 0-5 in order: base Messi reads 93 88 84 96 43 72
+in both (its sixth column is headed PHY).
+
+Its `robots.txt` disallows list pages with query strings (`/*/players?*`,
+`/*?*page=*`), so the project does not crawl it. Card lists are not committed.
