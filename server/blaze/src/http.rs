@@ -86,6 +86,48 @@ fn easw_login() -> Reply {
     }
 }
 
+/// FUT web session id returned by `ut/auth`.
+pub const FUT_SID: &str = "fut13-local-sid-0001";
+
+/// UTC time as `YYYY-MM-DDTHH:MM:SS+0000`.
+pub fn utc_stamp(unix: u64) -> String {
+    let days = (unix / 86_400) as i64;
+    let secs = unix % 86_400;
+    // civil_from_days (Howard Hinnant)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}+0000", secs / 3600, secs / 60 % 60, secs % 60)
+}
+
+/// FUT web login reply (`POST <FUT_RS4_BASE_URL>ut/auth`, JSON request with
+/// the EASW session/token). Parsed by CardsDLL 0x10068780 when the request
+/// succeeded (state 2, 0x10068980); key ids from 0x10068010:
+/// - `sid` (0): string, stored at +0xB18 (the FUT web session).
+/// - `serverTime` (1): `YYYY-MM-DDTHH:MM:SS`, read as numbers at char
+///   offsets 0/5/8/11/14/17, stored at +0xB30.
+/// - `lastOnlineTime` (2): recognised, not stored.
+fn fut_auth() -> Reply {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let t = utc_stamp(now);
+    Reply {
+        ctype: "application/json",
+        headers: vec![],
+        body: format!(
+            "{{\"protocol\":\"http\",\"ipPort\":\"127.0.0.1:80\",\"serverTime\":\"{t}\",\"lastOnlineTime\":\"{t}\",\"sid\":\"{FUT_SID}\"}}"
+        ),
+    }
+}
+
 /// Route a request path (query string ignored) to its reply.
 fn route(path: &str) -> Option<Reply> {
     let path = path.split('?').next().unwrap_or(path);
@@ -95,6 +137,9 @@ fn route(path: &str) -> Option<Reply> {
     // "%s/v2/authentication%s" (0x006DC4F7): a suffix may follow.
     if path.starts_with("/easw/auth/v2/authentication") || path == "/easw/auth/extension" {
         return Some(easw_login());
+    }
+    if path == "/futweb/ut/auth" {
+        return Some(fut_auth());
     }
     None
 }
@@ -243,6 +288,20 @@ mod tests {
         // only when futSubVersion == the already-parsed minorVersion).
         assert!(body.find("<minorVersion>").unwrap() < body.find("<revision>").unwrap());
         assert!(route("/nope").is_none());
+    }
+
+    #[test]
+    fn fut_auth_reply_matches_parser() {
+        assert_eq!(utc_stamp(0), "1970-01-01T00:00:00+0000");
+        assert_eq!(utc_stamp(1_796_317_140), "2026-12-03T16:59:00+0000");
+        let b = route("/futweb/ut/auth").unwrap().body;
+        assert!(b.contains("\"sid\":\"fut13-local-sid-0001\""));
+        // serverTime digits sit at the offsets the parser reads
+        let i = b.find("\"serverTime\":\"").unwrap() + 14;
+        let t = &b[i..i + 19];
+        for (o, n) in [(0, 4), (5, 2), (8, 2), (11, 2), (14, 2), (17, 2)] {
+            assert!(t[o..o + n].chars().all(|c| c.is_ascii_digit()), "{t}");
+        }
     }
 
     #[test]

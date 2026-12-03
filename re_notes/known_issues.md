@@ -261,3 +261,15 @@ Mapping each bit to its popup is the next step.
   - `http.rs` answers `/easw/auth/v2/authentication*` and `/easw/auth/extension` with 200 and `EASW-Token`, `EASW-Session`, `EASW-Nucleus-Persona` (the persona id) and `EASW-Userid` headers.
   - FUT web calls (`/futweb/ut/...`) are logged as UNHANDLED 404 for now. Their request format is the next step, captured from the game's own request.
   - **Waiting on a live test.** This may also clear the EAS "unavailable" error, since EAS FC is the same EASW service.
+
+#### 2026-12-03 — Round 5: EASW login works; FUT's web login captured
+- **Live:** same "error connecting to FIFA 13 Ultimate Team" popup, but the traffic changed (log `blaze-1796317072.log`):
+  - The **EASW login succeeded.** The game posted `/v2/authenticationNucleusPersona` (form body: `nat`, `namespace`, `display_name`, `authType=ENGINE`, `skuid=395A0001`, `locale=en_US`), got our headers, and moved on to EASW calls: `GET /req/sku/395A0001/configuration`, `GET /req/personas/<id>/sku/395A0001;full`, `POST /event/.../event` (presence XML), `POST /req/.../online_stats` (SKILL/DNF/TIMEZONE), `POST /req/personas/<id>/buddies` (the Origin friends list). All got 404 for now.
+  - **FUT's web login fired:** `POST /futweb/ut/auth`, `Accept: application/json`, with JSON body `{"isReadOnly":false,"priorityLevel":5,"sku":"395A0001","nucleusPersonaPlatform":"pc","clientVersion":2,"nuc":<persona>,"nucleusPersonaId":<persona>,"nucleusPersonaDisplayName":..,"locale":"en-US","method":"cas","deviceId":..,"macAddress":..,"identification":{"EASW-Session":..,"EASW-Token":..}}`. It got 404, hence the popup.
+- **`ut/auth` reply** (CardsDLL parser `0x10068780`, key ids from `0x10068010`):
+  - `sid`: string, stored at `+0xB18`.
+  - `serverTime`: `YYYY-MM-DDTHH:MM:SS`, digits read at offsets 0/5/8/11/14/17.
+  - `lastOnlineTime`: recognised, not stored.
+  - The reply is parsed only on request success (state 2, `0x10068980`); other states go to the error path `0x100680F0`.
+- **Fix:** `http.rs` answers `ut/auth` with `{"protocol","ipPort","serverTime","lastOnlineTime","sid"}`. The next FUT calls will appear in the log as UNHANDLED. **Waiting on a live test.**
+- EASW content replies (configuration, persona profile, event, stats, buddies) are still 404. Their XML formats come next, probably behind the EAS error.
