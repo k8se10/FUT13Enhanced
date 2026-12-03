@@ -513,6 +513,11 @@ key 3 is now sent. **Not yet retested.** "EAS FC Not Connected" is also shown.
 into the local list. Packs can now hold them. **Not tested live**, including
 the card design.
 
+### 2026-12-03 — Full special card list
+The user supplied a card spreadsheet; 1022 special cards (794 in-forms, 161
+TOTS, 55 MOTM, 11 TOTY, 1 record breaker) are in the local list. **Not tested
+live.**
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

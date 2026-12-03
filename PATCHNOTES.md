@@ -15,6 +15,7 @@
 8. **The store (untested live).** Bronze, silver, gold and premium gold packs of 12 players, paid with coins or free FIFA Points; new players wait to be sent to your club.
 9. **Pack odds.** Better players are now rarer in packs, a little more with each rating point, more so above 85 and again above 90. Before, every rare gold was equally likely.
 10. **Special cards (untested live).** The server can add special versions of players from a list on your PC, and Gold and Premium Gold Packs now hold one occasionally (about 1 Premium Gold Pack in 50). The list itself is not part of the project.
+11. **All the special cards (untested live).** A downloaded card spreadsheet can be turned into your special-card list: in-forms, Team of the Season, Man of the Match, Team of the Year and the record breaker. About 1 Premium Gold Pack in 10 now holds a special.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

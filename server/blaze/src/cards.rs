@@ -21,10 +21,10 @@ const SPECIALS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/specia
 
 /// `rareflag` of each special type, which picks the card design: it is what
 /// the client gives its screens (`CARD_TOTW`, CardsDLL 0x100567ED), and the
-/// install's backgrounds are black (in-form), blue (TOTY), orange (MOTM) and
-/// blue with a metal corner (TOTS). The numbers for the last three are read
-/// off the artwork and not yet confirmed live.
-const SPECIAL_TYPES: [(&str, i64); 4] = [("totw", 3), ("toty", 5), ("motm", 8), ("tots", 11)];
+/// install's backgrounds are black (in-form), blue (TOTY), blue and red
+/// (record breaker), orange (MOTM) and blue with a metal corner (TOTS). The
+/// numbers after in-form are read off the artwork, not yet confirmed live.
+const SPECIAL_TYPES: [(&str, i64); 5] = [("totw", 3), ("toty", 5), ("record", 6), ("motm", 8), ("tots", 11)];
 
 /// FIFA position ids by name (CardsDLL 0x10173258).
 pub const POSITIONS: [(&str, i64); 17] = [

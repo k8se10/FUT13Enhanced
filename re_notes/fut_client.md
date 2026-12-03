@@ -417,8 +417,17 @@ Its `robots.txt` disallows list pages with query strings (`/*/players?*`,
   blue, 62 blue/red, 63 green, 64 orange, 65 pink, 66 teal, 67-69 blue with a
   bronze/silver/gold corner.
 - Mapping read off that: 3 in-form (black), 5 TOTY (blue), 8 MOTM (orange),
-  11 TOTS (blue with corner). **Not confirmed live.**
+  11 TOTS (blue with corner), 6 record breaker. **Not confirmed live.**
 
 The server reads special cards from `server/data/specials.txt` (the player's,
 not in git): `type|player id|rating|position|six numbers`. A rare slot gives
-one 1 time in 150.
+one 1 time in 30.
+
+## Importing a card spreadsheet (2026-12-03)
+
+`tools/import_specials.py <archive.zip>` reads a downloaded FUT 13 spreadsheet
+(Name, Rtg, Pos, Card, Nation, six numbers, page link). Ordinary rows match the
+install's database exactly by rating and six numbers (10931 of 11135 outfield
+rows), which places each special on a player. 32 rows join two cards (name
+unlike their own link) and are skipped. Result from the user's file: 1022 of
+1070 specials, including exactly the 11 TOTY.

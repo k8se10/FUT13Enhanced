@@ -28,8 +28,9 @@ pub struct Pack {
 pub const PACK_SIZE: usize = 12;
 
 /// One rare slot in this many gives a special card, when the pack's tier has
-/// one: about one Premium Gold Pack in 50. This project's own figure.
-const SPECIAL_ODDS: u64 = 150;
+/// one: about one Premium Gold Pack in 10, one Gold Pack in 30. This
+/// project's own figure.
+const SPECIAL_ODDS: u64 = 30;
 
 /// How likely one player is to be drawn, against others in the same pool. It
 /// falls a little with each rating point, faster above 85, and above 90 the
@@ -198,9 +199,9 @@ mod tests {
                 .filter(|seed| open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1).contains(&(1 << 24 | 1)))
                 .count()
         };
-        // Premium Gold, three rare slots at 1 in 150: about 60 of 3000 packs.
+        // Premium Gold, three rare slots at 1 in 30: about 290 of 3000 packs.
         let premium = found(&PACKS[3]);
-        assert!((35..=90).contains(&premium), "{premium}");
+        assert!((230..=350).contains(&premium), "{premium}");
         // Never from a pack whose tier has no special.
         assert_eq!(found(&PACKS[0]), 0);
     }
