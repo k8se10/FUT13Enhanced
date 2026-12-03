@@ -21,6 +21,7 @@
 14. **Single-player Seasons and cups (untested live).** Five divisions of ten games, and Bronze, Silver and Gold cups, against real clubs of matching strength.
 15. **The transfer market works.** Search with the usual filters, bid, Buy Now, watch auctions, send cards to the trade pile, list them and sell them (5% tax). Other sellers and buyers are simulated by the server; only player cards are on sale so far.
 16. **Seasons and cups count.** Season results add up over 10 games, with promotion, relegation, title coins and trophies; winning a cup final pays its prize.
+17. **Special card mix (untested live).** The type of a special is now drawn first: in-forms 42%, Team of the Season 35%, Team of the Year 15%, Man of the Match 6%, record breaker 2%. Within a type, high ratings are much less buried than before. Team of the Year cards go from almost unseen to about 1 special in 7; in-forms and MOTMs are rarer. These shares are this project's own.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -59,6 +60,7 @@
 34. **The game crashed when you selected a player on the transfer market.**
 35. **The Transfer Market tile showed 0 live auctions.** It now shows how many are running.
 36. **Seasons still crashed, and the Tournaments screen was given the wrong reply.** Online seasons now report a failure; online play is not offered.
+37. **"Not found" on special packs (untested live).** The four biggest Special Offers packs asked for artwork level 5 or 6; the game only has the player picture on a pack for levels 1 to 4. They now use level 4.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

@@ -25,7 +25,9 @@ pub struct Pack {
     ratings: (i64, i64),
     size: usize,
     rares: usize,
-    /// Artwork number; the install has 1 to 6.
+    /// The pack's artwork. The install has a background and an icon for 1-6,
+    /// but the player picture on the pack only for 1-4: above that the game
+    /// draws "not found".
     art: i64,
 }
 
@@ -33,6 +35,49 @@ pub struct Pack {
 /// one: about one Premium Gold Pack in 34, one Gold Pack in 100. This
 /// project's own figure.
 const SPECIAL_ODDS: u64 = 100;
+
+/// Which special a special slot holds: each type's share, by its `rareflag`
+/// (in-form 3, Team of the Season 11, Team of the Year 5, Man of the Match 8,
+/// record breaker 6). The type is drawn first, so the hundreds of in-forms
+/// don't crowd out the handful of TOTY cards. This project's own figures.
+const SPECIAL_SHARES: &[(i64, u64)] = &[(3, 42), (11, 35), (5, 15), (8, 6), (6, 2)];
+
+/// How likely one special is, against others of its type. Much flatter than
+/// `weight`: a good special should be a hope, not a rumour.
+fn special_weight(rating: i64) -> u64 {
+    (100 - 6 * (rating - 83).max(0)).max(30) as u64
+}
+
+/// One player from a pool, each as likely as `weight` says; `roll` is random.
+fn draw<'a>(pool: &[&'a Player], weight: fn(i64) -> u64, roll: u64) -> Option<&'a Player> {
+    // `left` runs out inside one player's share of the total.
+    let mut left = roll.checked_rem(pool.iter().map(|p| weight(p.rating)).sum())?;
+    pool.iter().copied().find(|p| match left.checked_sub(weight(p.rating)) {
+        Some(rest) => {
+            left = rest;
+            false
+        }
+        None => true,
+    })
+}
+
+/// A special from `pool`: first the type, by `SPECIAL_SHARES` among the types
+/// the pool has, then a card of it.
+fn draw_special<'a>(pool: &[&'a Player], kind_roll: u64, card_roll: u64) -> Option<&'a Player> {
+    let has = |kind: i64| pool.iter().any(|p| p.rare == kind);
+    let present: Vec<(i64, u64)> = SPECIAL_SHARES.iter().copied().filter(|&(kind, _)| has(kind)).collect();
+    let mut left = kind_roll.checked_rem(present.iter().map(|(_, share)| share).sum())?;
+    for (kind, share) in present {
+        match left.checked_sub(share) {
+            Some(rest) => left = rest,
+            None => {
+                let of_kind: Vec<&Player> = pool.iter().copied().filter(|p| p.rare == kind).collect();
+                return draw(&of_kind, special_weight, card_roll);
+            }
+        }
+    }
+    None
+}
 
 /// How likely one player is to be drawn, against others in the same pool. It
 /// falls with each rating point, faster above 85, and above 90 the card is
@@ -62,10 +107,10 @@ pub const PACKS: &[Pack] = &[
     Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold players, 1 rare", coins: 5000, ratings: GOLD, size: 12, rares: 1, art: 3 },
     Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold players, 3 rare", coins: 7500, ratings: GOLD, size: 12, rares: 3, art: 4 },
     Pack { id: 7, category: "special", name: "Silver Players Premium Pack", text: "12 silver players, all rare", coins: 15000, ratings: SILVER, size: 12, rares: 12, art: 2 },
-    Pack { id: 8, category: "special", name: "Jumbo Premium Gold Pack", text: "24 gold players, 7 rare", coins: 15000, ratings: GOLD, size: 24, rares: 7, art: 5 },
-    Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, art: 5 },
-    Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold players, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, art: 6 },
-    Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, art: 6 },
+    Pack { id: 8, category: "special", name: "Jumbo Premium Gold Pack", text: "24 gold players, 7 rare", coins: 15000, ratings: GOLD, size: 24, rares: 7, art: 4 },
+    Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, art: 4 },
+    Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold players, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, art: 4 },
+    Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, art: 4 },
 ];
 
 const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold"), ("special", "Special Offers")];
@@ -142,24 +187,12 @@ pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
         };
         if rare == 1 && roll().is_multiple_of(SPECIAL_ODDS) {
             let specials: Vec<&Player> = db.specials.iter().filter(tier).filter(fresh).collect();
-            if !specials.is_empty() {
-                pool = specials;
+            if let Some(won) = draw_special(&specials, roll(), roll()) {
+                out.push(won.id);
+                continue;
             }
         }
-        let state = roll();
-        let total: u64 = pool.iter().map(|p| weight(p.rating)).sum();
-        if total != 0 {
-            // `left` runs out inside one player's share of the total.
-            let mut left = state % total;
-            let won = pool.iter().find(|p| match left.checked_sub(weight(p.rating)) {
-                Some(rest) => {
-                    left = rest;
-                    false
-                }
-                None => true,
-            });
-            out.extend(won.map(|p| p.id));
-        }
+        out.extend(draw(&pool, weight, roll()).map(|p| p.id));
     }
     out
 }
@@ -212,6 +245,22 @@ mod tests {
     }
 
     #[test]
+    fn the_special_type_is_drawn_before_the_card() {
+        let card = |id, rating, rare| Player { id, name: String::new(), nation: 0, rating, position: 0, team: 0, rare, attributes: [0; 6] };
+        // 200 in-forms against one Team of the Year card.
+        let mut cards: Vec<Player> = (1..=200).map(|id| card(id, 80, 3)).collect();
+        cards.push(card(999, 96, 5));
+        let pool: Vec<&Player> = cards.iter().collect();
+        let toty = (0..570u64)
+            .filter(|&n| draw_special(&pool, n, n.wrapping_mul(0x9E37_79B9)).is_some_and(|p| p.id == 999))
+            .count();
+        // Shares 42 and 15: the TOTY card in 15 of every 57 specials.
+        assert_eq!(toty, 150);
+        assert!(draw_special(&[], 1, 1).is_none());
+        assert!(special_weight(99) >= 30 && special_weight(94) * 3 > special_weight(75));
+    }
+
+    #[test]
     fn special_cards_come_from_rare_slots_now_and_then() {
         let card = |id, rating, rare| Player { id, name: String::new(), nation: 0, rating, position: 0, team: 0, rare, attributes: [0; 6] };
         let db = CardDb {
@@ -241,7 +290,7 @@ mod tests {
     fn every_pack_has_a_category_and_names() {
         let text = descriptions();
         for p in PACKS {
-            assert!(p.id != 20 && (1..=6).contains(&p.art) && p.rares <= p.size && p.size <= 30);
+            assert!(p.id != 20 && (1..=4).contains(&p.art) && p.rares <= p.size && p.size <= 30);
             assert_eq!(PACKS.iter().filter(|o| o.id == p.id).count(), 1);
             assert!(CATEGORIES.iter().any(|(k, _)| *k == p.category));
             assert!(text.contains(&format!("FUT_STORE_PACK_{}_NAME", p.id)));
