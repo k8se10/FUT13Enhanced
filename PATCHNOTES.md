@@ -52,3 +52,4 @@
 4. **TDF member tables.** `re_notes/tdf_member_tables.md`: the on-disk member-table format, the type ids, and the classes identified so far.
 5. **Known-issues index.** Issue #2 is marked Resolved and issue #3 was added to the index table.
 6. **FIFA 09 Ultimate Team on the roadmap.** Added as issue #4 (roadmap idea, not started). The original mode was PS3 and Xbox 360 only.
+7. **FUT club data requirements.** Added as issue #5: coins, stats, free FIFA Points and the full card set, including TOTY and specials.
