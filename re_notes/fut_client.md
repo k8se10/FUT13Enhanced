@@ -197,3 +197,22 @@ No table defines a starter squad: EA's server dealt it.
   card stat indexes below 6, `players` indexes below 23.
 - Hub `activeMessage.message` is a **string** holding JSON `{message, read}`
   (`0x1015807D`, `0x100CF6C0`), not a list.
+
+## Store (partly traced 2026-12-03; not served yet)
+
+- Pack types: `GET store/purchasegroup` → `{timestamp, purchase[]}`, entry
+  parser `0x1005B1A0`.
+- `state` is one of `active`, `inactive`, `hidden` (`0x1005B663`); `saleType`
+  one of `NONE`, `QUANTITY`, `TIME`, `TIME_QUANTITY` (`0x1005B717`).
+- Categories (`0x1002A800`): `points`, `bronze`, `silver`, `gold`, `special`,
+  `mypacks`, `seasonticket`.
+- `packs/loc/storepackdescriptions.<lang>.xml` is XLIFF-style: `trans-unit`
+  with a `resname` attribute and a `source` element; the parser (`0x1015AD20`)
+  looks for `FUT_STORE_CAT_` and `DESC` names.
+- Replies: buy `{itemList, numberItems, purchasedPackId, duplicateItemIdList}`
+  (`0x100C0800`); move `{itemData[{id, pile, success, reason}]}`
+  (`0x100CA420`); quick sell `{totalCredits}` (`0x100C96A0`).
+
+Not traced: which entry field places a pack in a category (`displayGroup`
+`value` is the likely one), the `packType` and `actionType` values, and the
+exact resource names.

@@ -73,3 +73,4 @@
 14. **Online Seasons protocol.** The season stats, rules and notification, added to `re_notes/blaze_protocol.md`.
 15. **More Blaze commands.** UserSessions, CensusData, Rooms, Mail and GameReporting command names and what each reply needs, in `re_notes/blaze_protocol.md`.
 16. **EA SPORTS Football Club protocol.** `re_notes/easfc.md`: every web call, what each reply must hold, and the Blaze purchase commands.
+17. **Store findings.** Pack states, sale types, categories, the description file layout and the buy, move and quick-sell replies, in `re_notes/fut_client.md`.
