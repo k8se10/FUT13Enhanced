@@ -49,7 +49,7 @@ pub fn pack_types(now: u64) -> String {
                 prices.push(money("points", p.points));
             }
             format!(
-                "{{\"id\":{id},\"firstPartyStoreId\":{id},\"assetId\":{art},\"displayGroup\":{{\"value\":\"{cat}\",\"priority\":{id}}},\"displayGroupAssetId\":{art},\"displayGroupUseDefaultImage\":true,\"useDefaultImage\":true,\"description\":\"{text}\",\"packType\":\"{cat}\",\"currencies\":[{prices}],\"state\":\"active\",\"saleType\":\"NONE\",\"sortPriority\":{id},\"bonus\":0,\"start\":0,\"end\":0,\"isPremium\":false,\"isSeasonTicketDiscount\":false,\"unopened\":false}}",
+                "{{\"id\":{id},\"firstPartyStoreId\":{id},\"assetId\":{art},\"displayGroup\":{{\"value\":\"{cat}\",\"priority\":{id}}},\"displayGroupAssetId\":{art},\"displayGroupUseDefaultImage\":false,\"useDefaultImage\":false,\"description\":\"{text}\",\"packType\":\"{cat}\",\"currencies\":[{prices}],\"state\":\"active\",\"saleType\":\"NONE\",\"sortPriority\":{id},\"bonus\":0,\"start\":0,\"end\":0,\"isPremium\":false,\"isSeasonTicketDiscount\":false,\"unopened\":false}}",
                 id = p.id,
                 art = p.art,
                 cat = p.category,

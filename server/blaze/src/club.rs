@@ -779,7 +779,17 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
         )),
-        "tradePile" | "watchList" if method == "GET" => json(format!(
+        // Nothing has happened to this club that the feed would report
+        // (parser 0x10041FF0).
+        "eventfeed" if method == "GET" => json(format!(
+            "{{\"timestamp\":{},\"event\":[]}}",
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+        )),
+        // Which of the listed friends have a club here: none, as this
+        // server has one player (parser 0x100BF9F0).
+        "clubUser" if method == "GET" => json("{\"user\":[]}".into()),
+        // The transfer market has no listings, like the empty piles.
+        "tradePile" | "watchList" | "auctionhouse" if method == "GET" => json(format!(
             "{{\"credits\":{},\"total\":0,\"auctionInfo\":[],\"duplicateItemIdList\":[]}}",
             club.coins
         )),
@@ -934,6 +944,12 @@ mod tests {
 
         // Asked for after naming the club, then the client's own data.
         for call in ["purchased/items", "clientdata/totw"] {
+            let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
+            assert!(balanced(&r.body), "{}", r.body);
+        }
+
+        // Asked for from the hub.
+        for call in ["eventfeed", "clubUser?personaList=a,b", "auctionhouse?type=player&start=0&num=13"] {
             let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
             assert!(balanced(&r.body), "{}", r.body);
         }

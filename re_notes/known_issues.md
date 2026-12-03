@@ -453,6 +453,17 @@ Live: the rename worked, then `purchased/items` got a 404. The client always
 adds `/items` (`0x100C0390`, `0x100C2620`), so the store's buy path was wrong
 too. Fixed, plus `clientdata/totw`. Not yet retested.
 
+### 2026-12-03 — Hub reached; store softlock
+Live: entry, hub, squad load and squad save work. The store softlocked. A
+memory dump of the stuck game showed the store itself loaded (status 1, packs
+filed 1/1/2) but waiting for the game's commerce service to be in state 5;
+it was in 7, the state set by `DIME-DisconnectedState`. The game process had
+stayed open through three server restarts, and dumps from fresh logins show 5.
+Likely cause: restarting the server under a running game. **Not confirmed:**
+retest the store with a freshly launched game.
+Also served now: `eventfeed`, `clubUser`, `auctionhouse` (empty), and pack
+artwork downloads are switched off.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

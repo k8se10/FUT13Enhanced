@@ -287,3 +287,18 @@ this before serving a call, because the base path alone can be incomplete.
 
 `clientdata/totw` (`0x10155790`) has the same entry format as the other client
 data: the client's own, stored and returned.
+
+## What the store waits for (traced and dumped 2026-12-03)
+
+The store view (vtable `0x10161af8`) update at `0x100306a0` sends
+`FUTStoreReady` only when all hold:
+1. its filing flag `+0x16c` is 1 (set at the end of `0x10030090`);
+2. the store data status (`web manager + 0xf114 + 0x10`) is 1 (set by the
+   description file loader, `0x1015a170`);
+3. the game's commerce service reports state 5 (`fifa13.exe` interface
+   `0xd2fa7fb`, vtable `0x03054c98`, slot `0x9c` → `0x00F1AA90`; the state is
+   at `+0x68` of an object with vtable `0x030D5520`). State 7 is entered by
+   `DIME-DisconnectedState`.
+
+`displayGroupUseDefaultImage` / `useDefaultImage` true make the client fetch
+`packs/images/packs_backgrounds_%d.png`.
