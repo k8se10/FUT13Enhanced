@@ -381,6 +381,29 @@ Mapping each bit to its popup is the next step.
 - **Needed:** saved server-side club state (coins, points, record and stats, owned cards, squads) in place of fixed replies. FIFA Points are free, with no payment involved. The card catalogue is read from the player's own install at runtime; no EA data ships with the mod.
 - **Not started.** The first-run intro comes first (issue #3).
 
+### 2026-12-03 — Saved club and starter squad (static work, untested live)
+`server/blaze/src/club.rs` handles `POST user` (create), `GET user`,
+`user/credits`, `hub`, `squad/list`, `squad/active`, `squad/0`,
+`clientdata/pileSize`, tutorial and manager-quest data, `purchased`,
+`tradePile`, `watchList` and `ut/delete/.../user` (reset). The club is saved in
+`server/data/fut_club.txt`; delete that file to start again.
+
+From research: 22 bronze players, a manager, 7 contracts each, 500 coins (one
+source; another says 0). Project choices: which players, kits, badge, stadium
+and ball, and 100,000 free FIFA Points.
+
+Assumptions to check live:
+1. The 23rd squad place is left out of `players`, not sent as an empty card.
+2. Card ids: the club makes its own item ids (1000+ players, 2000 manager,
+   3000+ club items).
+3. Captain and all six kick takers are the first striker.
+4. Pile key 4 is the watch list.
+5. `rating`, `discardValue`, `morale`, `fitness` and the zeroed stats are
+   accepted as sent.
+
+Not done: squad saving (logged only), consumable contract cards in the starter
+pack (their `itemType` is untraced), matches, store, market, `utStats`.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

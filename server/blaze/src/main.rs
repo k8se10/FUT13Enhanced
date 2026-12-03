@@ -15,6 +15,7 @@
 
 mod handlers;
 mod cards;
+mod club;
 mod http;
 mod packet;
 mod seasons;

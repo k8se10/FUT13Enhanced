@@ -36,7 +36,7 @@ const STRIKER: i64 = 25;
 
 /// Preferred positions of a 4-4-2 starting eleven, then bench and reserves
 /// (0 GK, 3 RB, 5 CB, 7 LB, 12 RM, 14 CM, 16 LM, 25 ST).
-const SQUAD_SLOTS: [i64; 23] =
+pub const SQUAD_SLOTS: [i64; 23] =
     [0, 3, 5, 5, 7, 12, 14, 14, 16, 25, 25, 0, 5, 3, 14, 14, 25, 12, 0, 5, 7, 16, 25];
 
 pub struct Player {
@@ -46,12 +46,18 @@ pub struct Player {
     pub nation: i64,
     pub rating: i64,
     pub position: i64,
+    pub team: i64,
+    pub rare: i64,
+    /// `attribute1` to `attribute6`: the six numbers on the card.
+    pub attributes: [i64; 6],
 }
 
 pub struct CardDb {
     pub players: Vec<Player>,
     /// (card id, nation)
     pub managers: Vec<(i64, i64)>,
+    /// The manager card with the lowest `value`, for new clubs.
+    pub starter_manager: i64,
     pub balls: Vec<i64>,
     /// (card id, category: 2 home, 3 away, team id)
     pub kits: Vec<(i64, i64, i64)>,
@@ -273,15 +279,24 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
         Ok(rows(db, &meta, table, ["carddbid"])?.into_iter().map(|[id]| id).collect())
     };
     let names = strings(db, &meta, "fcc_playercards", ["lastname", "commonname"])?;
+    let cheapest_manager = rows(db, &meta, "managercards", ["carddbid", "value"])?
+        .into_iter()
+        .min_by_key(|&[id, value]| (value, id))
+        .map_or(0, |[id, _]| id);
+    let columns = [
+        "carddbid", "nation", "rating", "preferredposition", "teamid", "rare", "attribute1", "attribute2", "attribute3",
+        "attribute4", "attribute5", "attribute6",
+    ];
     let out = CardDb {
-        players: rows(db, &meta, "fcc_playercards", ["carddbid", "nation", "rating", "preferredposition"])?
+        players: rows(db, &meta, "fcc_playercards", columns)?
             .into_iter()
             .zip(names)
-            .map(|([id, nation, rating, position], [last, common])| {
+            .map(|([id, nation, rating, position, team, rare, a1, a2, a3, a4, a5, a6], [last, common])| {
                 let name = if common.is_empty() { last } else { common };
-                Player { id, name, nation, rating, position }
+                Player { id, name, nation, rating, position, team, rare, attributes: [a1, a2, a3, a4, a5, a6] }
             })
             .collect(),
+        starter_manager: cheapest_manager,
         managers: rows(db, &meta, "managercards", ["carddbid", "nation"])?.into_iter().map(|[id, n]| (id, n)).collect(),
         balls: ids("fcc_balls")?,
         kits: rows(db, &meta, "fcc_kitcards", ["carddbid", "category", "teamid"])?.into_iter().map(|[id, c, t]| (id, c, t)).collect(),
@@ -318,7 +333,7 @@ pub struct CaptainPack {
 
 impl CardDb {
     /// The first home kit that has an away kit for the same team.
-    fn kit_pair(&self) -> Option<(i64, i64)> {
+    pub fn kit_pair(&self) -> Option<(i64, i64)> {
         self.kits.iter().filter(|k| k.1 == 2).find_map(|home| {
             let away = self.kits.iter().find(|k| k.1 == 3 && k.2 == home.2)?;
             Some((home.0, away.0))
@@ -434,9 +449,9 @@ mod tests {
 
     fn fake() -> CardDb {
         let players = (1..=200)
-            .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize] })
+            .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { players, managers: vec![(1000001, 14)], balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000] }
+        CardDb { players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000] }
     }
 
     #[test]
@@ -481,6 +496,9 @@ mod tests {
         }
         let db = load(path).unwrap();
         assert_eq!(db.players.len(), 11048);
+        let club = crate::club::Club::new(&db, "Test", "TST", 1);
+        assert!(club.players[..22].iter().all(|&c| db.players.iter().any(|p| p.id == c && p.rating < 65)));
+        assert_ne!(club.manager, 0);
         let argentina = db.captain_pack(52, &[]);
         let second = db.captain_pack(52, &argentina.squad.iter().copied().filter(|&c| c != 158023).collect::<Vec<_>>());
         assert!(second.captain == 158023 && second.squad != argentina.squad && !second.squad.contains(&0));

@@ -7,6 +7,7 @@
 ### What's New
 1. **Login completes.** With the UserAuthenticated notification, FIFA 13 finishes signing in to the local server and moves on to its post-login setup. See issue #1.
 2. **Post-login replies.** postAuth, telemetry info, user settings that persist across sessions, account info, and menu text for server-provided strings. See issue #2.
+3. **Saved Ultimate Team club (untested live).** Creating a club now saves it, with 22 bronze players, a manager, 500 coins and free FIFA Points, and answers the hub, squad, credits and pile calls that follow. Squad changes aren't saved yet. See issue #5.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
