@@ -294,6 +294,11 @@ impl Club {
     /// the saved squad stays as it was.
     pub fn save_squad(&mut self, body: &str) -> Option<()> {
         let request = json::parse(body)?;
+        // A rename (body built by 0x100B0A50) sends only `id` and the name.
+        if request.get("players").is_none() {
+            self.squad_name = clean(request.get("squadName")?.str()?, 32);
+            return Some(());
+        }
         let item_id = |v: &Value| v.get("id").and_then(Value::int);
         let mut next = [0i64; 23];
         let players = request.get("players")?.items();
@@ -463,6 +468,9 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             eprintln!("could not reset the club: {e}");
             return None;
         }
+        for name in ["tutorialpopups", "managerquest"] {
+            let _ = std::fs::remove_file(file.with_extension(format!("{name}.json")));
+        }
         return json("{}".into());
     }
     let call = path.strip_prefix("/futweb/ut/game/fifa13/")?;
@@ -528,8 +536,19 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "clientdata/pileSize" => json(format!(
             "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
         )),
+        // The client's own data: kept as sent and handed back.
         "clientdata/tutorialpopups" | "clientdata/managerquest" => {
-            json(if method == "GET" { "{\"entries\":[]}".into() } else { "{}".into() })
+            let name = call.rsplit('/').next()?;
+            let kept = file.with_extension(format!("{name}.json"));
+            if method == "GET" {
+                return json(std::fs::read_to_string(kept).unwrap_or_else(|_| "{\"entries\":[]}".into()));
+            }
+            if json::parse(body).is_some_and(|v| v.get("entries").is_some())
+                && let Err(e) = std::fs::write(&kept, body)
+            {
+                eprintln!("could not save {name}: {e}");
+            }
+            json("{}".into())
         }
         "purchased" if method == "GET" => json("{\"itemData\":[],\"duplicateItemIdList\":[]}".into()),
         "tradePile" | "watchList" if method == "GET" => json(format!(
@@ -618,6 +637,15 @@ mod tests {
         let saved = Club::load(&file).unwrap();
         assert_eq!((saved.slots[0], saved.slots[1], saved.captain, saved.kicktakers[2]), (b, a, a, b));
         assert_eq!((saved.formation.as_str(), saved.squad_name.as_str()), ("f433", "New XI"));
+        route_at(&file, &db, "PUT", squad, "{\"id\":0,\"squadName\":\"Renamed\"}").unwrap();
+        let mut saved = saved;
+        saved.squad_name = "Renamed".into();
+        assert_eq!(Club::load(&file).unwrap(), saved);
+        let quest = "/futweb/ut/game/fifa13/clientdata/managerquest";
+        let sent = "{\"entries\":[{\"key\":1,\"value\":2}]}";
+        route_at(&file, &db, "PUT", quest, sent).unwrap();
+        assert_eq!(route_at(&file, &db, "GET", quest, "").unwrap().body, sent);
+        let _ = std::fs::remove_file(file.with_extension("managerquest.json"));
         // A player the club does not own, or used twice, changes nothing.
         for bad in ["{\"players\":[{\"index\":0,\"itemData\":{\"id\":5}}]}", "{\"players\":[]}", "not json"] {
             route_at(&file, &db, "PUT", squad, bad).unwrap();
