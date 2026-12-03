@@ -14,6 +14,7 @@
 //! Logs: D:\FUT 13\server\logs\blaze-<unix time>.log (+ stdout)
 
 mod handlers;
+mod cards;
 mod http;
 mod packet;
 mod settings;
@@ -62,6 +63,13 @@ async fn main() -> std::io::Result<()> {
     log.log(&format!("logging to {path}"));
 
     // HTTP file server (FUT boot config, ...)
+    match cards::init() {
+        Ok(db) => log.log(&format!(
+            "card database: {} players, {} managers, {} kits (from the game install)",
+            db.players.len(), db.managers.len(), db.kits.len()
+        )),
+        Err(e) => log.log(&format!("card database NOT loaded, FUT card content will 404: {e}")),
+    }
     tokio::spawn(http::run(log.clone()));
 
     // Redirector (SSLv3)

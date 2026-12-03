@@ -323,6 +323,15 @@ Mapping each bit to its popup is the next step.
 - **Served:** an empty list, the true state for a new player, so FUT's intro should run. **Waiting on a live test.**
 - Action names also in the DLL: `ICEBREAKER_{ENGLISH,FRENCH,GERMAN,ITALIAN}_CAPTAIN_SELECTED` and `ICEBREAKER_ARGENTINIAN_SELECTED`. These belong to the captain-selection intro; the server will need to store actions the game reports.
 
+#### 2026-12-03 — Round 12: the captain intro needs EA's content server
+- **Live (log `blaze-1796318050.log`):** `user/action` was accepted. Nothing else reached the server, and FUT logged out about 10 s later.
+- **Cause:** the intro screen (`futPackSelect`) next asks for `packs/icebreaker/icebreakerpacklist.json` (class vtable `0x10180DCC`) from the **content** base URL, not the web API. That base is `FUTDYNAMICMESSAGES_URL_BASE` + `/fut/`; without the key it is `http://content.lt.easfc.ea.com:8080/onlineAssets/2012/fut/` (`0x10052C51`–`0x10052D79`). The server never sent the key. The executable also uses it for dynamic messages, so it may be the main-menu news error as well (unconfirmed).
+- **Pack list** (parser `0x10159F40`, entry `0x10159AB0`): `packList` of `{id, image, formation, manager, squad[23], squadActives[6], kicktakers[6], itemList[10], bidPrices[10], buyoutPrices[10]}`. `image` 0–4 selects the captain art. Captain order (switch `0x100722B5`): French, English, Argentinian, German, Italian.
+- **Card ids:** the client resolves `id & 0xFFFFFF` against `carddbid` in its own database (`0x1005660E`); other card types are found by looking the id up in their tables (`0x10054430`).
+- **Card database:** `data/db/cards_ng_db.db` in `cards0.big` (t3db, stored raw): 11,048 player cards (`carddbid` = player id), plus managers, kits, badges, stadiums and balls. Every player row is a base version, so TOTY and other special cards are not in it. Reader: `tools/re/t3db.py`.
+- **Change:** the config key now points at `http://127.0.0.1/content`, and `server/blaze/src/cards.rs` builds five captain packs from the install: the nation's best player plus silver teammates in a 4-4-2.
+- **Assumed:** `kicktakers` has no reader in the squad builder, so it holds squad player ids; the meaning of `id` is unconfirmed (1–5). **Waiting on a live test.** The intro also names `loc/%s/icebreaker.%s.xml`, not yet served.
+
 ---
 
 ## Issue #4 — FIFA 09 Ultimate Team revival

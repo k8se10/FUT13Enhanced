@@ -202,6 +202,9 @@ fn ping(p: &Packet) -> Packet {
 const CLIENT_URLS: &[(&str, &str)] = &[
     ("FUTBOOTCFGFILE_URL", "http://127.0.0.1/fut/futBoot.xml"),
     ("FUT_RS4_BASE_URL", "http://127.0.0.1/futweb/"),
+    // FUT's content server (captain packs, card data): the DLL appends
+    // "/fut/" (CardsDLL 0x10052C99), defaulting to EA's dead content host.
+    ("FUTDYNAMICMESSAGES_URL_BASE", "http://127.0.0.1/content"),
     ("OSDK_EASW_ALLOWED_LOCALES", "****"),
     ("OSDK_EASW_AUTH_URL", "http://127.0.0.1/easw/auth"),
     ("OSDK_EASW_REQ_URL", "http://127.0.0.1/easw/req"),

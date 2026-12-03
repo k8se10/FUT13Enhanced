@@ -1,0 +1,346 @@
+//! FUT's card catalogue, read at runtime from the player's own FIFA 13
+//! install (`dlc/dlc_CardsDLL/dlc/cards0.big`, opened read-only). Nothing of
+//! EA's is shipped or copied into the project.
+//!
+//! The archive is BIG4; the two entries used are a t3db database and its
+//! XML schema, both stored uncompressed. Python twin: `tools/re/t3db.py`.
+
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+const DEFAULT_GAME_DIR: &str = r"D:\FIFA 13\Game";
+const BIG_PATH: &str = "dlc/dlc_CardsDLL/dlc/cards0.big";
+const DB_ENTRY: &str = "data/db/cards_ng_db.db";
+const META_ENTRY: &str = "data/db/cards_ng_db-meta.xml";
+
+/// FIFA nation ids of the five first-run captains, in the order of the
+/// client's captain switch (CardsDLL 0x100722B5): French, English,
+/// Argentinian, German, Italian.
+const CAPTAIN_NATIONS: [i64; 5] = [18, 14, 52, 21, 27];
+
+/// Preferred positions of a 4-4-2 starting eleven, then bench and reserves
+/// (0 GK, 3 RB, 5 CB, 7 LB, 12 RM, 14 CM, 16 LM, 25 ST).
+const SQUAD_SLOTS: [i64; 23] =
+    [0, 3, 5, 5, 7, 12, 14, 14, 16, 25, 25, 0, 5, 3, 14, 14, 25, 12, 0, 5, 7, 16, 25];
+
+pub struct Player {
+    pub id: i64,
+    pub nation: i64,
+    pub rating: i64,
+    pub position: i64,
+}
+
+pub struct CardDb {
+    pub players: Vec<Player>,
+    /// (card id, nation)
+    pub managers: Vec<(i64, i64)>,
+    pub balls: Vec<i64>,
+    pub kits: Vec<i64>,
+    pub badges: Vec<i64>,
+    pub stadiums: Vec<i64>,
+}
+
+static DB: OnceLock<Option<CardDb>> = OnceLock::new();
+
+/// Load the catalogue once. `Err` explains why FUT card content can't be served.
+pub fn init() -> Result<&'static CardDb, String> {
+    let dir = std::env::var_os("FIFA13_GAME_DIR").map(PathBuf::from).unwrap_or_else(|| DEFAULT_GAME_DIR.into());
+    let mut error = None;
+    let db = DB.get_or_init(|| match load(dir.join(BIG_PATH)) {
+        Ok(db) => Some(db),
+        Err(e) => {
+            error = Some(e);
+            None
+        }
+    });
+    db.as_ref().ok_or_else(|| error.unwrap_or_else(|| "card database not loaded".into()))
+}
+
+pub fn db() -> Option<&'static CardDb> {
+    DB.get().and_then(Option::as_ref)
+}
+
+fn load(path: PathBuf) -> Result<CardDb, String> {
+    let fail = |e: std::io::Error| format!("{}: {e}", path.display());
+    let mut file = File::open(&path).map_err(fail)?;
+    let mut head = [0u8; 16];
+    file.read_exact(&mut head).map_err(fail)?;
+    if &head[..3] != b"BIG" {
+        return Err(format!("{}: not a BIG archive", path.display()));
+    }
+    let count = u32::from_be_bytes(head[8..12].try_into().unwrap()) as usize;
+    let mut table = Vec::new();
+    (&mut file).take(count as u64 * 128).read_to_end(&mut table).map_err(fail)?;
+
+    let mut slices = HashMap::new();
+    let mut pos = 0;
+    for _ in 0..count {
+        let rec = table.get(pos..pos + 8).ok_or("BIG table is truncated")?;
+        let off = u32::from_be_bytes(rec[..4].try_into().unwrap());
+        let size = u32::from_be_bytes(rec[4..].try_into().unwrap());
+        let len = table[pos + 8..].iter().position(|&b| b == 0).ok_or("BIG name unterminated")?;
+        let name = String::from_utf8_lossy(&table[pos + 8..pos + 8 + len]).into_owned();
+        slices.insert(name, (off, size));
+        pos += 8 + len + 1;
+    }
+    let mut entry = |name: &str| -> Result<Vec<u8>, String> {
+        let &(off, size) = slices.get(name).ok_or_else(|| format!("{name} not in the archive"))?;
+        let mut buf = vec![0u8; size as usize];
+        file.seek(SeekFrom::Start(off.into())).and_then(|_| file.read_exact(&mut buf)).map_err(|e| format!("{name}: {e}"))?;
+        Ok(buf)
+    };
+    let db = entry(DB_ENTRY)?;
+    let meta = entry(META_ENTRY)?;
+    parse(&db, &String::from_utf8_lossy(&meta))
+}
+
+struct Table {
+    name: String,
+    /// field short name -> (name, range low)
+    fields: HashMap<String, (String, i64)>,
+}
+
+fn attr<'a>(line: &'a str, name: &str) -> Option<&'a str> {
+    let start = line.find(&format!(" {name}=\""))? + name.len() + 3;
+    let len = line[start..].find('"')?;
+    Some(&line[start..start + len])
+}
+
+/// Table short name -> schema, from the XML shipped beside the database.
+fn parse_meta(xml: &str) -> HashMap<String, Table> {
+    let mut tables = HashMap::new();
+    let mut current: Option<(String, Table)> = None;
+    for line in xml.lines().map(str::trim) {
+        if line.starts_with("<table ") {
+            if let (Some(name), Some(short)) = (attr(line, "name"), attr(line, "shortname")) {
+                current = Some((short.into(), Table { name: name.into(), fields: HashMap::new() }));
+            }
+        } else if line.starts_with("<field ") {
+            if let (Some((_, t)), Some(name), Some(short)) = (&mut current, attr(line, "name"), attr(line, "shortname")) {
+                let low = attr(line, "rangelow").and_then(|v| v.parse().ok()).unwrap_or(0);
+                t.fields.insert(short.into(), (name.into(), low));
+            }
+        } else if line.starts_with("</table>")
+            && let Some((short, t)) = current.take()
+        {
+            tables.insert(short, t);
+        }
+    }
+    tables
+}
+
+fn le32(d: &[u8], at: usize) -> Result<usize, String> {
+    d.get(at..at + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()) as usize).ok_or_else(|| "database truncated".into())
+}
+
+/// Bit-packed little-endian unsigned integer inside a record.
+fn bits(rec: &[u8], bit: usize, depth: usize) -> u64 {
+    (0..depth).fold(0, |v, i| {
+        let at = bit + i;
+        let set = rec.get(at / 8).is_some_and(|b| b >> (at % 8) & 1 != 0);
+        v | (u64::from(set) << i)
+    })
+}
+
+/// The integer columns `want` of every record of table `name`.
+fn rows<const N: usize>(db: &[u8], meta: &HashMap<String, Table>, name: &str, want: [&str; N]) -> Result<Vec<[i64; N]>, String> {
+    let count = le32(db, 16)?;
+    let base = 24 + count * 8 + 4;
+    for i in 0..count {
+        let short = db.get(24 + i * 8..28 + i * 8).ok_or("database truncated")?;
+        let Some(table) = meta.get(&*String::from_utf8_lossy(short)).filter(|t| t.name == name) else { continue };
+        let at = base + le32(db, 28 + i * 8)?;
+        let rec_size = le32(db, at + 4)?;
+        let valid = le32(db, at + 16)? >> 16;
+        let n_fields = *db.get(at + 24).ok_or("database truncated")? as usize;
+
+        let mut columns = [None; N];
+        for f in 0..n_fields {
+            let pos = at + 36 + f * 16;
+            let short = db.get(pos + 8..pos + 12).ok_or("database truncated")?;
+            let Some((field, low)) = table.fields.get(&*String::from_utf8_lossy(short)) else { continue };
+            if let Some(slot) = want.iter().position(|w| w == field) {
+                columns[slot] = Some((le32(db, pos + 4)?, le32(db, pos + 12)?, *low));
+            }
+        }
+        if let Some(missing) = columns.iter().position(Option::is_none) {
+            return Err(format!("{name} has no column {}", want[missing]));
+        }
+        let first = at + 36 + n_fields * 16;
+        return (0..valid)
+            .map(|r| {
+                let rec = db.get(first + r * rec_size..first + (r + 1) * rec_size).ok_or("database truncated")?;
+                Ok(columns.map(|c| {
+                    let (bit, depth, low) = c.unwrap();
+                    bits(rec, bit, depth) as i64 + low
+                }))
+            })
+            .collect();
+    }
+    Err(format!("table {name} not found"))
+}
+
+fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
+    if !db.starts_with(b"DB\x00\x08") {
+        return Err("not a t3db database".into());
+    }
+    let meta = parse_meta(meta_xml);
+    let ids = |table: &str| -> Result<Vec<i64>, String> {
+        Ok(rows(db, &meta, table, ["carddbid"])?.into_iter().map(|[id]| id).collect())
+    };
+    let out = CardDb {
+        players: rows(db, &meta, "fcc_playercards", ["carddbid", "nation", "rating", "preferredposition"])?
+            .into_iter()
+            .map(|[id, nation, rating, position]| Player { id, nation, rating, position })
+            .collect(),
+        managers: rows(db, &meta, "managercards", ["carddbid", "nation"])?.into_iter().map(|[id, n]| (id, n)).collect(),
+        balls: ids("fcc_balls")?,
+        kits: ids("fcc_kitcards")?,
+        badges: ids("fcc_badgecards")?,
+        stadiums: ids("fcc_stadium")?,
+    };
+    if out.players.is_empty() || out.managers.is_empty() || out.balls.is_empty() || out.kits.len() < 2 || out.badges.is_empty() || out.stadiums.is_empty() {
+        return Err("card database is missing a card type".into());
+    }
+    Ok(out)
+}
+
+/// 0 goalkeeper, 1 defender, 2 midfielder, 3 attacker.
+fn line(position: i64) -> u8 {
+    match position {
+        0 => 0,
+        1..=8 => 1,
+        9..=19 => 2,
+        _ => 3,
+    }
+}
+
+pub struct CaptainPack {
+    pub squad: [i64; 23],
+    pub captain: i64,
+    pub manager: i64,
+    /// badge, home kit, away kit, stadium, ball, ball
+    pub actives: [i64; 6],
+}
+
+impl CardDb {
+    /// A first-run squad: the nation's best player as captain, and silver
+    /// players (65-74) of that nation around them, best fit per position.
+    pub fn captain_pack(&self, nation: i64) -> CaptainPack {
+        let captain = self
+            .players
+            .iter()
+            .filter(|p| p.nation == nation)
+            .max_by_key(|p| (p.rating, -p.id))
+            .unwrap_or(&self.players[0]);
+        let mut squad = [0i64; 23];
+        let captain_slot = SQUAD_SLOTS
+            .iter()
+            .position(|&s| s == captain.position)
+            .or_else(|| SQUAD_SLOTS.iter().position(|&s| line(s) == line(captain.position)))
+            .unwrap_or(9);
+        squad[captain_slot] = captain.id;
+
+        for (slot, &want) in SQUAD_SLOTS.iter().enumerate() {
+            if squad[slot] != 0 {
+                continue;
+            }
+            // Lowest key wins: own nation, then silver, then position fit.
+            let pick = self
+                .players
+                .iter()
+                .filter(|p| !squad.contains(&p.id))
+                .min_by_key(|p| {
+                    let fit = if p.position == want { 0 } else if line(p.position) == line(want) { 1 } else { 2 };
+                    (p.nation != nation, !(65..75).contains(&p.rating), fit, -p.rating, p.id)
+                });
+            squad[slot] = pick.map_or(captain.id, |p| p.id);
+        }
+        let manager = self.managers.iter().find(|m| m.1 == nation).unwrap_or(&self.managers[0]).0;
+        let actives = [self.badges[0], self.kits[0], self.kits[1], self.stadiums[0], self.balls[0], self.balls[0]];
+        CaptainPack { squad, captain: captain.id, manager, actives }
+    }
+
+    /// `packs/icebreaker/icebreakerpacklist.json`, parsed by CardsDLL
+    /// 0x10159F40 / 0x10159AB0. Card ids resolve as `id & 0xFFFFFF` in the
+    /// client's own database (0x1005660E). Array lengths are the parser's
+    /// capacities: squad 23, squadActives 6, kicktakers 6, itemList and the
+    /// price lists 10.
+    pub fn icebreaker_pack_list(&self) -> String {
+        let list = |v: &[i64]| v.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+        let packs: Vec<String> = CAPTAIN_NATIONS
+            .iter()
+            .enumerate()
+            .map(|(i, &nation)| {
+                let p = self.captain_pack(nation);
+                // Pack contents: the captain first, then nine squad mates.
+                let mut items = vec![p.captain];
+                items.extend(p.squad.iter().filter(|&&id| id != p.captain).take(9));
+                let kicktakers: Vec<i64> = p.squad[5..11].to_vec();
+                format!(
+                    "{{\"id\":{},\"image\":{i},\"formation\":\"f442\",\"manager\":{},\"squad\":[{}],\"squadActives\":[{}],\"kicktakers\":[{}],\"itemList\":[{}],\"bidPrices\":[{}],\"buyoutPrices\":[{}]}}",
+                    i + 1,
+                    p.manager,
+                    list(&p.squad),
+                    list(&p.actives),
+                    list(&kicktakers),
+                    list(&items),
+                    list(&[150; 10]),
+                    list(&[300; 10]),
+                )
+            })
+            .collect();
+        format!("{{\"packList\":[{}]}}", packs.join(","))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fake() -> CardDb {
+        let players = (1..=200)
+            .map(|id| Player { id, nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize] })
+            .collect();
+        CardDb { players, managers: vec![(1000001, 14)], balls: vec![8120001], kits: vec![6300000, 6300001], badges: vec![6000000], stadiums: vec![6200000] }
+    }
+
+    #[test]
+    fn captain_pack_fills_every_slot_with_distinct_players() {
+        let db = fake();
+        for nation in CAPTAIN_NATIONS {
+            let p = db.captain_pack(nation);
+            let mut ids = p.squad.to_vec();
+            ids.sort_unstable();
+            ids.dedup();
+            assert_eq!(ids.len(), 23);
+            assert!(!ids.contains(&0) && ids.contains(&p.captain));
+        }
+        let json = db.icebreaker_pack_list();
+        assert_eq!(json.matches("\"formation\":\"f442\"").count(), 5);
+    }
+
+    #[test]
+    fn meta_and_bit_fields_parse() {
+        let meta = parse_meta("<table name=\"t\" shortname=\"abcd\">\n<field name=\"carddbid\" shortname=\"wxyz\" rangelow=\"-1\" />\n</table>");
+        assert_eq!(meta["abcd"].fields["wxyz"], ("carddbid".to_string(), -1));
+        assert_eq!(bits(&[0b1011_0000, 0b0000_0001], 4, 5), 0b11011);
+    }
+
+    /// Runs against the real install when there is one.
+    #[test]
+    fn reads_the_installed_card_database() {
+        let path = PathBuf::from(DEFAULT_GAME_DIR).join(BIG_PATH);
+        if !path.exists() {
+            return;
+        }
+        let db = load(path).unwrap();
+        assert_eq!(db.players.len(), 11048);
+        let argentina = db.captain_pack(52);
+        assert_eq!(argentina.captain, 158023);
+        assert!(!argentina.squad.contains(&0));
+    }
+}

@@ -239,6 +239,10 @@ fn route(path: &str) -> Option<Reply> {
     if path == "/futweb/ut/game/fifa13/match/reset" {
         return Some(fut_match_reset());
     }
+    if path == "/content/fut/packs/icebreaker/icebreakerpacklist.json" {
+        let body = crate::cards::db()?.icebreaker_pack_list();
+        return Some(Reply { ctype: "application/json", headers: vec![], body });
+    }
     if path == "/futweb/ut/game/fifa13/user/action" {
         return Some(fut_user_actions());
     }
