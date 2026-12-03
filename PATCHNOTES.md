@@ -40,6 +40,7 @@
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
+2. **The store hangs on "updating catalogue".** The game's own store engine thinks it is offline and the store waits for it to be ready. Restarting the server was not the cause, as first suspected: a freshly launched game does the same.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
@@ -84,3 +85,4 @@
 17. **Store findings.** Pack states, sale types, categories, the description file layout and the buy, move and quick-sell replies, in `re_notes/fut_client.md`.
 18. **Architecture notes.** The new server modules and saved files, in `CLAUDE.md` and `AGENTS.md`.
 19. **Special cards.** FUT's card database holds only base cards, so special versions must be made by the server. In `re_notes/fut_client.md`.
+20. **Removed the rule against restarting the server under a running game.** It rested on the disproved theory.

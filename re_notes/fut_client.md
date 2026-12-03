@@ -302,3 +302,24 @@ The store view (vtable `0x10161af8`) update at `0x100306a0` sends
 
 `displayGroupUseDefaultImage` / `useDefaultImage` true make the client fetch
 `packs/images/packs_backgrounds_%d.png`.
+
+## DIME, the store engine the FUT store waits on (2026-12-03, unresolved)
+
+- State at `+0x68` of the engine (pointer at `0x03DD4718`): 5 `DIME-ReadySt`,
+  7 `DIME-DisconnectedSt`, 2 scan content, 3 query entitlements, 6 checkout.
+  Dumps taken during login (before `loginPersona` was answered) show 5; in
+  the hub it is 7.
+- Disconnected update `0x0199AF60`, event type at `[event+4]`: 2 sets offline;
+  25 with `[event+0xc] == 1` clears it; then after about 100 ticks (type 5) it
+  reconnects (`0x0199AC50`).
+- `DIME_FILES_PATH` is a client-config key the server does not send; the
+  running game still holds the placeholder. It also has
+  `file://data/store/dimecfg.xml`. Whether this matters is unknown
+  (`0x0109B140` tests it before downloading `dime_descriptions_<lang>.xml`).
+- `EA::Store::DimeManager::HandleMessage` is `0x00F20170` (message ids
+  `0xD14DE001`-`0xD14DE00C`).
+
+Next: find what posts event types 2 and 25. They may come from the Origin SDK;
+if so the server cannot fix this, and a loader-DLL change to the store's ready
+check would be the option (binary patching: ask first). Don't touch or analyse
+DRM or crack files.

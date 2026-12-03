@@ -464,6 +464,12 @@ retest the store with a freshly launched game.
 Also served now: `eventfeed`, `clubUser`, `auctionhouse` (empty), and pack
 artwork downloads are switched off.
 
+### 2026-12-03 — Store hang: restart theory disproved
+A fresh launch hangs the same way (dump `fifa13-stall-20261203-191845.dmp`).
+Store view state 2, filed 1, store data status 1, packs filed 1/1/2; the
+commerce engine (DIME) is in state 7, `DIME-DisconnectedSt`, with its offline
+flag (`+0x60`) set. The earlier "server restarts caused it" note is wrong.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu
