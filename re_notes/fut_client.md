@@ -488,3 +488,14 @@ in a dump of the frozen game: one thread at `0x1006A451` → `0x1006AE37` →
 
 Lesson for new replies: a key being in a parser's switch does not mean its
 value is read. Check the branch before sending anything nested.
+
+## Competition saves (2026-12-03, live crash)
+
+`data` / `tournamentData` are base64 of `[u32 size][bytes]`, decoded by
+`0x1005A050` (compressed when the size exceeds the bytes present). The decoder
+reads the size without checking, so `""` crashes the game: it did on
+`season/user?type=offline` (crash dump: `0x100CE88B` → `0x10059442`, allocation
+of a garbage size). With no save the key is left out. Reports are
+`{"round":n,"data":"..."}` (`0x100B69E0`) and
+`{"round":n,"tournamentData":"..."}` (`0x100C65E0`). Cup opponents are asked
+at `tournament/teams?groupId=%d&count=%d` (`0x100B75BE`), confirmed.

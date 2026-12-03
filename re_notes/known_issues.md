@@ -584,6 +584,10 @@ and saved progress, and reports Division 5 instead of 10 (FUT 13 has five).
 Cause: an empty `timesWon` array (re_notes/fut_client.md, "Season list hang").
 Removed. Tournament list not yet reached live.
 
+### 2026-12-03 — Season screen crashed the game
+The "no season yet" reply sent `data` as an empty string. The key is now left
+out (re_notes/fut_client.md, "Competition saves"). **Not retested live.**
+
 ---
 
 ## Issue #9 — Replace FIFA Points with a daily currency

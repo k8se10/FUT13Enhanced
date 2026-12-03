@@ -52,6 +52,7 @@
 29. **The game was reporting to Football Club about twice a second.** It now does so every five to ten minutes.
 30. **Your club was reported as being in Division 10.** FUT 13 has five divisions; a new club starts in Division 5.
 31. **The game froze when opening single-player Seasons.** One field in the new season list was something the game can't read.
+32. **The game crashed after opening a single-player Season.** The server told it about a saved season that didn't exist.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

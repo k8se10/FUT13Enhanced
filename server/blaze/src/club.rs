@@ -926,29 +926,37 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 .collect();
             json(format!("{{\"tournamentId\":[{}]}}", ids.join(",")))
         }
-        // A season in progress (`season/user?divisionId=&seasonId=`, parser
-        // 0x100CE7D0) and one in a tournament (parser 0x100C0000). The data
-        // is the game's own: stored as sent and handed back.
+        // A season in progress (`season/user?divisionId=&seasonId=` or
+        // `?type=offline`, parser 0x100CE7D0) and a cup in progress (parser
+        // 0x100C0000). The data is the game's own competition save.
         _ if call == "season/user" || call.starts_with("season/") && call.ends_with("/user") || call.starts_with("tournament/user/") => {
-            let kind = if call.starts_with("season") { "season" } else { "tournament" };
+            let season = call.starts_with("season");
+            let kind = if season { "season" } else { "tournament" };
             let number = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')?.parse::<i64>().ok());
-            let id = call.split('/').find_map(|p| p.parse::<i64>().ok()).or_else(|| number("seasonId")).unwrap_or(0);
-            let kept = file.with_extension(format!("{kind}{id}.json"));
+            let saved = |id: i64| file.with_extension(format!("{kind}{id}.json"));
+            // Asked by type alone, it is whichever season is in progress,
+            // or the division the club is in.
+            let id = call
+                .split('/')
+                .find_map(|p| p.parse::<i64>().ok())
+                .or_else(|| number("seasonId"))
+                .filter(|&id| id > 0)
+                .or_else(|| (1..=5).find(|&id| saved(id).exists()))
+                .unwrap_or(5);
             if method != "GET" {
-                if json::parse(body).is_some()
-                    && let Err(e) = std::fs::write(&kept, body)
+                if competitions::progress(body).is_some()
+                    && let Err(e) = std::fs::write(saved(id), body)
                 {
                     eprintln!("could not save the {kind}: {e}");
                 }
                 return json("{}".into());
             }
-            json(std::fs::read_to_string(kept).unwrap_or_else(|_| match kind {
-                "season" => format!(
-                    "{{\"data\":\"\",\"divisionId\":{},\"round\":0,\"seasonId\":{id}}}",
-                    number("divisionId").unwrap_or(5)
-                ),
-                _ => "{\"round\":0,\"tournamentData\":\"\"}".into(),
-            }))
+            let progress = std::fs::read_to_string(saved(id)).ok().and_then(|s| competitions::progress(&s));
+            json(if season {
+                competitions::season_data(id, number("divisionId").unwrap_or(id), progress)
+            } else {
+                competitions::tournament_data(progress)
+            })
         }
         // Match start and end (`match`, `match/<id>/...`); `match/reset` is
         // answered elsewhere. The body says which it is: an end report has

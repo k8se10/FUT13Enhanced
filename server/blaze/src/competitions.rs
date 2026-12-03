@@ -11,6 +11,7 @@
 //! hangs (live, 2026-12-03).
 
 use crate::cards::CardDb;
+use crate::json::{self, Value};
 
 const DAY: u64 = 86_400;
 const YEAR: u64 = 365 * DAY;
@@ -147,11 +148,40 @@ pub fn tournament_teams(db: &CardDb, group: i64, count: usize) -> String {
     format!("{{\"teamId\":[{}]}}", teams.join(","))
 }
 
+/// The round and packed save of a progress report (`{"round":n,"data":"..."}`,
+/// builders 0x100B69E0 and 0x100C65E0). None unless there is a save in it.
+pub fn progress(body: &str) -> Option<(i64, String)> {
+    let report = json::parse(body)?;
+    let round = report.get("round").and_then(Value::int).unwrap_or(0);
+    let data = report.get("data").or_else(|| report.get("tournamentData")).and_then(Value::str)?;
+    let packed = data.len() >= 8 && data.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b));
+    packed.then(|| (round, data.to_string()))
+}
+
+/// A saved season, or the fact that there is none. `data` is base64 of a
+/// 4-byte size and the save (decoder 0x1005A050). The game reads that size
+/// without checking, so an empty string crashes it (live, 2026-12-03): with
+/// nothing saved the key is left out.
+pub fn season_data(id: i64, division: i64, saved: Option<(i64, String)>) -> String {
+    let (round, data) = match saved {
+        Some((round, data)) => (round, format!("\"data\":\"{data}\",")),
+        None => (0, String::new()),
+    };
+    format!("{{{data}\"divisionId\":{division},\"round\":{round},\"seasonId\":{id}}}")
+}
+
+/// The same for a cup (`{round, tournamentData}`).
+pub fn tournament_data(saved: Option<(i64, String)>) -> String {
+    match saved {
+        Some((round, data)) => format!("{{\"round\":{round},\"tournamentData\":\"{data}\"}}"),
+        None => "{\"round\":0}".into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::cards::Player;
-    use crate::json::{self, Value};
 
     /// 40 clubs of 20 players, from 55 to 94.
     fn db() -> CardDb {
@@ -202,5 +232,18 @@ mod tests {
         let db = db();
         assert_eq!(clubs(&db, 62, 1), vec![107]);
         assert_eq!(clubs(&db, 82, 1), vec![127]);
+    }
+
+    #[test]
+    fn nothing_saved_means_no_data_key() {
+        // An empty `data` crashes the game.
+        assert_eq!(season_data(5, 5, None), "{\"divisionId\":5,\"round\":0,\"seasonId\":5}");
+        assert_eq!(tournament_data(None), "{\"round\":0}");
+        assert_eq!(progress("{\"round\":1,\"data\":\"\"}"), None);
+        let saved = progress("{\"round\":2,\"data\":\"AAAAAAECAwQ=\"}").unwrap();
+        assert_eq!(
+            season_data(4, 4, Some(saved)),
+            "{\"data\":\"AAAAAAECAwQ=\",\"divisionId\":4,\"round\":2,\"seasonId\":4}"
+        );
     }
 }
