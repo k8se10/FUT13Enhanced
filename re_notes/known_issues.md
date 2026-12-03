@@ -292,3 +292,13 @@ Mapping each bit to its popup is the next step.
   - `question` → `{"question":1,"attempts":5,"recoverAttempts":20}` (attempts left, as in the later FUT web API).
   - `validate` → 200 `{}`; `ut/delete/auth` (logout) → 200 `{}`.
   - If the UI shows a security-question screen, any answer is accepted. **Waiting on a live test.**
+
+#### 2026-12-03 — Round 8: phishing passed; game settings next
+- **Live (log `blaze-1796317647.log`):** `auth`, `trusteddevice` and `question` all returned 200, with no question prompt. Then `GET ut/game/fifa13/settings` got 404, followed by logout and the popup.
+- **Settings reply** (CardsDLL `0x100C9030`): key `configs` is a list of `{type: string, value: number}`, matched by name:
+  - `maximumTradePileSize` → +0x20
+  - `getOperationTimeoutSec` → a timer (×1000 ms)
+  - `clubCreateThreshold` → +0x24
+  - `fifaPointsCancelTransactionFix` → +0x28
+- **Served:** 30, 60, 0 and 1 respectively. **Waiting on a live test.**
+- **Tooling:** `tools/re/cards.py resp <RS4:...Response>` finds a response class's parser and names the JSON keys in its switch. There are 82 response classes. User info (`0x1005AA50`) is large and nested, with currencies `coins`/`points`, `actives`, `preOrderPacks`/`recoveredPacks`, `reliability` and more. It's decoded once FUT asks for it.

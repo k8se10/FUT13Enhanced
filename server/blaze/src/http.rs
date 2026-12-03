@@ -163,6 +163,33 @@ fn fut_ok() -> Reply {
     Reply { ctype: "application/json", headers: vec![], body: "{}".to_string() }
 }
 
+/// FUT game settings (`GET ut/game/fifa13/settings`, after the phishing
+/// checks). Parsed by CardsDLL 0x100C9030: key `configs` (0x61) holds a
+/// list of `{type (0x206): string, value (0x21D): number}`; the type is
+/// matched by name:
+/// - `maximumTradePileSize` -> +0x20
+/// - `getOperationTimeoutSec` -> timer (value * 1000 ms)
+/// - `clubCreateThreshold` -> +0x24
+/// - `fifaPointsCancelTransactionFix` -> +0x28
+pub const FUT_SETTINGS: &[(&str, i64)] = &[
+    ("maximumTradePileSize", 30),
+    ("getOperationTimeoutSec", 60),
+    ("clubCreateThreshold", 0),
+    ("fifaPointsCancelTransactionFix", 1),
+];
+
+fn fut_settings() -> Reply {
+    let items: Vec<String> = FUT_SETTINGS
+        .iter()
+        .map(|(t, v)| format!("{{\"type\":\"{t}\",\"value\":{v}}}"))
+        .collect();
+    Reply {
+        ctype: "application/json",
+        headers: vec![],
+        body: format!("{{\"configs\":[{}]}}", items.join(",")),
+    }
+}
+
 /// Route a request path (query string ignored) to its reply.
 fn route(path: &str) -> Option<Reply> {
     let path = path.split('?').next().unwrap_or(path);
@@ -178,6 +205,9 @@ fn route(path: &str) -> Option<Reply> {
     }
     if path == "/futweb/ut/game/fifa13/phishing/trusteddevice" {
         return Some(fut_trusted_device());
+    }
+    if path == "/futweb/ut/game/fifa13/settings" {
+        return Some(fut_settings());
     }
     if path == "/futweb/ut/game/fifa13/phishing/question" {
         return Some(fut_phishing_question());
@@ -359,6 +389,9 @@ mod tests {
         assert!(q.body.contains("\"question\":1") && q.body.contains("\"attempts\":5"));
         assert_eq!(route("/futweb/ut/game/fifa13/phishing/validate?deviceId=1&answer=x").unwrap().body, "{}");
         assert!(route("/futweb/ut/delete/auth").is_some());
+        let st = route("/futweb/ut/game/fifa13/settings").unwrap().body;
+        assert!(st.starts_with("{\"configs\":[{\"type\":\"maximumTradePileSize\",\"value\":30}"));
+        assert_eq!(st.matches("\"type\"").count(), 4);
     }
 
     #[test]
