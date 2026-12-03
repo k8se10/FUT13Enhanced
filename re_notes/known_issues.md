@@ -448,6 +448,11 @@ Live: entry now passes, then `PUT user/club` {`clubName`, `clubAbbr`} got a
 offered while the club still has the default name (the create request sent no
 name). Not yet retested.
 
+### 2026-12-03 — After naming the club
+Live: the rename worked, then `purchased/items` got a 404. The client always
+adds `/items` (`0x100C0390`, `0x100C2620`), so the store's buy path was wrong
+too. Fixed, plus `clientdata/totw`. Not yet retested.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

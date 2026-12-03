@@ -266,3 +266,24 @@ screen `storefront.big` (`GetCategoryForPackID`, `GetCategoryIDByEnum`,
   `NoTransaction`, `TRANSACTIONCREATED`, `PurchaseStarted`,
   `PurchaseComplete`, `PurchaseConsumableCount`, `PurchaseConsume`;
   `PURCHASEERROR` flags an error.
+
+## Path literals the DLL appends (2026-12-03)
+
+Found by listing every `/`, `?` and `&` literal and the code using it; check
+this before serving a call, because the base path alone can be incomplete.
+
+- `purchased/items` (GET list and POST buy), `user/historical`, `user/club`,
+  `user/credits`, `user/action?actionType=`
+- `squad/active?active=true`, `squad/active/user/<persona>`, `hub`
+- `club/stats/staff`, `club/stats/<kind>[/<id>]`
+- `club?type=&start=&num=` plus `&cat= &team= &leag= &nat= &lev= &form= &zone=
+  &pos= &maxb= &minb= &macr= &micr=`
+- `clientdata/tutorialpopups`, `/managerquest`, `/pileSize`, `/totw`
+- `store/transaction`
+- `/teams?groupId=&count=`, `/friends`, `?group=seasons`,
+  `?type=offline|online`, `?divisionId=&seasonId=`, `?offset=&count=`,
+  `?tradeId=`, `?tradeIds=`, `/expired`, `?idList=`, `?itemIds=`,
+  `?personaList=`, `?personaIdList=`, `/reset`, `/settings`, phishing queries
+
+`clientdata/totw` (`0x10155790`) has the same entry format as the other client
+data: the client's own, stored and returned.

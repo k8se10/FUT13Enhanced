@@ -646,7 +646,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             eprintln!("could not reset the club: {e}");
             return None;
         }
-        for name in ["tutorialpopups", "managerquest"] {
+        for name in ["tutorialpopups", "managerquest", "totw"] {
             let _ = std::fs::remove_file(file.with_extension(format!("{name}.json")));
         }
         return json("{}".into());
@@ -745,7 +745,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
         )),
         // The client's own data: kept as sent and handed back.
-        "clientdata/tutorialpopups" | "clientdata/managerquest" => {
+        "clientdata/tutorialpopups" | "clientdata/managerquest" | "clientdata/totw" => {
             let name = call.rsplit('/').next()?;
             let kept = file.with_extension(format!("{name}.json"));
             if method == "GET" {
@@ -758,11 +758,11 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json("{}".into())
         }
-        "purchased" if method == "GET" => {
+        "purchased/items" if method == "GET" => {
             let items: Vec<String> = club.pending.iter().map(|&item| club.player_item(db, item)).collect();
             json(format!("{{\"itemData\":[{}],\"duplicateItemIdList\":[]}}", items.join(",")))
         }
-        "purchased" | "item" if method != "GET" => {
+        "purchased/items" | "item" if method != "GET" => {
             let request = json::parse(body)?;
             let reply = if call == "item" {
                 club.move_items(&request)?
@@ -851,7 +851,7 @@ mod tests {
         assert!(club.slots[..11].iter().all(|&c| c != 0), "no empty starting place");
         assert_eq!(club.coins, START_COINS);
 
-        for call in ["user", "user/credits", "hub", "squad/list", "squad/active?active=true", "squad/0", "clientdata/pileSize", "purchased", "tradePile", "watchList", "activeMessage", "tournament/user"] {
+        for call in ["user", "user/credits", "hub", "squad/list", "squad/active?active=true", "squad/0", "clientdata/pileSize", "purchased/items", "tradePile", "watchList", "activeMessage", "tournament/user"] {
             let reply = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").expect(call);
             assert!(balanced(&reply.body), "{call}: {}", reply.body);
         }
@@ -912,7 +912,7 @@ mod tests {
         // then moves to the club. An unaffordable pack changes nothing.
         let packs = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/store/purchasegroup", "").unwrap();
         assert!(balanced(&packs.body), "{}", packs.body);
-        let purchased = "/futweb/ut/game/fifa13/purchased";
+        let purchased = "/futweb/ut/game/fifa13/purchased/items";
         assert!(route_at(&file, &db, "POST", purchased, "{\"packId\":4,\"currency\":\"COINS\"}").is_none());
         let before = Club::load(&file).unwrap();
         let opened = route_at(&file, &db, "POST", purchased, "{\"packId\":1,\"currency\":\"COINS\"}").unwrap();
@@ -930,6 +930,12 @@ mod tests {
         for (call, entries) in [("club/stats/staff", 22), ("club/stats/club", 32)] {
             let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
             assert!(balanced(&r.body) && r.body.matches("\"type\":").count() == entries, "{}", r.body);
+        }
+
+        // Asked for after naming the club, then the client's own data.
+        for call in ["purchased/items", "clientdata/totw"] {
+            let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
+            assert!(balanced(&r.body), "{}", r.body);
         }
 
         // Entering Ultimate Team with a club asks for these two.

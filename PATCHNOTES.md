@@ -35,6 +35,7 @@
 18. **Error right after creating your Ultimate Team club (untested live).** The game asks for the club's staff bonuses and the server had no answer; it now has one, plus the My Club statistics.
 19. **Error on entering Ultimate Team with a club (untested live).** The server now answers the two requests the game makes on entry that it was missing: your user data and whether a store purchase is waiting.
 20. **Naming your club failed (untested live).** The server now saves the new name and abbreviation.
+21. **Error after naming your club (untested live).** The game asks for unassigned cards at `purchased/items`, not the path the server had; the same fix covers opening a store pack. Team of the Week data is now kept too.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
