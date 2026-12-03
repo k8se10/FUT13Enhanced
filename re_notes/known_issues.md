@@ -308,3 +308,9 @@ Mapping each bit to its popup is the next step.
 - **Status mapping** (`0x100B6600`, names from `0x10076B50`): success is 200/204; 465 is error 1 `CARDS_CB_ERR_NO_USER_INFO`; 404 is an unknown error.
 - **Change:** `GET user` returns 465 (no club yet). **Waiting on a live test.** The expected next call is club creation.
 - **Still open:** `PUT match/reset` is still 404. Its parser (`0x100C62C0`) reads key `reset`; the value type is not decoded yet.
+
+#### 2026-12-03 — Round 10: new-player path confirmed
+- **Live (log `blaze-1796317926.log`):** the 465 on `user` was accepted. FUT went on to `GET user/historical` (404), with no logout afterwards.
+- **`user/historical`** (parser `0x100C3510`): `clubName` and `clubAbbr` strings, `isReturningUser` bool (`+0x50`). Served: `FUT13 FC`, `F13`, false.
+- **`match/reset`** (parser `0x100C62C0`): `reset` bool (`+0x20`). Served: false.
+- **Waiting on a live test.**

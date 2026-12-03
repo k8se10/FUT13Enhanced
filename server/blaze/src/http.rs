@@ -190,6 +190,24 @@ fn fut_settings() -> Reply {
     }
 }
 
+/// FUT 12 history (`GET ut/game/fifa13/user/historical`), asked after
+/// `user` says there is no club. Parsed by CardsDLL 0x100C3510:
+/// `clubName` and `clubAbbr` strings, `isReturningUser` bool (+0x50). Not a
+/// returning player; the names are filled anyway (no empty values).
+fn fut_historical() -> Reply {
+    Reply {
+        ctype: "application/json",
+        headers: vec![],
+        body: "{\"clubName\":\"FUT13 FC\",\"clubAbbr\":\"F13\",\"isReturningUser\":false}".to_string(),
+    }
+}
+
+/// `PUT ut/game/fifa13/match/reset`, sent at FUT startup. Parsed by CardsDLL
+/// 0x100C62C0: `reset` bool (+0x20). No unfinished match to reset.
+fn fut_match_reset() -> Reply {
+    Reply { ctype: "application/json", headers: vec![], body: "{\"reset\":false}".to_string() }
+}
+
 /// Route a request path (query string ignored) to its reply.
 fn route(path: &str) -> Option<Reply> {
     let path = path.split('?').next().unwrap_or(path);
@@ -205,6 +223,12 @@ fn route(path: &str) -> Option<Reply> {
     }
     if path == "/futweb/ut/game/fifa13/phishing/trusteddevice" {
         return Some(fut_trusted_device());
+    }
+    if path == "/futweb/ut/game/fifa13/user/historical" {
+        return Some(fut_historical());
+    }
+    if path == "/futweb/ut/game/fifa13/match/reset" {
+        return Some(fut_match_reset());
     }
     if path == "/futweb/ut/game/fifa13/settings" {
         return Some(fut_settings());
@@ -395,6 +419,9 @@ mod tests {
         assert!(q.body.contains("\"question\":1") && q.body.contains("\"attempts\":5"));
         assert_eq!(route("/futweb/ut/game/fifa13/phishing/validate?deviceId=1&answer=x").unwrap().body, "{}");
         assert!(route("/futweb/ut/delete/auth").is_some());
+        let h = route("/futweb/ut/game/fifa13/user/historical").unwrap().body;
+        assert!(h.contains("\"isReturningUser\":false") && h.contains("\"clubName\":\"FUT13 FC\""));
+        assert_eq!(route("/futweb/ut/game/fifa13/match/reset").unwrap().body, "{\"reset\":false}");
         let st = route("/futweb/ut/game/fifa13/settings").unwrap().body;
         assert!(st.starts_with("{\"configs\":[{\"type\":\"maximumTradePileSize\",\"value\":30}"));
         assert_eq!(st.matches("\"type\"").count(), 4);
