@@ -2,3 +2,4 @@ server/logs/
 __pycache__/
 *.pyc
 tools/hosts_redirect.last.txt
+tools/ssl_probe/target/

@@ -14,6 +14,12 @@ import pathlib
 # 80/443: plain web endpoints (peach.online.ea.com and friends)
 PORTS = [42127, 44125, 80, 443]
 
+# Optional override: python listener.py 44125 80 443
+# (e.g. while tools/ssl_probe owns 42127)
+import sys
+if len(sys.argv) > 1:
+    PORTS = [int(p) for p in sys.argv[1:]]
+
 LOG_DIR = pathlib.Path(__file__).parent / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 LOG_FILE = LOG_DIR / f"session-{datetime.datetime.now():%Y%m%d-%H%M%S}.log"
