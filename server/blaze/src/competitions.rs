@@ -56,6 +56,22 @@ const CUPS: [Cup; 3] = [
     Cup { id: 3, rounds: 4, coins: 2000, difficulty: 3, opponents: 80 },
 ];
 
+/// Games in a season.
+pub const SEASON_GAMES: i64 = GAMES;
+
+/// How a finished season came out: the game's name for it, the coins, and
+/// the place in `LEVELS` (0 champion, 1 promoted, 2 stayed, 3 relegated).
+pub fn season_end(division: i64, points: i64) -> (&'static str, i64, usize) {
+    let d = DIVISIONS.iter().find(|d| d.number == division).unwrap_or(&DIVISIONS[0]);
+    let level = (0..3).find(|&i| points >= d.points[i]).unwrap_or(3);
+    (LEVELS[level], d.coins[level], level)
+}
+
+/// What winning a cup pays.
+pub fn cup_prize(id: i64) -> i64 {
+    CUPS.iter().find(|c| c.id == id).map_or(0, |c| c.coins)
+}
+
 /// Club ids from the player's database, nearest a first-eleven average of
 /// `rating` first.
 pub fn clubs(db: &CardDb, rating: i64, count: usize) -> Vec<i64> {
@@ -233,6 +249,15 @@ mod tests {
         let db = db();
         assert_eq!(clubs(&db, 62, 1), vec![107]);
         assert_eq!(clubs(&db, 82, 1), vec![127]);
+    }
+
+    #[test]
+    fn season_results_follow_the_thresholds() {
+        assert_eq!(season_end(5, 15), ("CHAMPIONSHIP", 2500, 0));
+        assert_eq!(season_end(5, 12), ("PROMOTION", 2000, 1));
+        // Division 5 has no relegation.
+        assert_eq!(season_end(5, 0), ("MAINTENANCE", 1000, 2));
+        assert_eq!(season_end(3, 11), ("RELEGATION", 0, 3));
     }
 
     #[test]

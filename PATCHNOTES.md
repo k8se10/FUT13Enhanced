@@ -20,6 +20,7 @@
 13. **Harder pack odds.** From a Premium Gold Pack: an 86+ player about 1 in 9, 89+ about 1 in 100, 91+ about 1 in 800, a special card about 1 in 34.
 14. **Single-player Seasons and cups (untested live).** Five divisions of ten games, and Bronze, Silver and Gold cups, against real clubs of matching strength.
 15. **The transfer market works.** Search with the usual filters, bid, Buy Now, watch auctions, send cards to the trade pile, list them and sell them (5% tax). Other sellers and buyers are simulated by the server; only player cards are on sale so far.
+16. **Seasons and cups count.** Season results add up over 10 games, with promotion, relegation, title coins and trophies; winning a cup final pays its prize.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

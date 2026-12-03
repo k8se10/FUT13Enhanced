@@ -95,6 +95,15 @@ pub struct Club {
     pub sales: Vec<Sale>,
     /// The id of the club's last listing.
     pub next_trade: i64,
+    /// The single-player division, 5 (lowest) to 1.
+    pub division: i64,
+    /// Games played and points taken in the season so far.
+    pub season_games: i64,
+    pub season_points: i64,
+    pub trophies: i64,
+    /// What the match being played counts towards: season id, cup id, and 1
+    /// if it is the cup final. 0 where it doesn't.
+    pub fixture: [i64; 3],
 }
 
 /// One saved squad. The manager and the club items are shared by all of them.
@@ -274,6 +283,11 @@ impl Club {
             watches: Vec::new(),
             sales: Vec::new(),
             next_trade: 0,
+            division: 5,
+            season_games: 0,
+            season_points: 0,
+            trophies: 0,
+            fixture: [0; 3],
         }
     }
 
@@ -291,7 +305,7 @@ impl Club {
             .collect();
         let trades: String = self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\n{others}{trades}",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\n{others}{trades}",
             self.name,
             self.abbr,
             self.established,
@@ -313,6 +327,11 @@ impl Club {
             list(&self.pending),
             self.squad_id,
             self.next_trade,
+            self.division,
+            self.season_games,
+            self.season_points,
+            self.trophies,
+            list(&self.fixture),
         )
     }
 
@@ -344,6 +363,11 @@ impl Club {
             watches: text.lines().filter_map(|l| Watch::parse(l.strip_prefix("watch=")?)).collect(),
             sales: text.lines().filter_map(|l| Sale::parse(l.strip_prefix("sale=")?)).collect(),
             next_trade: get("next_trade").and_then(|v| v.parse().ok()).unwrap_or(0),
+            division: get("division").and_then(|v| v.parse().ok()).unwrap_or(5),
+            season_games: get("season_games").and_then(|v| v.parse().ok()).unwrap_or(0),
+            season_points: get("season_points").and_then(|v| v.parse().ok()).unwrap_or(0),
+            trophies: get("trophies").and_then(|v| v.parse().ok()).unwrap_or(0),
+            fixture: list("fixture").and_then(|v| v.try_into().ok()).unwrap_or([0; 3]),
         })
     }
 
@@ -619,10 +643,63 @@ impl Club {
         Some(())
     }
 
+    /// What a match about to start counts towards (request built at
+    /// 0x10030D60: `seasonId`, or `tournamentId` and, in a final,
+    /// `tournamentTrophyRound`).
+    fn start_fixture(&mut self, request: &Value) {
+        let number = |key: &str| request.get(key).and_then(Value::int).unwrap_or(0).max(0);
+        let last = request.get("tournamentTrophyRound").is_some_and(|v| {
+            matches!(v, Value::Bool(true)) || v.str() == Some("true")
+        });
+        self.fixture = [number("seasonId"), number("tournamentId"), i64::from(last)];
+    }
+
+    /// Count a result towards its season or cup. Returns the season coins,
+    /// the cup coins, and the finished season's id and result name.
+    fn count_result(&mut self, outcome: Outcome) -> (i64, i64, Option<(i64, &'static str)>) {
+        let [season, cup, last] = std::mem::take(&mut self.fixture);
+        if outcome == Outcome::Void {
+            return (0, 0, None);
+        }
+        if cup > 0 && last == 1 && outcome == Outcome::Win {
+            self.trophies += 1;
+            return (0, competitions::cup_prize(cup), None);
+        }
+        if !(1..=5).contains(&season) {
+            return (0, 0, None);
+        }
+        // A season in another division starts its own count.
+        if season != self.division {
+            (self.division, self.season_games, self.season_points) = (season, 0, 0);
+        }
+        self.season_games += 1;
+        self.season_points += match outcome {
+            Outcome::Win => 3,
+            Outcome::Draw => 1,
+            _ => 0,
+        };
+        if self.season_games < competitions::SEASON_GAMES {
+            return (0, 0, None);
+        }
+        let (name, coins, level) = competitions::season_end(season, self.season_points);
+        match level {
+            0 => {
+                self.trophies += 1;
+                self.division = (season - 1).max(1);
+            }
+            1 => self.division = (season - 1).max(1),
+            3 => self.division = (season + 1).min(5),
+            _ => {}
+        }
+        (self.season_games, self.season_points) = (0, 0);
+        (coins, 0, Some((season, name)))
+    }
+
     /// Take a match end report and return the reply
-    /// (`FutDestroyMatchServerResponse`, parser 0x1004C5C0). Coins are paid
-    /// once, only for a match this server saw start.
-    fn end_match(&mut self, report: &Value) -> Option<String> {
+    /// (`FutDestroyMatchServerResponse`, parser 0x1004C5C0), with the id of
+    /// a season it finished. Coins are paid once, only for a match this
+    /// server saw start.
+    fn end_match(&mut self, report: &Value) -> Option<(String, Option<i64>)> {
         let reward = matches::reward(report, self.playing == 2)?;
         let paid = if self.playing != 0 { reward.coins() } else { 0 };
         if self.playing != 0 {
@@ -633,12 +710,16 @@ impl Club {
                 Outcome::Void => {}
             }
         }
-        self.coins += paid;
+        let (season_coins, cup_coins, season_over) =
+            if self.playing != 0 { self.count_result(reward.outcome) } else { (0, 0, None) };
+        self.coins += paid + season_coins + cup_coins;
         self.playing = 0;
         let completion = if paid > 0 { reward.completion } else { 0 };
-        Some(format!(
-            "{{\"matchCoins\":{paid},\"participationAward\":{completion},\"seasonCoins\":0,\"tournamentCoins\":0,\"boostConis\":0,\"boostCountLeft\":0,\"teamOfTournamentWinner\":false,\"gameModeAward\":{{\"coins\":0,\"bidTokens\":0}},\"matchCoinPartials\":[],\"matchCoinMultipliers\":[],\"userData\":{USER_DATA}}}"
-        ))
+        let result = season_over.map_or(String::new(), |(_, name)| format!("\"seasonEndResult\":\"{name}\","));
+        let reply = format!(
+            "{{{result}\"matchCoins\":{paid},\"participationAward\":{completion},\"seasonCoins\":{season_coins},\"tournamentCoins\":{cup_coins},\"boostConis\":0,\"boostCountLeft\":0,\"teamOfTournamentWinner\":false,\"gameModeAward\":{{\"coins\":0,\"bidTokens\":0}},\"matchCoinPartials\":[],\"matchCoinMultipliers\":[],\"userData\":{USER_DATA}}}"
+        );
+        Some((reply, season_over.map(|(id, _)| id)))
     }
 
     /// Quick sell: each owned player listed leaves the club and the squad,
@@ -702,8 +783,8 @@ impl Club {
             ("badges", 1),
             ("badgeDBid", self.actives[0]),
             ("leagueLogos", 0),
-            ("trophies", 0),
-            ("trophiesOffline", 0),
+            ("trophies", self.trophies),
+            ("trophiesOffline", self.trophies),
             ("trophiesOnline", 0),
             ("trophiesFeaturedOffline", 0),
             ("trophiesFeaturedOnline", 0),
@@ -729,14 +810,14 @@ impl Club {
     /// offers none.
     fn leaderboard_entry(&self) -> String {
         format!(
-            "{{\"category\":[],\"clubInfo\":{{\"credits\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"badgeDBid\":{}}}}}",
-            self.coins, self.won, self.draw, self.loss, self.actives[0]
+            "{{\"category\":[],\"clubInfo\":{{\"credits\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":{},\"badgeDBid\":{}}}}}",
+            self.coins, self.won, self.draw, self.loss, self.trophies, self.actives[0]
         )
     }
 
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
-            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":5,\"divisionOnline\":5,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
+            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":{},\"divisionOffline\":{},\"divisionOnline\":5,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
             self.name,
             self.abbr,
             self.established,
@@ -745,6 +826,8 @@ impl Club {
             self.won,
             self.draw,
             self.loss,
+            self.trophies,
+            self.division,
             self.established,
             self.active_items().join(","),
             self.squad_list(db),
@@ -767,9 +850,17 @@ impl Club {
     /// the message count are strings. `activeMessage.message` is left out: the
     /// parser (0x1015807D) takes it as a string of JSON, and there is none.
     fn hub(&self, db: &CardDb) -> String {
-        let season = "{\"divisionId\":\"5\",\"gamesPlayed\":\"0\",\"points\":\"0\",\"totalGames\":\"10\"}";
+        let season = |division: i64, games: i64, points: i64| {
+            format!(
+                "{{\"divisionId\":\"{division}\",\"gamesPlayed\":\"{games}\",\"points\":\"{points}\",\"totalGames\":\"{}\"}}",
+                competitions::SEASON_GAMES
+            )
+        };
+        let offline = season(self.division, self.season_games, self.season_points);
+        // Online play is not offered.
+        let online = season(5, 0, 0);
         format!(
-            "{{\"squad\":{},\"clubPlayers\":{},{},\"offlineSeason\":{season},\"onlineSeason\":{season},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
+            "{{\"squad\":{},\"clubPlayers\":{},{},\"offlineSeason\":{offline},\"onlineSeason\":{online},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
             self.in_club().count(),
             self.market_summary(db, now()),
@@ -1029,6 +1120,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             let kind = if season { "season" } else { "tournament" };
             let number = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')?.parse::<i64>().ok());
             let saved = |id: i64| file.with_extension(format!("{kind}{id}.json"));
+            let division = club.division;
             // Asked by type alone, it is whichever season is in progress,
             // or the division the club is in.
             let id = call
@@ -1036,8 +1128,18 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 .find_map(|p| p.parse::<i64>().ok())
                 .or_else(|| number("seasonId"))
                 .filter(|&id| id > 0)
-                .or_else(|| (1..=5).find(|&id| saved(id).exists()))
-                .unwrap_or(5);
+                .unwrap_or(division);
+            // Quitting (calls 52 and 58 share the update's path).
+            if method == "DELETE" {
+                let _ = std::fs::remove_file(saved(id));
+                if season {
+                    (club.season_games, club.season_points) = (0, 0);
+                    if let Err(e) = club.save(file) {
+                        eprintln!("could not save the club: {e}");
+                    }
+                }
+                return json("{}".into());
+            }
             if method != "GET" {
                 if competitions::progress(body).is_some()
                     && let Err(e) = std::fs::write(saved(id), body)
@@ -1059,7 +1161,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         _ if method != "GET" && call != "match/reset" && (call == "match" || call.starts_with("match/")) => {
             let request = json::parse(body).unwrap_or(Value::Null);
             let reply = if request.get("endReason").is_some() {
-                club.end_match(&request)?
+                let (reply, season_over) = club.end_match(&request)?;
+                // The finished season's save must not be resumed.
+                if let Some(id) = season_over {
+                    let _ = std::fs::remove_file(file.with_extension(format!("season{id}.json")));
+                }
+                reply
             } else if request.get("squadId").is_none() {
                 return json("{}".into());
             } else {
@@ -1067,6 +1174,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 if let Some(id) = request.get("squadId").and_then(Value::int) {
                     club.switch_squad(id);
                 }
+                club.start_fixture(&request);
                 let online = request.get("type").and_then(Value::str) == Some("ONLINE");
                 club.playing = if online { 2 } else { 1 };
                 format!("{{\"squad\":{}}}", club.squad(db))
@@ -1172,6 +1280,32 @@ pub mod tests {
             }
         }
         stack.is_empty() && !quoted
+    }
+
+    #[test]
+    fn ten_wins_take_the_division_title_and_promotion() {
+        let db = fake();
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let start = json::parse("{\"squadId\":0,\"type\":\"OFFLINE\",\"seasonId\":5,\"divisionId\":1}").unwrap();
+        let end = json::parse("{\"endReason\":\"WIN\"}").unwrap();
+        for game in 1..=10 {
+            club.start_fixture(&start);
+            club.playing = 1;
+            let (reply, over) = club.end_match(&end).unwrap();
+            assert_eq!(over, (game == 10).then_some(5), "game {game}");
+            assert_eq!(reply.contains("\"seasonEndResult\":\"CHAMPIONSHIP\""), game == 10);
+        }
+        assert_eq!((club.division, club.season_games, club.trophies), (4, 0, 1));
+        assert_eq!(club.coins, START_COINS + 10 * 325 + 2500);
+        // A cup pays on winning its final only.
+        let semi = json::parse("{\"squadId\":0,\"tournamentId\":2}").unwrap();
+        let last = json::parse("{\"squadId\":0,\"tournamentId\":2,\"tournamentTrophyRound\":true}").unwrap();
+        for (start, prize) in [(semi, 0), (last, 1250)] {
+            club.start_fixture(&start);
+            club.playing = 1;
+            assert!(club.end_match(&end).unwrap().0.contains(&format!("\"tournamentCoins\":{prize},")));
+        }
+        assert_eq!(Club::parse(&club.text()).unwrap(), club);
     }
 
     #[test]

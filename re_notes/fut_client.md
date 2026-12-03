@@ -527,3 +527,15 @@ them.
   `CardsDLL+0x7D09D`).
 - The hub's `auctionCount` is the Transfer Market tile's live auction number
   (UI property `auctionCount`, `0x100700F0`).
+
+## Match requests (2026-12-03)
+
+Start (`0x10030D60`): `squadId`, `type` ONLINE/OFFLINE, then `tournamentId`
+(plus `tournamentTrophyRound` true in a final) or `seasonId` + `divisionId`
+(+ `gameMode` GENERIC/TOTW_CHALLENGE, `grantsGameModePrizes`). End
+(`0x1004C0A0`): `matchId`, `endReason`, `secondsPlayed`, `matchDifficulty`,
+`myRating`, `opponentRating`, `items`, `myMatchStats`, `opponentMatchStats`.
+The end report says nothing about the competition, so the server remembers it
+from the start. The end reply carries `seasonEndResult`, `seasonCoins` and
+`tournamentCoins`. Season and cup quit share the update path; the server takes
+HTTP DELETE as the quit (not yet seen live).
