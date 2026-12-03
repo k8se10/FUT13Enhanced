@@ -247,11 +247,12 @@ impl Club {
     }
 
     /// `FutGetHubDataServerResponse` (parser 0x10158C60). Season numbers and
-    /// the message count are strings.
+    /// the message count are strings. `activeMessage.message` is left out: the
+    /// parser (0x1015807D) takes it as a string of JSON, and there is none.
     fn hub(&self, db: &CardDb) -> String {
         let season = "{\"divisionId\":\"10\",\"gamesPlayed\":\"0\",\"points\":\"0\",\"totalGames\":\"10\"}";
         format!(
-            "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\",\"message\":[]}},\"tournament\":[],\"leaderboard\":[]}}",
+            "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
             self.players.iter().filter(|&&c| c != 0).count(),
         )

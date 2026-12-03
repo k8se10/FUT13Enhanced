@@ -185,3 +185,15 @@ Read from the player's install at runtime; don't copy them into the project.
 | `createclubnames` (42) | the random club names offered |
 
 No table defines a starter squad: EA's server dealt it.
+
+## Club reply parsers checked (2026-12-03)
+
+- User info `0x1005AA50`, create user `0x100CB3F0` (`starterPack` = bare
+  cards), squad list `0x100B2B90`, hub `0x10158C60`, pile sizes `0x10155970`,
+  purchased `0x100C28B0`, trade lists `0x1005A780`: key names and nesting match
+  `club.rs`.
+- Every list handler used there tests for `]` first, so an empty list is safe.
+- Squad `0x10058AB0`: at most 5 `actives` (extra ignored), `kicktakers` and
+  card stat indexes below 6, `players` indexes below 23.
+- Hub `activeMessage.message` is a **string** holding JSON `{message, read}`
+  (`0x1015807D`, `0x100CF6C0`), not a list.
