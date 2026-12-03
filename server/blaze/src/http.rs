@@ -399,7 +399,12 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
         let keep_alive = !head.to_ascii_lowercase().contains("connection: close");
 
         let club = crate::club::route(method, path, &String::from_utf8_lossy(&body));
-        let (status, reply) = match club.or_else(|| crate::easw::route(method, path)).or_else(|| route(path)) {
+        let picture = crate::art::image(path);
+        let found = match &picture {
+            Some(_) => Some(Reply { ctype: "image/png", headers: vec![], body: String::new() }),
+            None => club.or_else(|| crate::easw::route(method, path)).or_else(|| route(path)),
+        };
+        let (status, reply) = match found {
             // No club yet: CardsDLL maps HTTP 465 to error 1,
             // CARDS_CB_ERR_NO_USER_INFO (table at 0x100B6600).
             None if method == "GET" && path.split('?').next() == Some("/futweb/ut/game/fifa13/user") => (
@@ -417,19 +422,29 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
         for (k, v) in &reply.headers {
             extra.push_str(&format!("{k}: {v}\r\n"));
         }
-        let resp = format!(
-            "HTTP/1.1 {status}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{extra}Connection: {}\r\n\r\n{}",
+        // A picture is the only reply that isn't text.
+        let payload: &[u8] = picture.as_deref().unwrap_or(reply.body.as_bytes());
+        let shown = match &picture {
+            Some(_) => "[placeholder picture]",
+            None if send_body => reply.body.as_str(),
+            None => "",
+        };
+        let mut resp = format!(
+            "HTTP/1.1 {status}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{extra}Connection: {}\r\n\r\n",
             reply.ctype,
-            reply.body.len(),
+            payload.len(),
             if keep_alive { "keep-alive" } else { "close" },
-            if send_body { reply.body.as_str() } else { "" }
-        );
+        )
+        .into_bytes();
+        if send_body {
+            resp.extend_from_slice(payload);
+        }
         log.log(&format!(
             "[{name}] >>> HTTP {status} {path} ({} bytes)\n{extra}{}",
-            reply.body.len(),
-            if send_body { reply.body.as_str() } else { "" }
+            payload.len(),
+            shown
         ));
-        if let Err(e) = stream.write_all(resp.as_bytes()).await {
+        if let Err(e) = stream.write_all(&resp).await {
             log.log(&format!("[{name}] write error: {e}"));
             return;
         }

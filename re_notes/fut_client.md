@@ -300,9 +300,22 @@ The store view (vtable `0x10161af8`) update at `0x100306a0` sends
    at `+0x68` of an object with vtable `0x030D5520`). State 7 is entered by
    `DIME-DisconnectedState`.
 
-The client requests `packs/images/packs_backgrounds_%d.png` whether
-`displayGroupUseDefaultImage` / `useDefaultImage` are true or false (live, both
-ways). The server has no artwork yet (404).
+## Pictures (crash traced 2026-12-03)
+
+- The pack type parser (`0x1005B1A0`) stores both flags **inverted**:
+  `displayGroupUseDefaultImage` / `useDefaultImage` false means "download
+  `packs/images/packs_backgrounds_<assetId>.png`"; true means use the
+  installed art (`data/ui/external/ion_fut/artAssets/packs_backgrounds/`,
+  `.big` files in `cards0.big`, numbers 1-6, 99, starter).
+- The server sends true. With true, one session (`blaze-1796324930.log`) still
+  asked for the three category pictures; why is not traced.
+- **A "not found" picture crashes the game.** The image cache
+  (`FUTPackImages`, registered at `0x1002C156` with `0x2800`, possibly a size
+  limit) falls back to `packs_backgrounds/notfound.png`, which is not in the
+  install, and `RnaTextureManipulator::Create` (`fifa13.exe` `0x01C841DB`)
+  dereferences the failed 0 x 0 texture on the render thread.
+- So the server (`art.rs`) answers every `/content/....png` with a small
+  placeholder drawn by this project.
 
 ## The store engine (DIME) the FUT store waits on (traced 2026-12-03)
 

@@ -38,6 +38,7 @@
 21. **Error after naming your club (untested live).** The game asks for unassigned cards at `purchased/items`, not the path the server had; the same fix covers opening a store pack. Team of the Week data is now kept too.
 22. **Hub requests with no answer (untested live).** The event feed, your friends' club info and an empty transfer market search are answered.
 23. **Store stuck on "updating catalogue" (untested live).** The game's store engine was asking EA's Origin about real-money products and gave up when nothing answered. The server now gives it your own copy of the store list with those products removed, read from your install; FIFA Points stay free.
+24. **Crash on opening the store (untested live).** The game was told to download pack pictures, got none, and crashed trying to draw an empty one. It's now told to use its own artwork, and any picture it still asks for gets a plain placeholder.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -86,4 +87,4 @@
 18. **Architecture notes.** The new server modules and saved files, in `CLAUDE.md` and `AGENTS.md`.
 19. **Special cards.** FUT's card database holds only base cards, so special versions must be made by the server. In `re_notes/fut_client.md`.
 20. **Removed the rule against restarting the server under a running game.** It rested on the disproved theory.
-21. **Correction: pack artwork.** An earlier note said the store no longer asks the server for pack artwork. It still does, and the server has none yet, so packs may show without a picture.
+21. **Correction: pack artwork.** An earlier change meant to stop the store asking the server for pack artwork did the opposite: it asked for it.

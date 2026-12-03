@@ -482,6 +482,14 @@ entry to that state and proves nothing; and setting the pack artwork flags to
 false did **not** stop the artwork downloads (the next session still asked for
 `packs_backgrounds_1` to `4`).
 
+### 2026-12-03 — Crash on opening the store (pictures)
+Live: with the store engine fix the store got far enough to draw packs, then
+crashed (`FIFACrashDump_CL1217703_2026.12.03_22.22.55.dmp`). The game
+downloaded our `dimecfg.xml` that session. Cause: our 404 for the pack
+pictures, which we had asked it to download by sending the image flags false.
+Fixed: flags true, and no image request is answered 404. Details in
+`fut_client.md`, "Pictures". **Not yet retested.**
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

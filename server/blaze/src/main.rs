@@ -14,6 +14,7 @@
 //! Logs: D:\FUT 13\server\logs\blaze-<unix time>.log (+ stdout)
 
 mod handlers;
+mod art;
 mod big;
 mod cards;
 mod club;
