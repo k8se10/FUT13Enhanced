@@ -368,3 +368,11 @@ The server (`dime.rs`) sends `DIME_FILES_PATH` and serves the installed files,
   currency, whatever the amount (`0x10051BA8`).
 - So the server prices every pack at 0 FIFA Points. **Not yet tested live**,
   including whether the screen allows a 0 price with a 0 balance.
+
+## Calls after opening a pack (seen live 2026-12-03)
+
+- `club/stats/newcards`: the `FutStickerBookStats2ServerResponse` reply, as
+  `club/stats/club` (`0x100D07C0` builds both).
+- `leaderboards/period/alltime/user/<persona>`: `{category[{id, score{value}}],
+  clubInfo{credits, won, draw, loss, trophies, badgeDBid}}` (`0x100C1430`,
+  `0x100C0CA0`, `0x100C0C10`).

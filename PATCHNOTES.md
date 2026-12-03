@@ -40,6 +40,7 @@
 23. **Store stuck on "updating catalogue" (untested live).** The game's store engine was asking EA's Origin about real-money products and gave up when nothing answered. The server now gives it your own copy of the store list with those products removed, read from your install; FIFA Points stay free.
 24. **Crash on opening the store (untested live).** The game was told to download pack pictures, got none, and crashed trying to draw an empty one. It's now told to use its own artwork, and any picture it still asks for gets a plain placeholder.
 25. **FIFA Points packs (untested live).** Every pack now costs 0 FIFA Points. The balance the store shows comes from Origin, so it still reads empty; the game's "add FIFA Points" option has nothing to open.
+26. **Logged out after opening a pack (untested live).** The server now answers the new-card statistics and your leaderboard entry, which the game asks for after a pack and was told did not exist.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -89,3 +90,4 @@
 19. **Special cards.** FUT's card database holds only base cards, so special versions must be made by the server. In `re_notes/fut_client.md`.
 20. **Removed the rule against restarting the server under a running game.** It rested on the disproved theory.
 21. **Correction: pack artwork.** An earlier change meant to stop the store asking the server for pack artwork did the opposite: it asked for it.
+22. The store opening, and buying a pack with FIFA Points, are confirmed in the game; earlier entries marked them untested.

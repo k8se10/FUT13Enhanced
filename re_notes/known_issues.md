@@ -496,6 +496,13 @@ shown balance is the Origin wallet, not ours (`fut_client.md`, "FIFA Points").
 At the user's direction the server now prices every pack at 0 FIFA Points.
 **Not yet retested.**
 
+### 2026-12-03 — First pack opened, then logged out of Ultimate Team
+Confirmed live: the store opens, buying with FIFA Points works at price 0, the
+pack's cards arrive and are saved. About 8 s after the new-items screen the
+game sent `ut/delete/auth`. The only failures on that path were 404s for
+`club/stats/newcards` (three times) and the leaderboard entry; both are now
+answered. That they caused the logout is **unproven** until retested.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

@@ -530,6 +530,17 @@ impl Club {
         format!("{{\"stat\":[{}]}}", stats.join(","))
     }
 
+    /// `GET leaderboards/period/<p>/user/<persona>`
+    /// (`FutGetLBEntryDataServerCall`, parser 0x100C1430): the club's record.
+    /// `category` lists scores for the leaderboards the server offers, and it
+    /// offers none.
+    fn leaderboard_entry(&self) -> String {
+        format!(
+            "{{\"category\":[],\"clubInfo\":{{\"credits\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"badgeDBid\":{}}}}}",
+            self.coins, self.won, self.draw, self.loss, self.actives[0]
+        )
+    }
+
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
             "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
@@ -703,7 +714,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "userdata" if method == "GET" => json(USER_DATA.into()),
         "store/transaction" if method == "GET" => json(NO_TRANSACTION.into()),
         "club/stats/staff" if method == "GET" => json(staff_bonuses()),
-        "club/stats/club" if method == "GET" => json(club.club_stats(db)),
+        // The new-items screen asks under its own name, same reply
+        // (0x100D07C0).
+        "club/stats/club" | "club/stats/newcards" if method == "GET" => json(club.club_stats(db)),
+        _ if method == "GET" && call.starts_with("leaderboards/period/") && call.contains("/user/") => {
+            json(club.leaderboard_entry())
+        }
         "squad/0" if method != "GET" => {
             if club.save_squad(body).is_none() {
                 eprintln!("squad save not understood, kept the old squad");
@@ -937,7 +953,7 @@ mod tests {
         assert_eq!(club.pending.len(), 11);
 
         // Asked for straight after creating a club (seen live 2026-12-03).
-        for (call, entries) in [("club/stats/staff", 22), ("club/stats/club", 32)] {
+        for (call, entries) in [("club/stats/staff", 22), ("club/stats/club", 32), ("club/stats/newcards", 32)] {
             let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
             assert!(balanced(&r.body) && r.body.matches("\"type\":").count() == entries, "{}", r.body);
         }
@@ -947,6 +963,11 @@ mod tests {
             let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
             assert!(balanced(&r.body), "{}", r.body);
         }
+
+        // Asked for after a pack is opened.
+        let entry = "/futweb/ut/game/fifa13/leaderboards/period/alltime/user/1000001";
+        let r = route_at(&file, &db, "GET", entry, "").unwrap();
+        assert!(balanced(&r.body) && r.body.contains("\"clubInfo\""), "{}", r.body);
 
         // Asked for from the hub.
         for call in ["eventfeed", "clubUser?personaList=a,b", "auctionhouse?type=player&start=0&num=13"] {
