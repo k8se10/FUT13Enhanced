@@ -34,6 +34,7 @@
 17. **Online Seasons division counts (likely second fix).** Seasons also asks how many players are in each division, which was still unanswered and would have timed out the same way. See issue #6.
 18. **Error right after creating your Ultimate Team club (untested live).** The game asks for the club's staff bonuses and the server had no answer; it now has one, plus the My Club statistics.
 19. **Error on entering Ultimate Team with a club (untested live).** The server now answers the two requests the game makes on entry that it was missing: your user data and whether a store purchase is waiting.
+20. **Naming your club failed (untested live).** The server now saves the new name and abbreviation.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

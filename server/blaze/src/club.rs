@@ -25,6 +25,8 @@ const STARTERS: usize = 22;
 const FORMATION: &str = "f442";
 /// The first striker's place in the starting eleven.
 const CAPTAIN_SLOT: usize = 9;
+/// A club that was never named; the game is told it may still rename it.
+const DEFAULT_NAME: &str = "FUT13 FC";
 const SQUAD_NAME: &str = "Squad 1";
 /// Pile sizes. Key 2 is the trade pile; 4 as the watch list is assumed.
 const TRADE_PILE: i64 = 30;
@@ -355,6 +357,15 @@ impl Club {
     /// Take a squad save (body built by CardsDLL 0x100B1110). Players are
     /// item ids the club owns, each used once; anything else is rejected and
     /// the saved squad stays as it was.
+    /// `PUT user/club` {`clubName`, `clubAbbr`}.
+    fn rename(&mut self, body: &str) -> Option<()> {
+        let request = json::parse(body)?;
+        let text = |key: &str, max: usize| request.get(key).and_then(Value::str).map(|v| clean(v, max)).filter(|v| !v.is_empty());
+        self.name = text("clubName", 32)?;
+        self.abbr = text("clubAbbr", 8)?;
+        Some(())
+    }
+
     pub fn save_squad(&mut self, body: &str) -> Option<()> {
         let request = json::parse(body)?;
         // A rename (body built by 0x100B0A50) sends only `id` and the name.
@@ -521,10 +532,11 @@ impl Club {
 
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
-            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":true,\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
+            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
             self.name,
             self.abbr,
             self.established,
+            self.name == DEFAULT_NAME,
             self.currencies(),
             self.won,
             self.draw,
@@ -661,7 +673,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             let text = |key: &str, default: &str| {
                 request.as_ref().and_then(|r| r.get(key)).and_then(Value::str).unwrap_or(default).to_string()
             };
-            let name = text("clubName", "FUT13 FC");
+            let name = text("clubName", DEFAULT_NAME);
             let abbr = text("clubAbbr", "FUT");
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
             let club = Club::new(db, &name, &abbr, now);
@@ -678,6 +690,15 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
         "hub" => json(club.hub(db)),
         "squad/list" => json(club.squad_list(db)),
+        // Naming the club. The reply parser (0x100CA7F0) reads nothing.
+        "user/club" if method != "GET" => {
+            club.rename(body)?;
+            if let Err(e) = club.save(file) {
+                eprintln!("could not save the club name: {e}");
+                return None;
+            }
+            json("{}".into())
+        }
         // Both asked for on every entry with a club (seen live 2026-12-03).
         "userdata" if method == "GET" => json(USER_DATA.into()),
         "store/transaction" if method == "GET" => json(NO_TRANSACTION.into()),
@@ -920,6 +941,13 @@ mod tests {
         // Creating again keeps the first club.
         route_at(&file, &db, "POST", user, "{\"clubName\":\"Other\"}").unwrap();
         assert_eq!(Club::load(&file).unwrap(), club);
+
+        // Naming the club (the request seen live).
+        let renamed = route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/user/club", "{\"clubName\":\"Essen VfL\",\"clubAbbr\":\"Ess\"}");
+        assert!(renamed.is_some());
+        let named = Club::load(&file).unwrap();
+        assert_eq!((named.name.as_str(), named.abbr.as_str()), ("Essen VfL", "Ess"));
+        assert!(named.user_info(&db).contains("\"clubNameChangeAllowed\":false"));
 
         route_at(&file, &db, "POST", "/futweb/ut/delete/game/fifa13/user", "").unwrap();
         assert!(Club::load(&file).is_none());

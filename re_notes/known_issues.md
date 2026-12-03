@@ -442,6 +442,12 @@ Live (twice): `user` was accepted, then `userdata` and `store/transaction` got
 404 and the game logged out after `clientdata/tutorialpopups`. Both are served
 now (`store/transaction` state `NoTransaction`). Not yet retested.
 
+### 2026-12-03 — Naming the club
+Live: entry now passes, then `PUT user/club` {`clubName`, `clubAbbr`} got a
+404. Saved now; the reply parser (`0x100CA7F0`) reads nothing. Rename is only
+offered while the club still has the default name (the create request sent no
+name). Not yet retested.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu
