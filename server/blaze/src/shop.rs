@@ -27,6 +27,20 @@ pub struct Pack {
 
 pub const PACK_SIZE: usize = 12;
 
+/// How likely one player is to be drawn, against others in the same pool: the
+/// better the card, the rarer. EA never published FUT 13's odds, so these are
+/// this project's own. With the install's 488 rare golds, a rare slot gives
+/// an 89+ about once in 500 and an 86+ about once in 60.
+fn weight(rating: i64) -> u64 {
+    match rating {
+        ..80 => 100,
+        80..83 => 60,
+        83..86 => 30,
+        86..89 => 15,
+        _ => 8,
+    }
+}
+
 pub const PACKS: &[Pack] = &[
     Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players", coins: 400, ratings: (0, 64), rares: 1, art: 1 },
     Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver players", coins: 2500, ratings: (65, 74), rares: 1, art: 2 },
@@ -92,8 +106,18 @@ pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
         state ^= state << 13;
         state ^= state >> 7;
         state ^= state << 17;
-        if !pool.is_empty() {
-            out.push(pool[(state % pool.len() as u64) as usize].id);
+        let total: u64 = pool.iter().map(|p| weight(p.rating)).sum();
+        if total != 0 {
+            // `left` runs out inside one player's share of the total.
+            let mut left = state % total;
+            let won = pool.iter().find(|p| match left.checked_sub(weight(p.rating)) {
+                Some(rest) => {
+                    left = rest;
+                    false
+                }
+                None => true,
+            });
+            out.extend(won.map(|p| p.id));
         }
     }
     out
@@ -102,6 +126,42 @@ pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn better_cards_are_drawn_less_often() {
+        // 100 rare golds rated 75 and 100 rated 94.
+        let players = (1..=200)
+            .map(|id| Player {
+                id,
+                name: String::new(),
+                nation: 0,
+                rating: if id <= 100 { 75 } else { 94 },
+                position: 0,
+                team: 0,
+                rare: 1,
+                attributes: [0; 6],
+            })
+            .collect();
+        let db = CardDb {
+            players,
+            managers: Vec::new(),
+            starter_manager: 0,
+            balls: Vec::new(),
+            kits: Vec::new(),
+            badges: Vec::new(),
+            stadiums: Vec::new(),
+        };
+        let pack = &PACKS[2];
+        let mut top = 0;
+        for seed in 1..=500u64 {
+            let won = open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+            assert_eq!(won.len(), PACK_SIZE);
+            top += won.iter().filter(|&&id| id > 100).count();
+        }
+        // Equal numbers, weights 100 to 8: about 7% of draws, not 50%.
+        let share = top * 100 / (500 * PACK_SIZE);
+        assert!((4..=11).contains(&share), "{share}%");
+    }
 
     #[test]
     fn every_pack_has_a_category_and_names() {

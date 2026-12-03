@@ -384,3 +384,9 @@ key 2 resizes a list). Live, with 2 and 4 sent and no consumables owned, the new
 items screen showed Consumables "FULL!". So 3 is inferred to be the
 consumables pile. The screen's `GetMaxPileSize` goes to a service outside the
 traced code, so the link is **not** traced directly.
+
+## Pack odds (this project's own, 2026-12-03)
+
+EA never published FUT 13 pack odds. `shop.rs` draws each player with a weight
+by rating: below 80: 100, 80-82: 60, 83-85: 30, 86-88: 15, 89+: 8. With the
+install's 488 rare golds, a rare slot gives 89+ about 1 in 500, 86+ 1 in 60.

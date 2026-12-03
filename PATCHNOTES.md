@@ -13,6 +13,7 @@
 6. **Match coins and your record (untested live).** Finishing a match now pays coins and counts the win, draw or loss; leaving early pays nothing.
 7. **Quick sell (untested live).** Selling a player removes it from your club and squad and adds its quick-sell value to your coins.
 8. **The store (untested live).** Bronze, silver, gold and premium gold packs of 12 players, paid with coins or free FIFA Points; new players wait to be sent to your club.
+9. **Pack odds.** Better players are now rarer in packs. Before, every rare gold was equally likely, so the very best turned up far too often.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
