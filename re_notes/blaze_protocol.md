@@ -94,3 +94,26 @@ Opening Online Seasons sends: `Clubs::findClubs` (0x000B/0x0514,
   `PTS_TIE`, `PTS_LOSS`, `USR_CR`, `REN_TH`, `LEAGUE_ASSET`,
   `DIVTITLE%d_ASSET`, `CUP_%d_UT/LT/RK/ASSET`.
 
+## Remaining post-login commands (traced 2026-12-03, replies untested)
+
+UserSessions command ids are the name-switch index plus 3 (switch
+`0x011EA63A`); Rooms ids are the index plus 10 (`0x0120475C`).
+
+| Command | Reply |
+|---|---|
+| UserSessions 0x08 updateHardwareFlags, 0x14 updateNetworkInfo, 0x18 overrideUserGeoIPData | empty |
+| UserSessions 0x0D lookupUsers (`ULST` = names from the friends list) | `UserDataResponse` {`ULST` list}: empty |
+| CensusData 1 subscribe, 2 unsubscribe | empty |
+| Rooms 0x0A selectViewUpdates, 0x0B selectCategoryUpdates, 0x96 toggleJoinedRoomNotifications | empty |
+| Mail (0x000E) 1 updateMailSettings | empty |
+| Messaging 2 fetchMessages | `FetchMessageResponse` {`MCNT` 0} |
+| Stats 3 getStatGroupList | `StatGroupList` {`GRPS`} |
+| Stats 0x0F getKeyScopesMap | `KeyScopes` {`KSIT`}: empty map |
+| GameReporting 2 submitOfflineGameReport | empty |
+
+Still unanswered: **Clubs 0x0A28 getClubsComponentSettings** (the domain ids
+the client looks up aren't traced; `findClubs` sends `DMID` 0).
+
+**GameReporting `ResultNotification` is id `0x72`** (name function
+`0x011FCD80`), fields `DATA EROR FNL GHID GRID METR VALU`. Not sent: `DATA`
+is a variable TDF of unknown type, and no symptom has pointed at it.

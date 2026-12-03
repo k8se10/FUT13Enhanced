@@ -137,6 +137,21 @@ pub fn rules() -> Vec<(String, String)> {
     out
 }
 
+/// Stats::getStatGroupList -> StatGroupList: GRPS list<StatGroupSummary>
+/// (DESC KSUM META NAME) for the groups this module serves.
+pub fn stat_group_list(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.struct_list_start("GRPS", GROUPS.len());
+    for name in GROUPS {
+        w.str("DESC", name)
+            .empty_map("KSUM", tdf::T_STR, tdf::T_INT)
+            .str("META", "")
+            .str("NAME", name)
+            .struct_end();
+    }
+    p.response(w.finish())
+}
+
 /// Stats::getStatGroup -> StatGroupResponse: CNAM DESC ETYP META NAME STAT.
 /// None for a group this module doesn't know.
 pub fn stat_group(p: &Packet) -> Option<Packet> {

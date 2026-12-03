@@ -156,6 +156,15 @@ impl Writer {
         self
     }
 
+    /// A map with no entries.
+    pub fn empty_map(&mut self, tag: &str, key: u8, value: u8) -> &mut Self {
+        self.head(tag, T_MAP);
+        self.buf.push(key);
+        self.buf.push(value);
+        self.varint(0);
+        self
+    }
+
     pub fn int_list_of(&mut self, tag: &str, items: &[i64]) -> &mut Self {
         self.head(tag, T_LIST);
         self.buf.push(T_INT);

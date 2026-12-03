@@ -25,6 +25,7 @@
 13. **Every auction player shown as a striker.** The intro's practice auction now offers ten real strikers, and you get a matching home and away kit (round 15).
 14. **Crash when facing the charity match opponent.** The previous fix left a striker space empty in every squad, including your opponent's. All squads are full again; the game clears your striker space itself (**not yet confirmed live**, round 16).
 15. **Online Seasons timeout (likely fix).** The server never sent the season stats the game was waiting for. It now sends them, answers the two club lookups and provides ten divisions of season rules. **Not yet confirmed live.** See issue #6.
+16. **Unanswered Blaze requests (untested live).** Friend lookup, inbox, stat group list, key scopes and the calls that only report data now get proper replies.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -67,3 +68,4 @@
 12. **FUT screen map.** Which game functions each FUT screen uses, in `re_notes/fut_client.md`.
 13. **FUT 13 game design research.** `re_notes/fut13_game_design.md`: how the original mode worked, from web sources, each point marked confirmed, single source or unverified.
 14. **Online Seasons protocol.** The season stats, rules and notification, added to `re_notes/blaze_protocol.md`.
+15. **More Blaze commands.** UserSessions, CensusData, Rooms, Mail and GameReporting command names and what each reply needs, in `re_notes/blaze_protocol.md`.

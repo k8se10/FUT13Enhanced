@@ -18,6 +18,10 @@ pub const C_GAMEMANAGER: u16 = 0x0004;
 pub const C_REDIRECTOR: u16 = 0x0005;
 pub const C_STATS: u16 = 0x0007;
 pub const C_CLUBS: u16 = 0x000B;
+pub const C_CENSUS: u16 = 0x000A;
+pub const C_MAIL: u16 = 0x000E;
+pub const C_MESSAGING: u16 = 0x000F;
+pub const C_GAMEREPORTING: u16 = 0x001C;
 pub const C_UTIL: u16 = 0x0009;
 pub const C_ROOMS: u16 = 0x0015;
 /// FIFA's OSDKSettings component (registered as "OSDKSETTINGSInstance" at
@@ -93,12 +97,59 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         },
         (C_CLUBS, 0x0514) => vec![crate::seasons::find_clubs(p)],
         (C_CLUBS, 0x0640) => vec![crate::seasons::club_invitations(p)],
+        (C_STATS, 0x0003) => vec![crate::seasons::stat_group_list(p)],
+        (C_STATS, 0x000F) => vec![key_scopes_map(p)],
+        (C_MESSAGING, 0x0002) => vec![fetch_messages(p)],
+        (C_USERSESSIONS, 0x000D) => vec![lookup_users(p)],
+        (c, cmd) if is_notice(c, cmd) => vec![p.response(Vec::new())],
         (C_AUTH, 0x0046) => {
             s.logged_in = false;
             vec![p.response(Vec::new())]
         }
         _ => unhandled(p, log, conn),
     }
+}
+
+/// Commands that only tell the server something: their whole reply is an
+/// empty success (the SDK has no response class for them).
+fn is_notice(component: u16, command: u16) -> bool {
+    matches!(
+        (component, command),
+        // updateHardwareFlags, updateNetworkInfo, overrideUserGeoIPData
+        (C_USERSESSIONS, 0x0008 | 0x0014 | 0x0018)
+            // subscribeToCensusData, unsubscribeFromCensusData
+            | (C_CENSUS, 0x0001 | 0x0002)
+            // selectViewUpdates, selectCategoryUpdates, toggleJoinedRoomNotifications
+            | (C_ROOMS, 0x000A | 0x000B | 0x0096)
+            // Mail::updateMailSettings
+            | (C_MAIL, 0x0001)
+            // submitOfflineGameReport (ResultNotification 0x72 not sent)
+            | (C_GAMEREPORTING, 0x0002)
+    )
+}
+
+/// Stats::getKeyScopesMap -> KeyScopes { KSIT map<str, struct> }: this
+/// server's stats have no key scopes.
+fn key_scopes_map(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.empty_map("KSIT", tdf::T_STR, tdf::T_STRUCT);
+    p.response(w.finish())
+}
+
+/// Messaging::fetchMessages -> FetchMessageResponse { MCNT }: no messages.
+fn fetch_messages(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.int("MCNT", 0);
+    p.response(w.finish())
+}
+
+/// UserSessions::lookupUsers -> UserDataResponse { ULST list<UserData> }.
+/// This server knows only the local player, so none of the asked-for friends
+/// are found. The request holds their names: it is not kept anywhere else.
+fn lookup_users(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.struct_list_start("ULST", 0);
+    p.response(w.finish())
 }
 
 /// An empty success reply, logged so the command shows up for study.
@@ -631,13 +682,14 @@ pub fn name_of(component: u16, command: u16) -> String {
         C_REDIRECTOR => "Redirector",
         C_STATS => "Stats",
         C_UTIL => "Util",
-        0x000A => "CensusData",
+        C_CENSUS => "CensusData",
         0x000B => "Clubs",
-        0x000F => "Messaging",
+        C_MAIL => "Mail",
+        C_MESSAGING => "Messaging",
         C_ROOMS => "Rooms",
         C_OSDKSETTINGS => "OSDKSettings",
         0x0019 => "AssociationLists",
-        0x001C => "GameReporting",
+        C_GAMEREPORTING => "GameReporting",
         C_USERSESSIONS => "UserSessions",
         _ => return format!("Component0x{component:04x}::0x{command:04x}"),
     };
@@ -666,6 +718,12 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_AUTH, 0x21) => "hasEntitlement",
         (C_AUTH, 0xF2) => "getEmailOptInSettings",
         (C_ROOMS, 0x0A) => "selectViewUpdates",
+        (C_ROOMS, 0x0B) => "selectCategoryUpdates",
+        (C_ROOMS, 0x96) => "toggleJoinedRoomNotifications",
+        (C_CENSUS, 0x01) => "subscribeToCensusData",
+        (C_CENSUS, 0x02) => "unsubscribeFromCensusData",
+        (C_MAIL, 0x01) => "updateMailSettings",
+        (C_GAMEREPORTING, 0x02) => "submitOfflineGameReport",
         (C_OSDKSETTINGS, 0x01) => "fetchSettings",
         (C_OSDKSETTINGS, 0x02) => "fetchSettingsGroups",
         (0x000F, 0x02) => "fetchMessages",
@@ -689,7 +747,9 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_AUTH, 0x6E) => "loginPersona",
         (C_AUTH, 0x98) => "originLogin",
         (C_USERSESSIONS, 0x08) => "updateHardwareFlags",
+        (C_USERSESSIONS, 0x0D) => "lookupUsers",
         (C_USERSESSIONS, 0x14) => "updateNetworkInfo",
+        (C_USERSESSIONS, 0x18) => "overrideUserGeoIPData",
         _ => return format!("{comp}::0x{command:04x}"),
     };
     format!("{comp}::{cmd}")
@@ -726,6 +786,10 @@ mod tests {
             list_entitlements(&req(C_AUTH, 0x20)).body,
             get_period_ids(&req(C_STATS, 0x14)).body,
             user_authenticated().body,
+            key_scopes_map(&req(C_STATS, 0xF)).body,
+            fetch_messages(&req(C_MESSAGING, 2)).body,
+            lookup_users(&req(C_USERSESSIONS, 0xD)).body,
+            crate::seasons::stat_group_list(&req(C_STATS, 3)).body,
         ];
         bodies.extend(session_notifications().into_iter().map(|p| p.body));
         for b in bodies {
