@@ -21,6 +21,11 @@ const META_ENTRY: &str = "data/db/cards_ng_db-meta.xml";
 /// Argentinian, German, Italian.
 const CAPTAIN_NATIONS: [i64; 5] = [18, 14, 52, 21, 27];
 
+/// Packs per captain. On selection the client picks id `3 * captain +
+/// random(0..3)` and builds the squad from that entry (CardsDLL 0x100EAB42,
+/// 0x100EC140), so the ids must be exactly 0..15.
+const PACKS_PER_CAPTAIN: usize = 3;
+
 /// Preferred positions of a 4-4-2 starting eleven, then bench and reserves
 /// (0 GK, 3 RB, 5 CB, 7 LB, 12 RM, 14 CM, 16 LM, 25 ST).
 const SQUAD_SLOTS: [i64; 23] =
@@ -301,7 +306,8 @@ pub struct CaptainPack {
 impl CardDb {
     /// A first-run squad: the nation's best player as captain, and silver
     /// players (65-74) of that nation around them, best fit per position.
-    pub fn captain_pack(&self, nation: i64) -> CaptainPack {
+    /// Teammates in `avoid` are passed over, so variants differ.
+    pub fn captain_pack(&self, nation: i64, avoid: &[i64]) -> CaptainPack {
         let captain = self
             .players
             .iter()
@@ -324,7 +330,7 @@ impl CardDb {
             let pick = self
                 .players
                 .iter()
-                .filter(|p| !squad.contains(&p.id))
+                .filter(|p| !squad.contains(&p.id) && !avoid.contains(&p.id))
                 .min_by_key(|p| {
                     let fit = if p.position == want { 0 } else if line(p.position) == line(want) { 1 } else { 2 };
                     (p.nation != nation, !(65..75).contains(&p.rating), fit, -p.rating, p.id)
@@ -345,7 +351,7 @@ impl CardDb {
             .iter()
             .enumerate()
             .map(|(i, &nation)| {
-                let captain = self.captain_pack(nation).captain;
+                let captain = self.captain_pack(nation, &[]).captain;
                 let name = self.players.iter().find(|p| p.id == captain).map_or("Captain", |p| &p.name);
                 format!("<locstring id=\"FUT_IB_CAPTAINNAME_{i}\">{}</locstring>", escape(name))
             })
@@ -360,18 +366,21 @@ impl CardDb {
     /// price lists 10.
     pub fn icebreaker_pack_list(&self) -> String {
         let list = |v: &[i64]| v.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
-        let packs: Vec<String> = CAPTAIN_NATIONS
-            .iter()
-            .enumerate()
-            .map(|(i, &nation)| {
-                let p = self.captain_pack(nation);
+        let mut used = Vec::new();
+        let packs: Vec<String> = (0..CAPTAIN_NATIONS.len() * PACKS_PER_CAPTAIN)
+            .map(|id| {
+                let (captain, variant) = (id / PACKS_PER_CAPTAIN, id % PACKS_PER_CAPTAIN);
+                if variant == 0 {
+                    used.clear();
+                }
+                let p = self.captain_pack(CAPTAIN_NATIONS[captain], &used);
+                used.extend(p.squad.iter().filter(|&&card| card != p.captain));
                 // Pack contents: the captain first, then nine squad mates.
                 let mut items = vec![p.captain];
                 items.extend(p.squad.iter().filter(|&&id| id != p.captain).take(9));
                 let kicktakers: Vec<i64> = p.squad[5..11].to_vec();
                 format!(
-                    "{{\"id\":{},\"image\":{i},\"formation\":\"f442\",\"manager\":{},\"squad\":[{}],\"squadActives\":[{}],\"kicktakers\":[{}],\"itemList\":[{}],\"bidPrices\":[{}],\"buyoutPrices\":[{}]}}",
-                    i + 1,
+                    "{{\"id\":{id},\"image\":1,\"formation\":\"f442\",\"manager\":{},\"squad\":[{}],\"squadActives\":[{}],\"kicktakers\":[{}],\"itemList\":[{}],\"bidPrices\":[{}],\"buyoutPrices\":[{}]}}",
                     p.manager,
                     list(&p.squad),
                     list(&p.actives),
@@ -406,7 +415,7 @@ mod tests {
     fn captain_pack_fills_every_slot_with_distinct_players() {
         let db = fake();
         for nation in CAPTAIN_NATIONS {
-            let p = db.captain_pack(nation);
+            let p = db.captain_pack(nation, &[]);
             let mut ids = p.squad.to_vec();
             ids.sort_unstable();
             ids.dedup();
@@ -416,7 +425,10 @@ mod tests {
         let xml = db.icebreaker_strings();
         assert!(xml.contains("<locstring id=\"FUT_IB_CAPTAINNAME_4\">P&amp;"));
         let json = db.icebreaker_pack_list();
-        assert_eq!(json.matches("\"formation\":\"f442\"").count(), 5);
+        assert_eq!(json.matches("\"formation\":\"f442\"").count(), 15);
+        for id in 0..15 {
+            assert!(json.contains(&format!("{{\"id\":{id},")), "no pack {id}");
+        }
     }
 
     #[test]
@@ -435,7 +447,9 @@ mod tests {
         }
         let db = load(path).unwrap();
         assert_eq!(db.players.len(), 11048);
-        let argentina = db.captain_pack(52);
+        let argentina = db.captain_pack(52, &[]);
+        let second = db.captain_pack(52, &argentina.squad.iter().copied().filter(|&c| c != 158023).collect::<Vec<_>>());
+        assert!(second.captain == 158023 && second.squad != argentina.squad && !second.squad.contains(&0));
         assert_eq!(argentina.captain, 158023);
         assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_2\">Messi<"));
         assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_0\">Ribéry<"));
