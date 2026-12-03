@@ -8,6 +8,7 @@
 1. **Login completes.** With the UserAuthenticated notification, FIFA 13 finishes signing in to the local server and moves on to its post-login setup. See issue #1.
 2. **Post-login replies.** postAuth, telemetry info, user settings that persist across sessions, account info, and menu text for server-provided strings. See issue #2.
 3. **Saved Ultimate Team club (untested live).** Creating a club now saves it, with 22 bronze players, a manager, 500 coins and free FIFA Points, and answers the hub, squad, credits and pile calls that follow. Squad changes aren't saved yet. See issue #5.
+4. **Football Club replies (untested live).** The game's Football Club calls, which all failed before, are now answered.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -69,3 +70,4 @@
 13. **FUT 13 game design research.** `re_notes/fut13_game_design.md`: how the original mode worked, from web sources, each point marked confirmed, single source or unverified.
 14. **Online Seasons protocol.** The season stats, rules and notification, added to `re_notes/blaze_protocol.md`.
 15. **More Blaze commands.** UserSessions, CensusData, Rooms, Mail and GameReporting command names and what each reply needs, in `re_notes/blaze_protocol.md`.
+16. **EA SPORTS Football Club protocol.** `re_notes/easfc.md`: every web call, what each reply must hold, and the Blaze purchase commands.

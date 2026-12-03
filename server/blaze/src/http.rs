@@ -387,7 +387,7 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
         let keep_alive = !head.to_ascii_lowercase().contains("connection: close");
 
         let club = crate::club::route(method, path, &String::from_utf8_lossy(&body));
-        let (status, reply) = match club.or_else(|| route(path)) {
+        let (status, reply) = match club.or_else(|| crate::easw::route(method, path)).or_else(|| route(path)) {
             // No club yet: CardsDLL maps HTTP 465 to error 1,
             // CARDS_CB_ERR_NO_USER_INFO (table at 0x100B6600).
             None if method == "GET" && path.split('?').next() == Some("/futweb/ut/game/fifa13/user") => (
