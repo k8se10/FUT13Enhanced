@@ -501,6 +501,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             json("{\"id\":0}".into())
         }
         "club" if method == "GET" => json(club.search(db, query)),
+        // No friend messages or practice results (parser 0x100CFDB0).
+        "activeMessage" if method == "GET" => {
+            json("{\"friendMessages\":[],\"PlayAFriendPractice\":{\"win\":0,\"draw\":0,\"loss\":0}}".into())
+        }
+        // No tournaments in progress (parser 0x1005C670).
+        "tournament/user" if method == "GET" => json("{\"tournamentId\":[]}".into()),
         // Match start and end (`match`, `match/<id>/...`); `match/reset` is
         // answered elsewhere. The body says which it is.
         _ if method != "GET" && call != "match/reset" && (call == "match" || call.starts_with("match/")) => {
@@ -598,7 +604,7 @@ mod tests {
         assert!(club.slots[..11].iter().all(|&c| c != 0), "no empty starting place");
         assert_eq!(club.coins, START_COINS);
 
-        for call in ["user", "user/credits", "hub", "squad/list", "squad/active?active=true", "squad/0", "clientdata/pileSize", "purchased", "tradePile", "watchList"] {
+        for call in ["user", "user/credits", "hub", "squad/list", "squad/active?active=true", "squad/0", "clientdata/pileSize", "purchased", "tradePile", "watchList", "activeMessage", "tournament/user"] {
             let reply = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").expect(call);
             assert!(balanced(&reply.body), "{call}: {}", reply.body);
         }
