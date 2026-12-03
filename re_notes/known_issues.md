@@ -401,7 +401,11 @@ Assumptions to check live:
 5. `rating`, `discardValue`, `morale`, `fitness` and the zeroed stats are
    accepted as sent.
 
-Not done: squad saving (logged only), consumable contract cards in the starter
+Update: squad saving and the player search (`club`) are now handled. The
+search's `type` values are not traced (it serves players for `player`, `1` or
+none) and its position and level filters are ignored.
+
+Not done: consumable contract cards in the starter
 pack (their `itemType` is untraced), matches, store, market, `utStats`.
 
 ---

@@ -10,6 +10,7 @@
 use crate::cards::{CardDb, Player, SQUAD_SLOTS};
 use crate::handlers::PERSONA_ID;
 use crate::http::Reply;
+use crate::json::{self, Value};
 use std::path::Path;
 
 const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.txt");
@@ -20,13 +21,15 @@ const CONTRACTS: i64 = 7;
 /// Players in a new squad; the 23rd place stays empty.
 const STARTERS: usize = 22;
 const FORMATION: &str = "f442";
+/// The first striker's place in the starting eleven.
+const CAPTAIN_SLOT: usize = 9;
 const SQUAD_NAME: &str = "Squad 1";
 /// Pile sizes. Key 2 is the trade pile; 4 as the watch list is assumed.
 const TRADE_PILE: i64 = 30;
 const WATCH_LIST: i64 = 30;
 
-/// Unique item ids: players from here by squad slot, then the manager and
-/// the five active club items.
+/// Unique item ids: players from here by their place in `Club::cards`, then
+/// the manager and the five active club items.
 const PLAYER_ITEM: i64 = 1_000;
 const MANAGER_ITEM: i64 = 2_000;
 const ACTIVE_ITEM: i64 = 3_000;
@@ -46,23 +49,26 @@ pub struct Club {
     pub abbr: String,
     pub established: u64,
     pub coins: i64,
-    /// Card database ids by squad slot; 0 is empty.
-    pub players: [i64; 23],
+    /// Card database ids of the owned players. A card's item id is
+    /// `PLAYER_ITEM` plus its place here, so it stays with the card.
+    pub cards: Vec<i64>,
+    /// Item ids by squad place; 0 is empty.
+    pub slots: [i64; 23],
     pub manager: i64,
     pub actives: [i64; 5],
+    pub squad_name: String,
+    pub formation: String,
+    pub chemistry: i64,
+    pub stars: i64,
+    /// Item ids.
+    pub captain: i64,
+    pub kicktakers: [i64; 6],
 }
 
 /// Names go back out inside JSON, so quotes, backslashes and control
 /// characters are dropped.
 fn clean(s: &str, max: usize) -> String {
     s.chars().filter(|&c| !c.is_control() && c != '"' && c != '\\').take(max).collect()
-}
-
-/// The string value of `"key":"..."` in a flat JSON request body.
-fn json_str(body: &str, key: &str) -> Option<String> {
-    let at = body.find(&format!("\"{key}\""))? + key.len() + 2;
-    let rest = body[at..].trim_start().strip_prefix(':')?.trim_start().strip_prefix('"')?;
-    Some(rest[..rest.find('"')?].to_string())
 }
 
 /// A bronze player for each starting place, preferring the exact position
@@ -90,28 +96,50 @@ fn starter_players(db: &CardDb, seed: u64) -> [i64; 23] {
 impl Club {
     pub fn new(db: &CardDb, name: &str, abbr: &str, now: u64) -> Club {
         let (home, away) = db.kit_pair().unwrap_or_default();
+        let picked = starter_players(db, now);
+        let mut cards = Vec::new();
+        let mut slots = [0i64; 23];
+        for (slot, &card) in picked.iter().enumerate().filter(|(_, c)| **c != 0) {
+            slots[slot] = PLAYER_ITEM + cards.len() as i64;
+            cards.push(card);
+        }
+        let captain = slots[CAPTAIN_SLOT];
         Club {
             name: clean(name, 32),
             abbr: clean(abbr, 8),
             established: now,
             coins: START_COINS,
-            players: starter_players(db, now),
+            cards,
+            slots,
             manager: db.starter_manager,
             actives: [db.badges[0], home, away, db.stadiums[0], db.balls[0]],
+            squad_name: SQUAD_NAME.into(),
+            formation: FORMATION.into(),
+            chemistry: 0,
+            stars: 1,
+            captain,
+            kicktakers: [captain; 6],
         }
     }
 
     fn text(&self) -> String {
         let list = |v: &[i64]| v.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\nplayers={}\nmanager={}\nactives={}\n",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\n",
             self.name,
             self.abbr,
             self.established,
             self.coins,
-            list(&self.players),
+            list(&self.cards),
+            list(&self.slots),
             self.manager,
             list(&self.actives),
+            self.squad_name,
+            self.formation,
+            self.chemistry,
+            self.stars,
+            self.captain,
+            list(&self.kicktakers),
         )
     }
 
@@ -123,9 +151,16 @@ impl Club {
             abbr: get("abbr")?.to_string(),
             established: get("established")?.parse().ok()?,
             coins: get("coins")?.parse().ok()?,
-            players: list("players")?.try_into().ok()?,
+            cards: list("cards")?,
+            slots: list("slots")?.try_into().ok()?,
             manager: get("manager")?.parse().ok()?,
             actives: list("actives")?.try_into().ok()?,
+            squad_name: get("squad")?.to_string(),
+            formation: get("formation")?.to_string(),
+            chemistry: get("chemistry")?.parse().ok()?,
+            stars: get("stars")?.parse().ok()?,
+            captain: get("captain")?.parse().ok()?,
+            kicktakers: list("kicktakers")?.try_into().ok()?,
         })
     }
 
@@ -140,10 +175,15 @@ impl Club {
         std::fs::write(path, self.text())
     }
 
-    fn player_item(&self, db: &CardDb, slot: usize) -> String {
-        let card = self.players[slot];
+    /// The card database id of a player item.
+    fn card(&self, item: i64) -> Option<i64> {
+        self.cards.get(usize::try_from(item - PLAYER_ITEM).ok()?).copied()
+    }
+
+    fn player_item(&self, db: &CardDb, item: i64) -> String {
+        let card = self.card(item).unwrap_or(0);
         let Some(p) = db.players.iter().find(|p| p.id == card) else {
-            return self.item(PLAYER_ITEM + slot as i64, card, "player", "free", "");
+            return self.item(item, card, "player", "free", "");
         };
         let tier = if p.rare == 0 { 3 } else { 7 };
         let attributes: Vec<String> =
@@ -159,12 +199,13 @@ impl Club {
             attributes.join(","),
             zeros = zeros.join(","),
         );
-        self.item(PLAYER_ITEM + slot as i64, card, "player", "free", &extra)
+        self.item(item, card, "player", "free", &extra)
     }
 
     fn item(&self, id: i64, card: i64, kind: &str, state: &str, extra: &str) -> String {
         format!(
-            "{{\"id\":{id},\"resourceId\":{card},\"itemType\":\"{kind}\",\"itemState\":\"{state}\",\"formation\":\"{FORMATION}\",\"timestamp\":{},\"owners\":1,\"lastSalePrice\":0{extra}}}",
+            "{{\"id\":{id},\"resourceId\":{card},\"itemType\":\"{kind}\",\"itemState\":\"{state}\",\"formation\":\"{}\",\"timestamp\":{},\"owners\":1,\"lastSalePrice\":0{extra}}}",
+            self.formation,
             self.established,
         )
     }
@@ -183,7 +224,11 @@ impl Club {
 
     /// The starting eleven's average rating.
     fn rating(&self, db: &CardDb) -> i64 {
-        let ratings = self.players[..11].iter().filter_map(|&c| db.players.iter().find(|p| p.id == c)).map(|p| p.rating);
+        let ratings = self.slots[..11]
+            .iter()
+            .filter_map(|&item| self.card(item))
+            .filter_map(|c| db.players.iter().find(|p| p.id == c))
+            .map(|p| p.rating);
         ratings.sum::<i64>() / 11
     }
 
@@ -191,15 +236,19 @@ impl Club {
     /// a manager list and 6 kick takers.
     pub fn squad(&self, db: &CardDb) -> String {
         let players: Vec<String> = (0..23)
-            .filter(|&slot| self.players[slot] != 0)
-            .map(|slot| format!("{{\"index\":{slot},\"itemData\":{}}}", self.player_item(db, slot)))
+            .filter(|&slot| self.slots[slot] != 0)
+            .map(|slot| format!("{{\"index\":{slot},\"itemData\":{}}}", self.player_item(db, self.slots[slot])))
             .collect();
-        let captain = PLAYER_ITEM + 9;
         let kicktakers: Vec<String> =
-            (0..6).map(|i| format!("{{\"index\":{i},\"id\":{captain}}}")).collect();
+            self.kicktakers.iter().enumerate().map(|(i, id)| format!("{{\"index\":{i},\"id\":{id}}}")).collect();
         format!(
-            "{{\"id\":0,\"personaId\":{PERSONA_ID},\"squadName\":\"{SQUAD_NAME}\",\"formation\":\"{FORMATION}\",\"changed\":{},\"chemistry\":0,\"starRating\":1,\"captain\":{captain},\"actives\":[{}],\"manager\":[{}],\"kicktakers\":[{}],\"players\":[{}]}}",
+            "{{\"id\":0,\"personaId\":{PERSONA_ID},\"squadName\":\"{}\",\"formation\":\"{}\",\"changed\":{},\"chemistry\":{},\"starRating\":{},\"captain\":{},\"actives\":[{}],\"manager\":[{}],\"kicktakers\":[{}],\"players\":[{}]}}",
+            self.squad_name,
+            self.formation,
             self.established,
+            self.chemistry,
+            self.stars,
+            self.captain,
             self.active_items().join(","),
             self.manager_item(),
             kicktakers.join(","),
@@ -209,7 +258,10 @@ impl Club {
 
     pub fn squad_list(&self, db: &CardDb) -> String {
         format!(
-            "{{\"squad\":[{{\"id\":0,\"squadName\":\"{SQUAD_NAME}\",\"formation\":\"{FORMATION}\",\"chemistry\":0,\"rating\":{}}}]}}",
+            "{{\"squad\":[{{\"id\":0,\"squadName\":\"{}\",\"formation\":\"{}\",\"chemistry\":{},\"rating\":{}}}]}}",
+            self.squad_name,
+            self.formation,
+            self.chemistry,
             self.rating(db)
         )
     }
@@ -217,6 +269,72 @@ impl Club {
     fn currencies(&self) -> String {
         let one = |name: &str, v: i64| format!("{{\"name\":\"{name}\",\"funds\":{v},\"finalFunds\":{v}}}");
         format!("[{},{}]", one("coins", self.coins), one("points", FREE_POINTS))
+    }
+
+    /// Take a squad save (body built by CardsDLL 0x100B1110). Players are
+    /// item ids the club owns, each used once; anything else is rejected and
+    /// the saved squad stays as it was.
+    pub fn save_squad(&mut self, body: &str) -> Option<()> {
+        let request = json::parse(body)?;
+        let item_id = |v: &Value| v.get("id").and_then(Value::int);
+        let mut next = [0i64; 23];
+        let players = request.get("players")?.items();
+        for player in players {
+            let index = usize::try_from(player.get("index")?.int()?).ok().filter(|&i| i < 23)?;
+            let item = player.get("itemData").and_then(item_id).unwrap_or(0);
+            if item != 0 && (self.card(item).is_none() || next.contains(&item)) {
+                return None;
+            }
+            next[index] = item;
+        }
+        if next.iter().all(|&item| item == 0) {
+            return None;
+        }
+        self.slots = next;
+        if let Some(name) = request.get("squadName").and_then(Value::str) {
+            self.squad_name = clean(name, 32);
+        }
+        if let Some(f) = request.get("formation").and_then(Value::str)
+            && !f.is_empty()
+            && f.len() <= 12
+            && f.bytes().all(|b| b.is_ascii_alphanumeric())
+        {
+            self.formation = f.to_string();
+        }
+        if let Some(v) = request.get("chemistry").and_then(Value::int) {
+            self.chemistry = v;
+        }
+        if let Some(v) = request.get("starRating").and_then(Value::int) {
+            self.stars = v;
+        }
+        if let Some(v) = request.get("captain").and_then(Value::int).filter(|&v| self.card(v).is_some()) {
+            self.captain = v;
+        }
+        for kicker in request.get("kicktakers").map(Value::items).unwrap_or_default() {
+            let index = kicker.get("index").and_then(Value::int).and_then(|i| usize::try_from(i).ok());
+            if let (Some(i @ 0..6), Some(item)) = (index, item_id(kicker))
+                && self.card(item).is_some()
+            {
+                self.kicktakers[i] = item;
+            }
+        }
+        Some(())
+    }
+
+    /// Club search (`ut/<game>/club`, `FutStickerBookSearchServerResponse`
+    /// `itemData`): owned players, paged by `start` and `count`. The values
+    /// of `type` are not traced; other card types give an empty list.
+    fn search(&self, db: &CardDb, query: &str) -> String {
+        let param = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('='));
+        let players = matches!(param("type"), None | Some("player" | "1"));
+        let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
+        let items: Vec<String> = (0..if players { self.cards.len() } else { 0 })
+            .skip(start)
+            .take(count)
+            .map(|i| self.player_item(db, PLAYER_ITEM + i as i64))
+            .collect();
+        format!("{{\"itemData\":[{}]}}", items.join(","))
     }
 
     /// `FutGetUserInfoServerResponse` (parser 0x100AC050).
@@ -236,7 +354,7 @@ impl Club {
     /// `FutCreateUserServerResponse` (parser 0x100CB3F0).
     fn created(&self, db: &CardDb) -> String {
         let mut starter: Vec<String> =
-            (0..23).filter(|&s| self.players[s] != 0).map(|s| self.player_item(db, s)).collect();
+            (0..self.cards.len()).map(|i| self.player_item(db, PLAYER_ITEM + i as i64)).collect();
         starter.push(self.manager_item());
         starter.extend(self.active_items());
         format!(
@@ -254,7 +372,7 @@ impl Club {
         format!(
             "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
-            self.players.iter().filter(|&&c| c != 0).count(),
+            self.cards.len(),
         )
     }
 }
@@ -293,7 +411,7 @@ pub fn route(method: &str, path: &str, body: &str) -> Option<Reply> {
 }
 
 fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> Option<Reply> {
-    let path = path.split('?').next().unwrap_or(path);
+    let (path, query) = path.split_once('?').unwrap_or((path, ""));
     if path == "/futweb/ut/delete/game/fifa13/user" {
         if let Err(e) = std::fs::remove_file(file)
             && e.kind() != std::io::ErrorKind::NotFound
@@ -308,8 +426,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
     if call == "user" && method == "POST" {
         // An existing club is kept: creating twice must not replace it.
         let club = club.unwrap_or_else(|| {
-            let name = json_str(body, "clubName").unwrap_or_else(|| "FUT13 FC".into());
-            let abbr = json_str(body, "clubAbbr").unwrap_or_else(|| "FUT".into());
+            let request = json::parse(body);
+            let text = |key: &str, default: &str| {
+                request.as_ref().and_then(|r| r.get(key)).and_then(Value::str).unwrap_or(default).to_string()
+            };
+            let name = text("clubName", "FUT13 FC");
+            let abbr = text("clubAbbr", "FUT");
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
             let club = Club::new(db, &name, &abbr, now);
             if let Err(e) = club.save(file) {
@@ -319,14 +441,22 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         });
         return json(club.created(db));
     }
-    let club = club?;
+    let mut club = club?;
     match call {
         "user" => json(club.user_info(db)),
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
         "hub" => json(club.hub(db)),
         "squad/list" => json(club.squad_list(db)),
-        // Saving is not kept yet: the request body is in the log.
-        "squad/0" if method != "GET" => json("{\"id\":0}".into()),
+        "squad/0" if method != "GET" => {
+            if club.save_squad(body).is_none() {
+                eprintln!("squad save not understood, kept the old squad");
+            } else if let Err(e) = club.save(file) {
+                eprintln!("could not save the squad: {e}");
+                return None;
+            }
+            json("{\"id\":0}".into())
+        }
+        "club" if method == "GET" => json(club.search(db, query)),
         "squad/active" | "squad/0" => json(club.squad(db)),
         "clientdata/pileSize" => json(format!(
             "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
@@ -400,17 +530,37 @@ mod tests {
         assert!(created.contains("\"starterPack\":[") && created.contains("\"clubAbbr\":\"MYC\""));
 
         let club = Club::load(&file).unwrap();
-        let mut players: Vec<i64> = club.players.iter().copied().filter(|&c| c != 0).collect();
+        let mut players = club.cards.clone();
         players.sort_unstable();
         players.dedup();
         assert_eq!(players.len(), STARTERS);
-        assert!(club.players[..11].iter().all(|&c| c != 0), "no empty starting place");
+        assert!(club.slots[..11].iter().all(|&c| c != 0), "no empty starting place");
         assert_eq!(club.coins, START_COINS);
 
         for call in ["user", "user/credits", "hub", "squad/list", "squad/active?active=true", "squad/0", "clientdata/pileSize", "purchased", "tradePile", "watchList"] {
             let reply = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").expect(call);
             assert!(balanced(&reply.body), "{call}: {}", reply.body);
         }
+        // Swap the first two players and change formation.
+        let (a, b) = (club.slots[0], club.slots[1]);
+        let save = format!(
+            "{{\"id\":0,\"squadName\":\"New XI\",\"formation\":\"f433\",\"captain\":{a},\"players\":[{{\"index\":0,\"itemData\":{{\"id\":{b}}}}},{{\"index\":1,\"itemData\":{{\"id\":{a}}}}}],\"kicktakers\":[{{\"index\":2,\"id\":{b}}}]}}"
+        );
+        let squad = "/futweb/ut/game/fifa13/squad/0";
+        route_at(&file, &db, "PUT", squad, &save).unwrap();
+        let saved = Club::load(&file).unwrap();
+        assert_eq!((saved.slots[0], saved.slots[1], saved.captain, saved.kicktakers[2]), (b, a, a, b));
+        assert_eq!((saved.formation.as_str(), saved.squad_name.as_str()), ("f433", "New XI"));
+        // A player the club does not own, or used twice, changes nothing.
+        for bad in ["{\"players\":[{\"index\":0,\"itemData\":{\"id\":5}}]}", "{\"players\":[]}", "not json"] {
+            route_at(&file, &db, "PUT", squad, bad).unwrap();
+            assert_eq!(Club::load(&file).unwrap(), saved);
+        }
+        let page = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/club?year=2013&type=player&start=20&count=10", "").unwrap();
+        assert!(balanced(&page.body));
+        assert_eq!(page.body.matches("\"itemType\":\"player\"").count(), 2);
+        let club = saved;
+
         // Creating again keeps the first club.
         route_at(&file, &db, "POST", user, "{\"clubName\":\"Other\"}").unwrap();
         assert_eq!(Club::load(&file).unwrap(), club);

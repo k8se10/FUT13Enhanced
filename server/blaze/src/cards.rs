@@ -497,7 +497,7 @@ mod tests {
         let db = load(path).unwrap();
         assert_eq!(db.players.len(), 11048);
         let club = crate::club::Club::new(&db, "Test", "TST", 1);
-        assert!(club.players[..22].iter().all(|&c| db.players.iter().any(|p| p.id == c && p.rating < 65)));
+        assert!(club.cards.iter().all(|&c| db.players.iter().any(|p| p.id == c && p.rating < 65)));
         assert_ne!(club.manager, 0);
         let argentina = db.captain_pack(52, &[]);
         let second = db.captain_pack(52, &argentina.squad.iter().copied().filter(|&c| c != 158023).collect::<Vec<_>>());

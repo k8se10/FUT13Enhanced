@@ -9,6 +9,7 @@
 2. **Post-login replies.** postAuth, telemetry info, user settings that persist across sessions, account info, and menu text for server-provided strings. See issue #2.
 3. **Saved Ultimate Team club (untested live).** Creating a club now saves it, with 22 bronze players, a manager, 500 coins and free FIFA Points, and answers the hub, squad, credits and pile calls that follow. Squad changes aren't saved yet. See issue #5.
 4. **Football Club replies (untested live).** The game's Football Club calls, which all failed before, are now answered.
+5. **Squad changes are saved (untested live).** Swaps, formation, captain, kick takers and squad name now persist, and the club search lists your players.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
