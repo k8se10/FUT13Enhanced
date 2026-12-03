@@ -1,0 +1,118 @@
+# FUT 13 client behaviour (CardsDLL and card database)
+
+Static findings, 2026-12-03. Reply shapes are in `fut_web_api.md`; this file
+holds what that one can't: values, request bodies, addresses and the game's
+own rule tables. Nothing here is confirmed live unless it says so. Addresses
+are CardsDLL (base `0x10000000`).
+
+Tools: `tools/re/futapi.py` (reply parsers), `futbody.py` (request bodies),
+`futwalk.py <parser>` (nested key switches), `exedis.py`, `crashinfo.py`.
+
+## Request addresses
+
+Base path per call is in `fut_web_api.md`. Resolved full paths under
+`ut/game/fifa13/` (suffix builders):
+
+| Call | Path | Seen live |
+|---|---|---|
+| GetUserInfo / Login | `user` | yes |
+| CreateUser | `POST user` | yes |
+| GetHistorical | `user/historical` | yes |
+| UserCredits | `user/credits` | no |
+| User actions | `user/action?actionType=`, `user/action/<NAME>` | yes |
+| GetHubData | `hub` | no |
+| SquadList | `squad/list` | no |
+| LoadActiveSquad | `squad/active?active=true` | no |
+| Another user's squad | `squad/active/user/<persona>` | no |
+| RetrieveSquad / SaveSquad | `squad/<id>` | no |
+| PileSizes | `clientdata/pileSize` | no |
+| Tutorial popups | `clientdata/tutorialpopups` | no |
+| Manager quest | `clientdata/managerquest` | no |
+| UT stats | `utStats` | no |
+| Store pack types | `store/purchasegroup` | no |
+| Match end | `match/.../end` | no |
+
+Every web call is a class named `Fut...ServerCall` (76 of them); its
+constructor stores the call-table index.
+
+## Request bodies
+
+| Call | Builder | Keys |
+|---|---|---|
+| CreateUser | `0x100CB280` | `useFut1Data`, `clubName`, `clubAbbr`, `purchased` (**live**) |
+| Change club name | `0x100CA990` | `clubName`, `clubAbbr` |
+| Save squad | `0x100B1110` | `id`, `squadName`, `chemistry`, `starRating`, `rating`, `formation`, `manager[{id}]`, `players[{index, itemData{id}}]`, `captain`, `kicktakers[{index, id}]` |
+| Rename squad | `0x100B0A50` | `id`, `squadName` |
+| Create match | `0x10030D70` | `squadId`, `type` (`ONLINE`/`OFFLINE`), `tournamentId`, `tournamentTrophyRound`, `seasonId`, `divisionId`, `gameMode` (`TOTW_CHALLENGE`/`GENERIC`), `grantsGameModePrizes`, `customData1` |
+| Match end | `0x1004C0A0` | `matchId`, `endReason` (`WIN`/`DRAW`/`LOSS`/`DNF`/`QUIT`/`NO_CONTEST`), `secondsPlayed`, `matchDifficulty`, `myRating`, `opponentRating`, `myMatchStats`, `opponentMatchStats`, `items[]` |
+| Match team stats | `0x1004B4A0` | `goals`, `shotsOnTarget`, `successfulTackles`, `corners`, `cleansheets`, `passingPercentage`, `possessionPercentage`, `manOfTheMatch`, `fouls`, `yellowCards`, `redCards`, `offsides` |
+| Match item stats | `0x10055360` | `id`, `shots`, `goals`, `yellowCards`, `redCards`, `suspension`, `injuryType`, `injuryGames`, `morale`, `fitness` |
+| Move item | `0x100CA0D0` | `itemData[{id, pile, swap, tradeId}]`; `pile` is `club`, `trade` or `purchased` |
+| Apply consumable | `0x100C72A0` | `apply[{id}]` |
+| Activate item | `0x100D0660` | `itemState` |
+| Buy pack | `0x100C0640` | `packId`, `useCredits`, `usePreOrder`, `currency` (`COINS`/`POINTS`/`MTX`) |
+| List on market | `0x100C5B60` | `itemData{id}`, `startingBid`, `buyNowPrice`, `duration` |
+| Bid | `0x100C8900` | `bid`, `itemData[{id}]` |
+| Watch | `0x100C4440` | `auctionInfo[{id}]` |
+| Answer offer | `0x100C56E0` | `offerState` (`Accept`/`Reject`) |
+| Client data | `0x100C3880`, `0x10155100`, `0x10159530` | `entries[{key, value}]` |
+| Club search | `0x100B1A00` | query string: `year=2013`, `type`, `position`, `formation`, `state`, `level`, `nation`, `country`, `league`, `team`, `start`, `count` |
+
+## Values the client accepts
+
+- **`itemType`** (`0x10173600`): `player`, `manager`, `headCoach`, `gkCoach`,
+  `physio`, `fitnessCoach`, `kit`, `stadium`, `custom` (badge), `ball`,
+  `leaguelogo`. `cardsubtypeid` is worked out by the client when omitted
+  (`0x100B3760`).
+- **`itemState`:** `invalid` 0, `free` 1, `inGame` 2, `forSale` 5, `offered` 6,
+  `activeBadge` 100, `activeHomeKit` 101, `activeAwayKit` 102, `activeBall`
+  103, `activeStadium` 104, `active` 255.
+- **`injuryType`:** `none`, `head`, `shoulder`, `arm`, `back`, `hip`, `leg`,
+  `foot`.
+- **`preferredPosition`** (`0x10173258`): GK 0, RWB 2, RB 3, CB 5, LB 7,
+  LWB 8, CDM 10, RM 12, CM 14, LM 16, CAM 18, RF 20, CF 21, LF 22, RW 23,
+  ST 25, LW 27.
+- **`formation`** (`0x10173310`): `f442` 16, `f4231` 3, `f433` 8, and so on;
+  the numbers are database formation ids.
+- **`resourceId`** (`0x100B3720`): `id & 0xFFFFFF` is the database card;
+  bits 24-27 are a version, bits 28-31 flags. With version 0 the client fills
+  attributes from its own database; a non-zero version is how special cards
+  (TOTW, TOTY) would be sent, with their own `attributeList`.
+- **Card JSON nesting:** squad `players` are `{index, itemData{card}}`
+  (`0x10058AB0`); `actives` and `manager` are arrays of bare cards;
+  `kicktakers` are `{index, id}`.
+- **Currencies:** `coins`, `points`. `established` is a Unix time as a string.
+- **Hub season numbers** are strings (`0x10157F20` converts them itself).
+- **Pile size keys:** 2, 3 and 4 are the three the client stores
+  (`0x10155970`). Which pile each is: not traced.
+- **Settings** (`0x100C9030`): only `maximumTradePileSize`,
+  `getOperationTimeoutSec`, `clubCreateThreshold`,
+  `fifaPointsCancelTransactionFix`.
+
+## Match end reply (`FutDestroyMatchServerResponse`)
+
+`matchCoins`, `participationAward`, `tournamentCoins`, `seasonCoins`,
+`boostConis` (the client's spelling), `boostCountLeft`,
+`matchCoinPartials[{type, quantity, value, total}]`,
+`matchCoinMultipliers[{type, value}]`, `gameModeAward{coins, bidTokens}`,
+`seasonEndResult`, `teamOfTournamentWinner`, `userData`. The server decides
+all rewards.
+
+## Rule tables in the card database
+
+Read from the player's install at runtime; don't copy them into the project.
+
+| Table | Holds |
+|---|---|
+| `fcc_contractcards` (12) | contracts added per player tier (`bronze`, `silver`, `gold`); `cardsubtype` 201 and 202 |
+| `fcc_healingcards` (33) | `amount` healed per card |
+| `fcc_trainingcards` (94) | attribute boost `amount` |
+| `fcc_misccards` (21) | coin cards (`cardsubtype` 231: 100 to 5000), subtypes 232 and 233 with small amounts |
+| `fcc_coinrewards` (17) | `coin` and `cap` per `objectiveid`; what each objective is: not traced |
+| `starratingboundaries` (10) | stars by rating: 0.5 up to 56, then 57, 60, 62, 64, 66, 70, 74, 77, 81+ (5 stars) |
+| `fcc_chemlinkcalc` (176) | position links per formation |
+| `fcc_nationcalc` (211), `fcc_leagues` (35) | nation groups and leagues for chemistry |
+| `fcc_bonusvalues`, `fcc_managerbonusvalues` | staff and manager bonuses |
+| `createclubnames` (42) | the random club names offered |
+
+No table defines a starter squad: EA's server dealt it.

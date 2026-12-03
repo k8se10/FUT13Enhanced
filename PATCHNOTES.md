@@ -47,6 +47,7 @@
 17. **HTTP responder.** The Blaze server also listens on port 80 for files the game downloads by URL. It logs every request in full and answers unknown paths with a logged 404. See issue #3.
 18. **FUT DLL analysis helper.** `tools/re/cards.py` maps the installed FUT DLL (`CardsDLLzf.dll`) for string-reference and disassembly lookups. See issue #3 round 4.
 19. **HTTP requests from FUT hung for 30 s.** FUT's HTTP client ends its headers in a slightly non-standard way, and the server waited for more data until the game gave up. The server now accepts that form, and answers FUT's trusted-device and security-question checks (any answer is accepted), plus FUT's game settings (trade pile size, timeouts). See issue #3 rounds 6–8. The server now also tells FUT that no club exists yet, which should lead to club creation (confirmed live: FUT now takes the new-player path). It also answers the FUT 12 history and match-reset calls (confirmed live: FUT now gets in). It also answers the check for completed intro steps (**not yet confirmed live**, round 11). The first-run captain choice now has its five starter packs, built from the card database in your own install (confirmed live: the packs load). Picking a captain no longer fails for lack of the intro's text file, and your captain choice is saved (**not yet confirmed live**, round 13).
+20. **Request body and parser walkers.** `tools/re/futbody.py` lists every JSON body the FUT module can send; `futwalk.py` walks a reply parser's nested fields.
 
 ### Documentation
 1. **No-empty-replies rule.** `CLAUDE.md` §6: every known command gets a fully populated reply, because the client doesn't null-check server data.
@@ -58,3 +59,4 @@
 7. **FUT club data requirements.** Added as issue #5: coins, stats, free FIFA Points and the full card set, including TOTY and specials.
 8. **Card database access.** `CLAUDE.md`/`AGENTS.md`: the server reads card data from the player's install at runtime and copies none of it.
 9. **FUT web API reference.** `re_notes/fut_web_api.md`: every FUT call and reply shape, generated from the game's code.
+10. **FUT client reference.** `re_notes/fut_client.md`: request addresses and bodies, accepted card values, match reward fields and the card database's rule tables.
