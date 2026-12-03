@@ -273,3 +273,10 @@ Mapping each bit to its popup is the next step.
   - The reply is parsed only on request success (state 2, `0x10068980`); other states go to the error path `0x100680F0`.
 - **Fix:** `http.rs` answers `ut/auth` with `{"protocol","ipPort","serverTime","lastOnlineTime","sid"}`. The next FUT calls will appear in the log as UNHANDLED. **Waiting on a live test.**
 - EASW content replies (configuration, persona profile, event, stats, buddies) are still 404. Their XML formats come next, probably behind the EAS error.
+
+#### 2026-12-03 — Round 6: ut/auth accepted; a 30 s hang on the trusted-device check
+- **Live:** same popup, now after about 30 s of loading (log `blaze-1796317218.log`).
+- `ut/auth` was answered (200), and FUT moved on to `GET /futweb/ut/game/fifa13/phishing/trusteddevice?deviceId=<id>`. It sends the session as header **`X-UT-SID: <sid>`**.
+- **Server bug:** FUT's ProtoHttp ends its last header with a bare LF before the blank line (`Accept-Encoding: gzip\n\r\n`). `http.rs` only looked for `\r\n\r\n`, so it never saw the end of the request. The game timed out and closed after about 30 s ("closed mid-request" in the log). Fixed: the header end is now `\n\r\n` or `\n\n` as well. Replaying the exact request now gets an immediate reply.
+- **FUT JSON parsing:** FUT parses responses with one global, sorted key table at CardsDLL `0x101890F8` (559 names). A handler looks up each key's index (`0x10055330`) and switches on it.
+- **Trusted-device reply** (handler `0x100C22D0`): booleans `trusted` (index 0x205, stored at +0x20), `changed` (0x4F, +0x21) and `exists` (0x9F, +0x22). HTTP 503 is special-cased in `0x100C22B0`. Served: `{"trusted":true,"exists":true,"changed":false}`, a trusted device with an existing security question, so FUT should skip the question flow. **Waiting on a live test.**

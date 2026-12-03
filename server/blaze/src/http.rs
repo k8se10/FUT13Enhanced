@@ -128,6 +128,20 @@ fn fut_auth() -> Reply {
     }
 }
 
+/// FUT trusted-device check (`GET ut/game/fifa13/phishing/trusteddevice
+/// ?deviceId=..`, sent with `X-UT-SID` after `ut/auth`). Parsed by CardsDLL
+/// 0x100C22D0 into three booleans, by global key-table index (0x101890F8):
+/// `trusted` (0x205) -> +0x20, `changed` (0x4F) -> +0x21, `exists` (0x9F)
+/// -> +0x22. A trusted device with an existing question skips the
+/// security-question flow.
+fn fut_trusted_device() -> Reply {
+    Reply {
+        ctype: "application/json",
+        headers: vec![],
+        body: "{\"trusted\":true,\"exists\":true,\"changed\":false}".to_string(),
+    }
+}
+
 /// Route a request path (query string ignored) to its reply.
 fn route(path: &str) -> Option<Reply> {
     let path = path.split('?').next().unwrap_or(path);
@@ -140,6 +154,9 @@ fn route(path: &str) -> Option<Reply> {
     }
     if path == "/futweb/ut/auth" {
         return Some(fut_auth());
+    }
+    if path == "/futweb/ut/game/fifa13/phishing/trusteddevice" {
+        return Some(fut_trusted_device());
     }
     None
 }
@@ -174,9 +191,9 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
     let mut buf = Vec::new();
     loop {
         // Read one request: headers up to \r\n\r\n, then Content-Length bytes.
-        let head_end = loop {
-            if let Some(i) = find(&buf, b"\r\n\r\n") {
-                break i + 4;
+        let hdr_end = loop {
+            if let Some(end) = head_end(&buf) {
+                break end;
             }
             let mut chunk = [0u8; 4096];
             match stream.read(&mut chunk).await {
@@ -195,7 +212,7 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
                 }
             }
         };
-        let head = String::from_utf8_lossy(&buf[..head_end]).into_owned();
+        let head = String::from_utf8_lossy(&buf[..hdr_end]).into_owned();
         let clen = head
             .lines()
             .find_map(|l| {
@@ -203,7 +220,7 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
                 k.eq_ignore_ascii_case("content-length").then(|| v.trim().parse::<usize>().ok())?
             })
             .unwrap_or(0);
-        while buf.len() < head_end + clen {
+        while buf.len() < hdr_end + clen {
             let mut chunk = [0u8; 4096];
             match stream.read(&mut chunk).await {
                 Ok(0) => break,
@@ -214,8 +231,8 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
                 }
             }
         }
-        let body_end = (head_end + clen).min(buf.len());
-        let body = buf[head_end..body_end].to_vec();
+        let body_end = (hdr_end + clen).min(buf.len());
+        let body = buf[hdr_end..body_end].to_vec();
         buf.drain(..body_end);
 
         log.log(&format!(
@@ -265,6 +282,18 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
     }
 }
 
+/// End of the header block. FUT's ProtoHttp ends its last header with a
+/// bare LF before the blank line (`Accept-Encoding: gzip\n\r\n`, seen live
+/// 2026-12-03), so accept "\n\r\n" and "\n\n" as well as "\r\n\r\n".
+fn head_end(buf: &[u8]) -> Option<usize> {
+    let a = find(buf, b"\n\r\n").map(|i| i + 3);
+    let b = find(buf, b"\n\n").map(|i| i + 2);
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (x, y) => x.or(y),
+    }
+}
+
 fn find(h: &[u8], n: &[u8]) -> Option<usize> {
     h.windows(n.len()).position(|w| w == n)
 }
@@ -288,6 +317,17 @@ mod tests {
         // only when futSubVersion == the already-parsed minorVersion).
         assert!(body.find("<minorVersion>").unwrap() < body.find("<revision>").unwrap());
         assert!(route("/nope").is_none());
+    }
+
+    #[test]
+    fn header_end_accepts_protohttp_bare_lf() {
+        let raw = b"GET /x HTTP/1.1\r\nAccept-Encoding: gzip\n\r\nBODY";
+        assert_eq!(&raw[head_end(raw).unwrap()..], b"BODY");
+        let std = b"GET /x HTTP/1.1\r\nHost: a\r\n\r\nB";
+        assert_eq!(&std[head_end(std).unwrap()..], b"B");
+        assert!(head_end(b"GET /x HTTP/1.1\r\nHost: a\r\n").is_none());
+        let r = route("/futweb/ut/game/fifa13/phishing/trusteddevice?deviceId=1").unwrap();
+        assert!(r.body.contains("\"trusted\":true"));
     }
 
     #[test]
