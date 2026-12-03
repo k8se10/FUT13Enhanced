@@ -216,3 +216,12 @@ No table defines a starter squad: EA's server dealt it.
 Not traced: which entry field places a pack in a category (`displayGroup`
 `value` is the likely one), the `packType` and `actionType` values, and the
 exact resource names.
+
+## Special cards are not in the card database (checked 2026-12-03)
+
+`fcc_playercards` has 11,048 rows, one per player (no repeated `carddbid`, all
+below 2^24), with `rare` only 0 or 1, and no table holds in-form, TOTY or other
+special versions. Specials must therefore be **defined by this project's
+server**: a `resourceId` with a non-zero version (bits 24-27), carrying its own
+`rating` and `attributeList`. Which `rareflag` values draw which card design is
+not traced yet.

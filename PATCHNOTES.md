@@ -76,3 +76,4 @@
 16. **EA SPORTS Football Club protocol.** `re_notes/easfc.md`: every web call, what each reply must hold, and the Blaze purchase commands.
 17. **Store findings.** Pack states, sale types, categories, the description file layout and the buy, move and quick-sell replies, in `re_notes/fut_client.md`.
 18. **Architecture notes.** The new server modules and saved files, in `CLAUDE.md` and `AGENTS.md`.
+19. **Special cards.** FUT's card database holds only base cards, so special versions must be made by the server. In `re_notes/fut_client.md`.
