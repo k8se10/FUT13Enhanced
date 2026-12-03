@@ -516,11 +516,14 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         // No tournaments in progress (parser 0x1005C670).
         "tournament/user" if method == "GET" => json("{\"tournamentId\":[]}".into()),
         // Match start and end (`match`, `match/<id>/...`); `match/reset` is
-        // answered elsewhere. The body says which it is.
+        // answered elsewhere. The body says which it is: an end report has
+        // `endReason`, a start has `squadId`, anything else changes nothing.
         _ if method != "GET" && call != "match/reset" && (call == "match" || call.starts_with("match/")) => {
-            let request = json::parse(body)?;
+            let request = json::parse(body).unwrap_or(Value::Null);
             let reply = if request.get("endReason").is_some() {
                 club.end_match(&request)?
+            } else if request.get("squadId").is_none() {
+                return json("{}".into());
             } else {
                 let online = request.get("type").and_then(Value::str) == Some("ONLINE");
                 club.playing = if online { 2 } else { 1 };
@@ -661,6 +664,9 @@ mod tests {
         assert!(unstarted.body.contains("\"matchCoins\":0,"));
         let started = route_at(&file, &db, "POST", start, "{\"squadId\":0,\"type\":\"OFFLINE\"}").unwrap();
         assert!(balanced(&started.body) && started.body.starts_with("{\"squad\":"));
+        // Another call under `match` leaves the started match alone.
+        route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/match/0/ready", "").unwrap();
+        assert_eq!(Club::load(&file).unwrap().playing, 1);
         for expected in [325 + 42, 0] {
             let ended = route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/match/0/end", end).unwrap();
             assert!(balanced(&ended.body) && ended.body.contains(&format!("\"matchCoins\":{expected},")), "{}", ended.body);
