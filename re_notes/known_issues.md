@@ -19,4 +19,8 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 - Game connects to `127.0.0.1:42127` and sends an **SSLv3** ClientHello (record version `03 00`). Offered cipher suites: `0005` RC4-SHA, `0004` RC4-MD5, `002f` AES128-SHA, `0035` AES256-SHA. No compression.
 - With no reply it waits about 20s, reconnects once, then shows "can't connect to EA server". Nothing arrived on 44125/80/443, so the redirector is the first gate.
 - `fifa13.exe` embeds "OTG3 Certificate Authority" and "GOS 2011 Certificate Authority", the same as other DirtySDK ProtoSSL titles. Built `tools/ssl_probe` with `blaze-ssl-async`'s certificate to test whether FIFA 13's ProtoSSL accepts it. **Waiting on a live test.**
-- If the certificate is rejected, the fallbacks are (a) a loader-DLL hook that skips ProtoSSL's certificate check (phase 2 moved earlier), or (b) an on-disk patch of the check, which needs explicit approval and a backup.
+- **Result (same day): certificate accepted.** Handshake OK, and the decrypted first request is `Redirector::getServerInstance` (comp 0x0005, cmd 0x0001), BlazeSDK 3.19.3.0, client FIFA13, `fifa-2013-pc`. Details in `re_notes/blaze_protocol.md`.
+- If the certificate had been rejected, the fallbacks are (a) a loader-DLL hook that skips ProtoSSL's certificate check (phase 2 moved earlier), or (b) an on-disk patch of the check, which needs explicit approval and a backup.
+
+### 2026-12-03 — Round 3: redirector reply + main server
+- `server/blaze` answers getServerInstance with `127.0.0.1:10041` over plain TCP. The main server logs every request and sends an empty reply to unknown ones. **Waiting on a live test** to see whether the game connects to 10041, and what it asks for next.

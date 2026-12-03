@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 tools/hosts_redirect.last.txt
 tools/ssl_probe/target/
+server/blaze/target/

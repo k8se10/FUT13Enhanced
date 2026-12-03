@@ -11,6 +11,9 @@
 4. **Redirector transport identified.** The first live capture shows the game opening `gosredirector.ea.com:42127` with an SSLv3 handshake (RC4/AES cipher suites). Its embedded trusted CAs are EA's OTG3 and GOS 2011, the same as ME3/BF3. See issue #1.
 5. **SSL probe.** `tools/ssl_probe` (Rust, built on `blaze-ssl-async`) tests whether that crate's certificate gets past FIFA 13's certificate check, and logs the decrypted Blaze traffic.
 6. **Listener port override.** `server/listener.py` takes ports as arguments, so it can run beside the probe.
+7. **SSL check passed.** Confirmed live: FIFA 13 accepts `blaze-ssl-async`'s certificate. The SSLv3 handshake completes, and the first decrypted request (`Redirector::getServerInstance`) was captured. See issue #1.
+8. **Blaze server.** `server/blaze` (Rust) has a redirector on 42127 that points the game at a main Blaze server on 10041, a TDF codec tested against the real capture, and full decoded logging. Unknown commands get an empty reply and are logged, so the login sequence can be mapped step by step.
 
 ### Documentation
 1. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.
+2. **Blaze protocol record.** `re_notes/blaze_protocol.md`: packet header, TDF format and captured requests, each marked confirmed or assumed.

@@ -1,0 +1,8 @@
+[package]
+name = "blaze"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+blaze-ssl-async = "0.4.0"
+tokio = { version = "1.54.1", features = ["full"] }
