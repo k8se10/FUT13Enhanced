@@ -27,18 +27,19 @@ pub struct Pack {
 
 pub const PACK_SIZE: usize = 12;
 
-/// How likely one player is to be drawn, against others in the same pool: the
-/// better the card, the rarer. EA never published FUT 13's odds, so these are
-/// this project's own. With the install's 488 rare golds, a rare slot gives
-/// an 89+ about once in 500 and an 86+ about once in 60.
+/// How likely one player is to be drawn, against others in the same pool. It
+/// falls a little with each rating point, faster above 85, and above 90 the
+/// card is rare indeed. EA never published FUT 13's odds, so these are this
+/// project's own. With the install's rare golds, a Premium Gold Pack holds an
+/// 89+ about once in 40, a 91+ about once in 230.
 fn weight(rating: i64) -> u64 {
-    match rating {
-        ..80 => 100,
-        80..83 => 60,
-        83..86 => 30,
-        86..89 => 15,
-        _ => 8,
-    }
+    let w = match rating {
+        ..=80 => 100,
+        81..=85 => 100 - 3 * (rating - 80),
+        86..=90 => 85 - 8 * (rating - 85),
+        _ => (45 - 4 * (rating - 90)).max(20),
+    };
+    w as u64
 }
 
 pub const PACKS: &[Pack] = &[
@@ -158,9 +159,10 @@ mod tests {
             assert_eq!(won.len(), PACK_SIZE);
             top += won.iter().filter(|&&id| id > 100).count();
         }
-        // Equal numbers, weights 100 to 8: about 7% of draws, not 50%.
+        // Equal numbers, weights 100 to 29: about 22% of draws, not 50%.
         let share = top * 100 / (500 * PACK_SIZE);
-        assert!((4..=11).contains(&share), "{share}%");
+        assert!((18..=27).contains(&share), "{share}%");
+        assert!((75..99).all(|r| weight(r + 1) <= weight(r) && weight(r + 1) > 0));
     }
 
     #[test]

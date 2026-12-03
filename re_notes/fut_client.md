@@ -388,5 +388,8 @@ traced code, so the link is **not** traced directly.
 ## Pack odds (this project's own, 2026-12-03)
 
 EA never published FUT 13 pack odds. `shop.rs` draws each player with a weight
-by rating: below 80: 100, 80-82: 60, 83-85: 30, 86-88: 15, 89+: 8. With the
-install's 488 rare golds, a rare slot gives 89+ about 1 in 500, 86+ 1 in 60.
+that falls per rating point: 100 up to 80, then -3 a point to 85, -8 a point to
+90, -4 a point above (floor 20). With the install's rare golds, a Premium Gold
+Pack holds an 86+ about 1 in 6, 89+ 1 in 43, 91+ 1 in 230, a given 94 1 in 530
+(all equal weights: 1 in 4, 21, 82, 163). A first, steeper curve was judged too
+hard by the user.
