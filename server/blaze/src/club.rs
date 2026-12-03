@@ -11,6 +11,7 @@ use crate::cards::{CardDb, Player, SQUAD_SLOTS};
 use crate::handlers::PERSONA_ID;
 use crate::http::Reply;
 use crate::json::{self, Value};
+use crate::matches::{self, Outcome};
 use std::path::Path;
 
 const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.txt");
@@ -63,6 +64,11 @@ pub struct Club {
     /// Item ids.
     pub captain: i64,
     pub kicktakers: [i64; 6],
+    pub won: i64,
+    pub draw: i64,
+    pub loss: i64,
+    /// A match was started and not yet reported; 2 if it is an online one.
+    pub playing: i64,
 }
 
 /// Names go back out inside JSON, so quotes, backslashes and control
@@ -119,13 +125,17 @@ impl Club {
             stars: 1,
             captain,
             kicktakers: [captain; 6],
+            won: 0,
+            draw: 0,
+            loss: 0,
+            playing: 0,
         }
     }
 
     fn text(&self) -> String {
         let list = |v: &[i64]| v.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\n",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\n",
             self.name,
             self.abbr,
             self.established,
@@ -140,6 +150,10 @@ impl Club {
             self.stars,
             self.captain,
             list(&self.kicktakers),
+            self.won,
+            self.draw,
+            self.loss,
+            self.playing,
         )
     }
 
@@ -161,6 +175,10 @@ impl Club {
             stars: get("stars")?.parse().ok()?,
             captain: get("captain")?.parse().ok()?,
             kicktakers: list("kicktakers")?.try_into().ok()?,
+            won: get("won").and_then(|v| v.parse().ok()).unwrap_or(0),
+            draw: get("draw").and_then(|v| v.parse().ok()).unwrap_or(0),
+            loss: get("loss").and_then(|v| v.parse().ok()).unwrap_or(0),
+            playing: get("playing").and_then(|v| v.parse().ok()).unwrap_or(0),
         })
     }
 
@@ -321,6 +339,28 @@ impl Club {
         Some(())
     }
 
+    /// Take a match end report and return the reply
+    /// (`FutDestroyMatchServerResponse`, parser 0x1004C5C0). Coins are paid
+    /// once, only for a match this server saw start.
+    fn end_match(&mut self, report: &Value) -> Option<String> {
+        let reward = matches::reward(report, self.playing == 2)?;
+        let paid = if self.playing != 0 { reward.coins() } else { 0 };
+        if self.playing != 0 {
+            match reward.outcome {
+                Outcome::Win => self.won += 1,
+                Outcome::Draw => self.draw += 1,
+                Outcome::Loss => self.loss += 1,
+                Outcome::Void => {}
+            }
+        }
+        self.coins += paid;
+        self.playing = 0;
+        let completion = if paid > 0 { reward.completion } else { 0 };
+        Some(format!(
+            "{{\"matchCoins\":{paid},\"participationAward\":{completion},\"seasonCoins\":0,\"tournamentCoins\":0,\"boostConis\":0,\"boostCountLeft\":0,\"teamOfTournamentWinner\":false,\"gameModeAward\":{{\"coins\":0,\"bidTokens\":0}},\"matchCoinPartials\":[],\"matchCoinMultipliers\":[],\"userData\":{USER_DATA}}}"
+        ))
+    }
+
     /// Club search (`ut/<game>/club`, `FutStickerBookSearchServerResponse`
     /// `itemData`): owned players, paged by `start` and `count`. The values
     /// of `type` are not traced; other card types give an empty list.
@@ -340,11 +380,14 @@ impl Club {
     /// `FutGetUserInfoServerResponse` (parser 0x100AC050).
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
-            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":true,\"currencies\":{},\"won\":0,\"draw\":0,\"loss\":0,\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
+            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":true,\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
             self.name,
             self.abbr,
             self.established,
             self.currencies(),
+            self.won,
+            self.draw,
+            self.loss,
             self.established,
             self.active_items().join(","),
             self.squad_list(db),
@@ -358,7 +401,7 @@ impl Club {
         starter.push(self.manager_item());
         starter.extend(self.active_items());
         format!(
-            "{{\"login\":{},\"bonusPacks\":false,\"starterPack\":[{}],\"userData\":{{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"accountResetCount\":0}}}}",
+            "{{\"login\":{},\"bonusPacks\":false,\"starterPack\":[{}],\"userData\":{USER_DATA}}}",
             self.user_info(db),
             starter.join(","),
         )
@@ -377,6 +420,7 @@ impl Club {
     }
 }
 
+const USER_DATA: &str = "{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"accountResetCount\":0}";
 const UNOPENED: &str = "{\"preOrderPacks\":0,\"recoveredPacks\":0}";
 
 fn position_name(position: i64) -> &'static str {
@@ -457,6 +501,23 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             json("{\"id\":0}".into())
         }
         "club" if method == "GET" => json(club.search(db, query)),
+        // Match start and end (`match`, `match/<id>/...`); `match/reset` is
+        // answered elsewhere. The body says which it is.
+        _ if method != "GET" && call != "match/reset" && (call == "match" || call.starts_with("match/")) => {
+            let request = json::parse(body)?;
+            let reply = if request.get("endReason").is_some() {
+                club.end_match(&request)?
+            } else {
+                let online = request.get("type").and_then(Value::str) == Some("ONLINE");
+                club.playing = if online { 2 } else { 1 };
+                format!("{{\"squad\":{}}}", club.squad(db))
+            };
+            if let Err(e) = club.save(file) {
+                eprintln!("could not save the match: {e}");
+                return None;
+            }
+            json(reply)
+        }
         "squad/active" | "squad/0" => json(club.squad(db)),
         "clientdata/pileSize" => json(format!(
             "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
@@ -559,7 +620,20 @@ mod tests {
         let page = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/club?year=2013&type=player&start=20&count=10", "").unwrap();
         assert!(balanced(&page.body));
         assert_eq!(page.body.matches("\"itemType\":\"player\"").count(), 2);
-        let club = saved;
+        // A match pays once, and only after it was started.
+        let start = "/futweb/ut/game/fifa13/match";
+        let end = "{\"matchId\":0,\"endReason\":\"WIN\",\"myMatchStats\":{\"goals\":2}}";
+        let unstarted = route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/match/0/end", end).unwrap();
+        assert!(unstarted.body.contains("\"matchCoins\":0,"));
+        let started = route_at(&file, &db, "POST", start, "{\"squadId\":0,\"type\":\"OFFLINE\"}").unwrap();
+        assert!(balanced(&started.body) && started.body.starts_with("{\"squad\":"));
+        for expected in [325 + 42, 0] {
+            let ended = route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/match/0/end", end).unwrap();
+            assert!(balanced(&ended.body) && ended.body.contains(&format!("\"matchCoins\":{expected},")), "{}", ended.body);
+        }
+        let after = Club::load(&file).unwrap();
+        assert_eq!((after.won, after.coins), (1, START_COINS + 367));
+        let club = after;
 
         // Creating again keeps the first club.
         route_at(&file, &db, "POST", user, "{\"clubName\":\"Other\"}").unwrap();

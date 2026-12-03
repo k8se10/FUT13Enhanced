@@ -408,6 +408,15 @@ none) and its position and level filters are ignored.
 Not done: consumable contract cards in the starter
 pack (their `itemType` is untraced), matches, store, market, `utStats`.
 
+### 2026-12-03 — Matches (static work, untested live)
+`match` calls: starting returns the squad, ending pays coins once and updates
+the record. Rewards (`matches.rs`): 325 for finishing plus a skill award from
+the match stats, times 0.81 online or 0.53 offline (single web source).
+
+Assumptions: the end call is a non-GET under `match` whose body has
+`endReason`; the create reply's `squad` is the player's own. Not done:
+contracts and fitness going down, tournaments, season progress.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

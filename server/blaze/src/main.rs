@@ -19,6 +19,7 @@ mod club;
 mod easw;
 mod http;
 mod json;
+mod matches;
 mod packet;
 mod seasons;
 mod settings;
