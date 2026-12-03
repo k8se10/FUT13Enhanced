@@ -588,6 +588,9 @@ fn staff_bonuses() -> String {
     format!("{{\"bonus\":[{}]}}", bonuses.join(","))
 }
 
+/// No store purchase waiting to be finished (parser 0x100D2430; state names
+/// 0x100B38C0).
+const NO_TRANSACTION: &str = "{\"state\":\"NoTransaction\",\"transactionId\":0,\"packId\":0,\"firstPartyStoreId\":0,\"useCount\":0,\"useTime\":0,\"useAuth\":0}";
 const USER_DATA: &str = "{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"accountResetCount\":0}";
 const UNOPENED: &str = "{\"preOrderPacks\":0,\"recoveredPacks\":0}";
 
@@ -675,6 +678,9 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
         "hub" => json(club.hub(db)),
         "squad/list" => json(club.squad_list(db)),
+        // Both asked for on every entry with a club (seen live 2026-12-03).
+        "userdata" if method == "GET" => json(USER_DATA.into()),
+        "store/transaction" if method == "GET" => json(NO_TRANSACTION.into()),
         "club/stats/staff" if method == "GET" => json(staff_bonuses()),
         "club/stats/club" if method == "GET" => json(club.club_stats(db)),
         "squad/0" if method != "GET" => {
@@ -903,6 +909,12 @@ mod tests {
         for (call, entries) in [("club/stats/staff", 22), ("club/stats/club", 32)] {
             let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
             assert!(balanced(&r.body) && r.body.matches("\"type\":").count() == entries, "{}", r.body);
+        }
+
+        // Entering Ultimate Team with a club asks for these two.
+        for (call, key) in [("userdata", "onlineELORating"), ("store/transaction", "NoTransaction")] {
+            let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
+            assert!(balanced(&r.body) && r.body.contains(key), "{}", r.body);
         }
 
         // Creating again keeps the first club.

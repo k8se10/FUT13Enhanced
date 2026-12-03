@@ -437,6 +437,11 @@ game showed an error. Now served, with `club/stats/club`. Not yet retested.
 `stats/year`, `stats/country/%d`, `stats/league/%d` and `stats/newcards` are
 still unanswered.
 
+### 2026-12-03 — Error entering with a saved club
+Live (twice): `user` was accepted, then `userdata` and `store/transaction` got
+404 and the game logged out after `clientdata/tutorialpopups`. Both are served
+now (`store/transaction` state `NoTransaction`). Not yet retested.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

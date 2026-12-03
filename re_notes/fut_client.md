@@ -252,3 +252,17 @@ screen `storefront.big` (`GetCategoryForPackID`, `GetCategoryIDByEnum`,
   `0x100D08C0`.
 - Other forms of the same call (`0x100D07C0`): `stats/year`,
   `stats/country/%d`, `stats/league/%d`, `stats/newcards`.
+
+## Entry calls with a club (seen live 2026-12-03)
+
+`auth`, `phishing/trusteddevice`, `phishing/question`, `settings`,
+`match/reset`, `user`, `userdata`, `store/transaction`,
+`clientdata/tutorialpopups`, then not yet seen.
+
+- `userdata`: flat `{onlineELORating, onlineRatedUser, accountResetCount}`
+  (`0x100562E0`).
+- `store/transaction`: `{state, transactionId, packId, firstPartyStoreId,
+  useCount, useTime, useAuth}` (`0x100D2430`). States (`0x100B38C0`):
+  `NoTransaction`, `TRANSACTIONCREATED`, `PurchaseStarted`,
+  `PurchaseComplete`, `PurchaseConsumableCount`, `PurchaseConsume`;
+  `PURCHASEERROR` flags an error.
