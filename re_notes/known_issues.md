@@ -28,3 +28,8 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 ### 2026-12-03 — Round 4: login sequence mapped
 - Redirector reply confirmed. The game connects to 10041 and runs preAuth → ping → fetchClientConfig ×5 → login (Origin token) → createPersona("") → loginPersona(""), then logs out after ~30s. Full sequence in `re_notes/blaze_protocol.md`.
 - Real replies now exist for every step, plus the UserSessions notifications sent after loginPersona (the likeliest thing the 30s wait is for). **Waiting on a live test.**
+
+### 2026-12-03 — Round 5: login still stalls; static analysis of fifa13.exe
+- Live result: login reply accepted (no more blank-name createPersona). loginPersona is sent with our persona, then the same ~30s stall → logout. No `postAuth` is ever sent, so the client never considers login complete.
+- Static analysis of the TDF member tables (`re_notes/tdf_member_tables.md`): our login and session reply layouts match the game's classes. FIFA 13's SDK has a **`UserAuthenticated`** notification (payload `UserSessionLoginInfo`) that we don't send, which is the leading suspect.
+- `.text` is encrypted on disk, so notification ids and the login state machine aren't readable statically. Set up `tools/re/dump_on_stall.py` (full-memory minidump about 5s after loginPersona, no debugger) and `tools/udp_listener.py` (UDP 17502, to see whether QoS probes are involved). **Waiting on a live test.**

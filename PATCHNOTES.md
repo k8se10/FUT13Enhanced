@@ -14,7 +14,9 @@
 7. **SSL check passed.** Confirmed live: FIFA 13 accepts `blaze-ssl-async`'s certificate. The SSLv3 handshake completes, and the first decrypted request (`Redirector::getServerInstance`) was captured. See issue #1.
 8. **Blaze server.** `server/blaze` (Rust) has a redirector on 42127 that points the game at a main Blaze server on 10041, a TDF codec tested against the real capture, and full decoded logging. Unknown commands get an empty reply and are logged, so the login sequence can be mapped step by step.
 9. **Login replies.** Real replies for preAuth, ping, fetchClientConfig, login, createPersona and loginPersona. One local account and persona (`FUT13Player`), plus UserSessions notifications after persona login. A test checks that every reply decodes cleanly. See issue #1.
+10. **RE tooling.** `tools/re/`: a tag scanner, a PE dump helper, a TDF member-table extractor (1073 classes), and a stall-time memory dumper for offline analysis. Plus `tools/udp_listener.py` for QoS probes. See issue #1.
 
 ### Documentation
 1. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.
 2. **Blaze protocol record.** `re_notes/blaze_protocol.md`: packet header, TDF format and captured requests, each marked confirmed or assumed.
+3. **TDF member tables.** `re_notes/tdf_member_tables.md`: the on-disk member-table format, the type ids, and the classes identified so far.
