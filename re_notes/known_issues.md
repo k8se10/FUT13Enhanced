@@ -126,3 +126,17 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
 - **Also seen in the stall dump:** the client creates the `MUPSET` set itself in `'stgm'` (one local entry before any server data, with arrays of 44 and 28).
 - **Fix:** `settings::STRING_SETTINGS` holds `O_FWD_EMAIL` (DEF = account email) and `O_EGstat` (it calls a string-class method), sent in `LSST`. The other 65 server-owned ids stay `LSIN`.
 - **Open:** most remaining ids (`O_TF_*`, `O_L3_*`, `O_TELEMETRY`, `O_WO_NEWS`…) are only used through `.data` tables, so their type is unconfirmed. A per-id vtable-offset heuristic was too noisy to decide. **Waiting on a live test (both entry points).**
+
+### 2026-12-03 — Round 9: sixth crash, view pool exhausted
+- **Live:** the `O_FWD_EMAIL` type crash is gone. The groups builder got into its views loop. Dump `..._16.31.03.dmp`: `C0000005` writing to `0x73` at **`0x0066F3B9`**.
+- **Path:** a view object (0x120 bytes) is allocated from `stgm`'s embedded pool (`stgm+0x70`, alloc `0x0061BAC0`). That function pops the last of a fixed array of preallocated blocks and **does not check for empty**. At stall time the pool had `0x20` = 32 blocks. With 30 server views plus the client's own, it ran dry: the index went to −1 (`edx=FFFFFFFF`) and it returned junk (`0x73`).
+- **Real layout, from the lookups:**
+  - `MUPSET` is a top-level group (`stgm->vtbl[0x14]`) that the client creates itself (seen in the stall dump). `INV` is a view inside it (`0x006ACC2C` → `0x006ACC3C`). Both are client-owned.
+  - `UACCT` and `UGEN` are views of `O_SG_USER` (`vtbl[0x38]` at `0x0069EB88`, `0x0068A613`).
+  - `ULCKR` is the locker view, placed in `O_SG_LCKR`.
+- **Fix:** groups now carry only the real views:
+  - `O_SG_USER`: `UACCT{O_SPAMEA, O_SPAMPART}` and `UGEN{O_FWD_EMAIL, O_EGstat}`
+  - `O_SG_LCKR`: `ULCKR{O_L3_*}`
+
+  View values match each setting's type. `LSET` lists stay complete (they passed live). The groups reply dropped from 126,078 to 6,573 bytes.
+- **Lesson for the no-empty rule:** fill everything the client *looks up*, but the client also has fixed capacities (pools). Over-filling can crash just as gaps do. Mirror the real layout where the code reveals it.

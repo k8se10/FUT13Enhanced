@@ -4,20 +4,38 @@
 //! Ids and layout come from the decrypted image (tools/re/settingsmap.py,
 //! re_notes/blaze_protocol.md "OSDKSettings"):
 //! - groups: O_SG_LCKR NRAD QMSG SYSS TCKR USER
-//! - views: MUPSET INV UGEN UACCT ULCKR
-//! - view data: O_* ids (UACCT: O_SPAMEA O_SPAMPART; UGEN: O_FWD_EMAIL
-//!   O_EGstat; MUPSET/INV: the matchup options)
+//! - views (server-sent): O_SG_USER -> UACCT, UGEN; O_SG_LCKR -> ULCKR
+//! - client-owned, never sent: group MUPSET and its view INV (the client
+//!   creates MUPSET itself; looked up with stgm->vtbl[0x14] like O_SG_*),
+//!   and the 22 matchmaking settings in CLIENT_LOCAL
 //!
 //! Rule (issue #2): the client dereferences lookups without null checks, so
-//! every group carries every view and every view carries every data id.
-//! Extra entries cost nothing; a missing one crashes the game.
+//! every id the code looks up must be present. But views are carved from a
+//! fixed pool of 32 preallocated 0x120-byte blocks (pop at 0x0061BAC0, no
+//! underflow check): sending every view in every group (30) exhausted it
+//! and crashed at 0x0066F3B9. So views follow the real layout exactly;
+//! group setting lists (LSET) stay complete (they passed live).
 
 use crate::tdf::{self, Writer};
 
 pub const GROUPS: &[&str] =
     &["O_SG_LCKR", "O_SG_NRAD", "O_SG_QMSG", "O_SG_SYSS", "O_SG_TCKR", "O_SG_USER"];
 
-pub const VIEWS: &[&str] = &["MUPSET", "INV", "UGEN", "UACCT", "ULCKR"];
+/// (group, view, [(setting id, value)]). Placement from the lookups:
+/// UACCT/UGEN via O_SG_USER->vtbl[0x38] (0x0069EB88, 0x0068A613);
+/// UACCT holds O_SPAMEA/O_SPAMPART (0x0069E9C0), UGEN holds
+/// O_FWD_EMAIL/O_EGstat (0x006675E0, 0x0068A580); ULCKR is the locker view
+/// with the O_L3_* filters. Values match each setting's type (integer
+/// settings "0", string settings their default).
+pub const VIEWS: &[(&str, &str, &[(&str, &str)])] = &[
+    ("O_SG_USER", "UACCT", &[("O_SPAMEA", "0"), ("O_SPAMPART", "0")]),
+    ("O_SG_USER", "UGEN", &[("O_FWD_EMAIL", crate::handlers::ACCOUNT_EMAIL), ("O_EGstat", "0")]),
+    (
+        "O_SG_LCKR",
+        "ULCKR",
+        &[("O_L3_FDWNLS", "0"), ("O_L3_FRATNG", "0"), ("O_L3_FUDATE", "0"), ("O_L3_FNAME", "0")],
+    ),
+];
 
 /// (id, value). Values: "No" for the email/marketing opt-ins (the game's
 /// own "Yes"/"No" strings at 0x3C9605C/60), "OSDK_ANY" (0x3C96064) for
@@ -194,12 +212,13 @@ pub fn write_groups(w: &mut Writer) {
         w.str("ID", g);
         let ids: Vec<&str> = VIEW_DATA.iter().map(|(id, _)| *id).collect();
         w.str_list("LSET", &ids);
-        list_of_structs(w, "LVWS", VIEWS.len());
-        for v in VIEWS {
+        let views: Vec<_> = VIEWS.iter().filter(|(grp, _, _)| grp == g).collect();
+        list_of_structs(w, "LVWS", views.len());
+        for (_, v, data) in views {
             // SettingView { ID LVDS list<SettingViewData{DEFS HLAB ID TOGG VAL}> }
             w.str("ID", v);
-            list_of_structs(w, "LVDS", VIEW_DATA.len());
-            for (id, val) in VIEW_DATA {
+            list_of_structs(w, "LVDS", data.len());
+            for (id, val) in data.iter() {
                 w.str("DEFS", val).str("HLAB", "").str("ID", id).int("TOGG", 0).str("VAL", val).struct_end();
             }
             w.struct_end();
@@ -218,6 +237,7 @@ mod tests {
         super::write_settings(&mut s);
         let ids = super::server_owned();
         assert!(!ids.contains(&"O_GM") && ids.contains(&"O_SPAMEA") && !ids.contains(&"O_FWD_EMAIL"));
+        assert!(super::VIEWS.len() < 32, "view pool is 32 blocks");
         println!("{} server-owned settings; groups {} bytes, settings {} bytes", ids.len(), g.finish().len(), s.finish().len());
     }
 }

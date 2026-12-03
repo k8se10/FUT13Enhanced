@@ -15,7 +15,8 @@
 4. **Third post-login crash (likely fix).** The next crash (`0x0069EBAE`) was a setting lookup returning null: the game resolves settings by id from `fetchSettings` and each group's setting list, and both were empty. The server now defines all 89 of the game's settings and lists them in every group and view. **Not yet confirmed live.** See issue #2.
 5. **Fourth post-login crash (likely fix).** The game defines 22 matchmaking settings itself, and our settings reply overwrote them (crash at `0x010A13D1`). The server now sends only the settings the server owns. **Not yet confirmed live.** See issue #2.
 6. **Fifth post-login crash (likely fix).** `O_FWD_EMAIL` (and `O_EGstat`) are text settings, but the server sent them as numbers, so the game read past the object (crash at `0x0063591A`). They're now sent as text settings. **Not yet confirmed live.** See issue #2.
-7. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
+7. **Sixth post-login crash (likely fix).** Sending every settings view in every group used up the game's fixed pool of 32 views (crash at `0x0066F3B9`). Groups now carry only their real views (`UACCT`, `UGEN`, `ULCKR`), and the groups reply shrank from 126 KB to 6.5 KB. **Not yet confirmed live.** See issue #2.
+8. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
