@@ -12,6 +12,7 @@ use crate::handlers::PERSONA_ID;
 use crate::http::Reply;
 use crate::json::{self, Value};
 use crate::matches::{self, Outcome};
+use crate::shop;
 use std::path::Path;
 
 const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.txt");
@@ -70,6 +71,8 @@ pub struct Club {
     pub loss: i64,
     /// A match was started and not yet reported; 2 if it is an online one.
     pub playing: i64,
+    /// Item ids bought but not yet sent to the club.
+    pub pending: Vec<i64>,
 }
 
 /// Names go back out inside JSON, so quotes, backslashes and control
@@ -130,13 +133,14 @@ impl Club {
             draw: 0,
             loss: 0,
             playing: 0,
+            pending: Vec::new(),
         }
     }
 
     fn text(&self) -> String {
         let list = |v: &[i64]| v.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\n",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\n",
             self.name,
             self.abbr,
             self.established,
@@ -155,6 +159,7 @@ impl Club {
             self.draw,
             self.loss,
             self.playing,
+            list(&self.pending),
         )
     }
 
@@ -180,6 +185,7 @@ impl Club {
             draw: get("draw").and_then(|v| v.parse().ok()).unwrap_or(0),
             loss: get("loss").and_then(|v| v.parse().ok()).unwrap_or(0),
             playing: get("playing").and_then(|v| v.parse().ok()).unwrap_or(0),
+            pending: get("pending").unwrap_or("").split(',').filter_map(|v| v.parse().ok()).collect(),
         })
     }
 
@@ -202,6 +208,58 @@ impl Club {
     /// Item ids of the players still owned.
     fn owned(&self) -> impl Iterator<Item = i64> + '_ {
         (PLAYER_ITEM..PLAYER_ITEM + self.cards.len() as i64).filter(|&item| self.card(item).is_some())
+    }
+
+    /// Owned players already sent to the club.
+    fn in_club(&self) -> impl Iterator<Item = i64> + '_ {
+        self.owned().filter(|item| !self.pending.contains(item))
+    }
+
+    /// Buy and open a pack (request built by 0x100C0640:
+    /// `FutCreatePackServerResponse`). Coins are charged; FIFA Points are
+    /// free. None if the pack is unknown or there aren't enough coins.
+    fn buy(&mut self, db: &CardDb, request: &Value, seed: u64) -> Option<String> {
+        let id = request.get("packId")?.int()?;
+        let pack = shop::PACKS.iter().find(|p| p.id == id)?;
+        if request.get("currency").and_then(Value::str).is_none_or(|c| c == "COINS") {
+            if self.coins < pack.coins {
+                return None;
+            }
+            self.coins -= pack.coins;
+        }
+        let first = self.cards.len();
+        let won = shop::open(db, pack, &self.cards, seed | 1);
+        self.cards.extend(&won);
+        let new: Vec<i64> = (first..self.cards.len()).map(|i| PLAYER_ITEM + i as i64).collect();
+        self.pending.extend(&new);
+        let items: Vec<String> = new.iter().map(|&item| self.player_item(db, item)).collect();
+        Some(format!(
+            "{{\"purchasedPackId\":{id},\"numberItems\":{},\"itemList\":[{}],\"duplicateItemIdList\":[]}}",
+            items.len(),
+            items.join(",")
+        ))
+    }
+
+    /// Move items (request built by 0x100CA0D0, reply parser 0x100CA420).
+    /// Only the club pile exists; a move elsewhere is refused with the one
+    /// reason the client knows.
+    fn move_items(&mut self, request: &Value) -> Option<String> {
+        let results: Vec<String> = request
+            .get("itemData")?
+            .items()
+            .iter()
+            .filter_map(|entry| {
+                let item = entry.get("id")?.int()?;
+                let ok = entry.get("pile").and_then(Value::str) == Some("club") && self.card(item).is_some();
+                if ok {
+                    self.pending.retain(|&p| p != item);
+                    Some(format!("{{\"id\":{item},\"pile\":\"club\",\"success\":true}}"))
+                } else {
+                    Some(format!("{{\"id\":{item},\"pile\":\"trade\",\"success\":false,\"reason\":\"Destination Full\"}}"))
+                }
+            })
+            .collect();
+        Some(format!("{{\"itemData\":[{}]}}", results.join(",")))
     }
 
     fn player_item(&self, db: &CardDb, item: i64) -> String {
@@ -378,6 +436,7 @@ impl Club {
             let Some(card) = self.card(item) else { continue };
             self.coins += db.players.iter().find(|p| p.id == card).map_or(0, discard_value);
             self.cards[(item - PLAYER_ITEM) as usize] = 0;
+            self.pending.retain(|&p| p != item);
             for slot in self.slots.iter_mut().filter(|s| **s == item) {
                 *slot = 0;
             }
@@ -402,7 +461,7 @@ impl Club {
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
         let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
         let items: Vec<String> = self
-            .owned()
+            .in_club()
             .filter(|_| players)
             .skip(start)
             .take(count)
@@ -448,7 +507,7 @@ impl Club {
         format!(
             "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
-            self.owned().count(),
+            self.in_club().count(),
         )
     }
 }
@@ -608,7 +667,27 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json("{}".into())
         }
-        "purchased" if method == "GET" => json("{\"itemData\":[],\"duplicateItemIdList\":[]}".into()),
+        "purchased" if method == "GET" => {
+            let items: Vec<String> = club.pending.iter().map(|&item| club.player_item(db, item)).collect();
+            json(format!("{{\"itemData\":[{}],\"duplicateItemIdList\":[]}}", items.join(",")))
+        }
+        "purchased" | "item" if method != "GET" => {
+            let request = json::parse(body)?;
+            let reply = if call == "item" {
+                club.move_items(&request)?
+            } else {
+                let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
+                club.buy(db, &request, seed)?
+            };
+            if let Err(e) = club.save(file) {
+                eprintln!("could not save the club: {e}");
+                return None;
+            }
+            json(reply)
+        }
+        _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
+        )),
         "tradePile" | "watchList" if method == "GET" => json(format!(
             "{{\"credits\":{},\"total\":0,\"auctionInfo\":[],\"duplicateItemIdList\":[]}}",
             club.coins
@@ -737,6 +816,24 @@ mod tests {
         let club = Club::load(&file).unwrap();
         assert!(!club.slots.contains(&sold) && club.captain != sold);
         assert_eq!(club.owned().count(), STARTERS - 1);
+
+        // The store: a bronze pack costs 400, waits in the unassigned pile,
+        // then moves to the club. An unaffordable pack changes nothing.
+        let packs = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/store/purchasegroup", "").unwrap();
+        assert!(balanced(&packs.body), "{}", packs.body);
+        let purchased = "/futweb/ut/game/fifa13/purchased";
+        assert!(route_at(&file, &db, "POST", purchased, "{\"packId\":4,\"currency\":\"COINS\"}").is_none());
+        let before = Club::load(&file).unwrap();
+        let opened = route_at(&file, &db, "POST", purchased, "{\"packId\":1,\"currency\":\"COINS\"}").unwrap();
+        assert!(balanced(&opened.body) && opened.body.contains("\"numberItems\":12"), "{}", opened.body);
+        let bought = Club::load(&file).unwrap();
+        assert_eq!((bought.coins, bought.pending.len()), (before.coins - 400, 12));
+        assert_eq!(bought.in_club().count(), before.owned().count());
+        let moves = format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", bought.pending[0]);
+        let moved = route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/item", &moves).unwrap();
+        assert!(moved.body.contains("\"success\":true"));
+        let club = Club::load(&file).unwrap();
+        assert_eq!(club.pending.len(), 11);
 
         // Creating again keeps the first club.
         route_at(&file, &db, "POST", user, "{\"clubName\":\"Other\"}").unwrap();

@@ -422,6 +422,15 @@ contracts and fitness going down, tournaments, season progress.
 quick-sell value. Assumption: `totalCredits` in the reply is the new coin
 balance, not the amount paid. Managers and club items can't be sold yet.
 
+### 2026-12-03 — Store (static work, untested live)
+`shop.rs`: four packs, `store/purchasegroup`, the description file, buying
+(`POST purchased`), the unassigned pile and moving to the club (`item`).
+Bronze 400 and gold 5,000 / 7,500 are FUT 13 prices; the silver price, the
+12-player contents and rare counts are project choices. Assumptions: the move
+call is a non-GET `item`; the pack entry values not traced are accepted.
+Buying without enough coins gets a 404, not the client's 470 message. No trade
+pile, consumables or special cards yet.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

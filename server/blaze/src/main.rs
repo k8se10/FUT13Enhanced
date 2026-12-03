@@ -23,6 +23,7 @@ mod matches;
 mod packet;
 mod seasons;
 mod settings;
+mod shop;
 mod store;
 mod strings;
 mod tdf;

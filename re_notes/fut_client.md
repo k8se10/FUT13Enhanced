@@ -198,24 +198,34 @@ No table defines a starter squad: EA's server dealt it.
 - Hub `activeMessage.message` is a **string** holding JSON `{message, read}`
   (`0x1015807D`, `0x100CF6C0`), not a list.
 
-## Store (partly traced 2026-12-03; not served yet)
+## Store (traced 2026-12-03; served, untested live)
 
 - Pack types: `GET store/purchasegroup` → `{timestamp, purchase[]}`, entry
   parser `0x1005B1A0`.
-- `state` is one of `active`, `inactive`, `hidden` (`0x1005B663`); `saleType`
-  one of `NONE`, `QUANTITY`, `TIME`, `TIME_QUANTITY` (`0x1005B717`).
-- Categories (`0x1002A800`): `points`, `bronze`, `silver`, `gold`, `special`,
-  `mypacks`, `seasonticket`.
-- `packs/loc/storepackdescriptions.<lang>.xml` is XLIFF-style: `trans-unit`
-  with a `resname` attribute and a `source` element; the parser (`0x1015AD20`)
-  looks for `FUT_STORE_CAT_` and `DESC` names.
-- Replies: buy `{itemList, numberItems, purchasedPackId, duplicateItemIdList}`
-  (`0x100C0800`); move `{itemData[{id, pile, success, reason}]}`
-  (`0x100CA420`); quick sell `{totalCredits}` (`0x100C96A0`).
+- **Category:** `displayGroup` is one object `{value, priority}`; `value` is
+  the category key (the entry's first field, compared by name at
+  `0x10030090`). Keys (`0x1002A800`): `points`, `bronze`, `silver`, `gold`,
+  `special`, `mypacks`, `seasonticket`.
+- `id` is stored in 16 bits; id 20 gets an extra availability check.
+  `firstPartyStoreId` is the key used for that check and for quantities.
+- `currencies` is an array of `{name, funds, finalFunds}`.
+- `state`: `active` = 1, `hidden` and `inactive` = 0. `saleType`: `NONE`,
+  `QUANTITY`, `TIME`, `TIME_QUANTITY`.
+- Artwork `packs_backgrounds_%d.png` is local, numbers 1-6 (and 99); icons
+  1-6.
+- Text: `packs/loc/storepackdescriptions.<lang>.xml`, `trans-unit
+  resname="..."` with a `source` child (`0x1015AD20`). Names are split at `_`
+  and need five parts: `FUT_STORE_PACK_<id>_NAME|DESC`,
+  `FUT_STORE_CAT_<key>_NAME|DESC`.
+- Buy: `POST purchased` {`packId`, `useCredits`, `usePreOrder`, `currency`} →
+  `{purchasedPackId, numberItems, itemList, duplicateItemIdList}`
+  (`0x100C0800`).
+- Move: `item` {`itemData[{id, pile, ...}]`} → `{itemData[{id, pile, success,
+  reason}]}` (`0x100CA420`); piles `club`, `trade`, `purchased`.
+- Quick sell: `ut/delete/.../item?itemIds=` → `{totalCredits}` (`0x100C96A0`).
 
-Not traced: which entry field places a pack in a category (`displayGroup`
-`value` is the likely one), the `packType` and `actionType` values, and the
-exact resource names.
+Not traced: the `packType` and `actionType` values, and whether the `item` call
+is made with the method the server expects (any non-GET is accepted).
 
 ## Special cards are not in the card database (checked 2026-12-03)
 
