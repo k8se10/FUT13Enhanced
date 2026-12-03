@@ -206,6 +206,7 @@ mod tests {
             kits: Vec::new(),
             badges: Vec::new(),
             stadiums: Vec::new(),
+            leagues: Default::default(),
         }
     }
 

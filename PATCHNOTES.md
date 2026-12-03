@@ -19,6 +19,7 @@
 12. **More packs.** Premium Bronze, Premium Silver, and a Special Offers section: Silver Players Premium, Jumbo Premium Gold, Gold Players Premium, Mega and Jumbo Rare Players. All hold players only for now, and some prices and contents are this project's own.
 13. **Harder pack odds.** From a Premium Gold Pack: an 86+ player about 1 in 9, 89+ about 1 in 100, 91+ about 1 in 800, a special card about 1 in 34.
 14. **Single-player Seasons and cups (untested live).** Five divisions of ten games, and Bronze, Silver and Gold cups, against real clubs of matching strength.
+15. **The transfer market works.** Search with the usual filters, bid, Buy Now, watch auctions, send cards to the trade pile, list them and sell them (5% tax). Other sellers and buyers are simulated by the server; only player cards are on sale so far.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -53,6 +54,7 @@
 30. **Your club was reported as being in Division 10.** FUT 13 has five divisions; a new club starts in Division 5.
 31. **The game froze when opening single-player Seasons.** One field in the new season list was something the game can't read.
 32. **The game crashed after opening a single-player Season.** The server told it about a saved season that didn't exist.
+33. **A club that opened more than about 80 packs would have broken.** New players' ids would have run into the manager's and the club items'.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

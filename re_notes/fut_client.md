@@ -499,3 +499,23 @@ of a garbage size). With no save the key is left out. Reports are
 `{"round":n,"data":"..."}` (`0x100B69E0`) and
 `{"round":n,"tournamentData":"..."}` (`0x100C65E0`). Cup opponents are asked
 at `tournament/teams?groupId=%d&count=%d` (`0x100B75BE`), confirmed.
+
+## Transfer market (2026-12-03)
+
+Enums: `tradeState` active/inactive/expired/closed (table `0x10173580`);
+`bidState` none/outbid/highest/buyNow (`0x100B3580`); search `type`
+any/player/staff/clubInfo/training/development/stadium/ball
+(`0x10173490`); `lev` any/gold/silver/bronze; `zone`
+goalKeeper/defense/midfield/attacker; `cat` playerGK.. (`0x101733C8`).
+
+Calls: search `GET auctionhouse?type=&start=&num=` plus `micr macr minb maxb
+pos zone form lev nat leag team cat` (`0x100C1780`); list
+`auctionhouse` body `{itemData{id}, startingBid, buyNowPrice, duration}`
+(`0x100C5B60`); bid body `{bid, itemData{id}?}` (`0x100C8900`), reply reads
+`credits` and the string `errorState`; watch body `{auctionInfo[{id}]}`
+(`0x100C4440`); move body `{itemData[{id, pile: club|purchased|trade,
+tradeId?}]}` (`0x100CA0D0`); view `trade?idList=a,b` or `trade/<id>`; remove
+`ut/delete/<game>/trade?tradeId=a,b` or `.../trade/expired`. Failures are HTTP
+461 / 470 / 478. The exact path and method of the bid and of the deletes have
+not been seen on the wire yet, so the server accepts any shape that carries
+them.

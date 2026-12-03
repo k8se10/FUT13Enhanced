@@ -84,6 +84,8 @@ pub struct CardDb {
     pub kits: Vec<(i64, i64, i64)>,
     pub badges: Vec<i64>,
     pub stadiums: Vec<i64>,
+    /// Club id to league id, for market searches.
+    pub leagues: HashMap<i64, i64>,
 }
 
 static DB: OnceLock<Option<CardDb>> = OnceLock::new();
@@ -338,6 +340,7 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
         kits: rows(db, &meta, "fcc_kitcards", ["carddbid", "category", "teamid"])?.into_iter().map(|[id, c, t]| (id, c, t)).collect(),
         badges: ids("fcc_badgecards")?,
         stadiums: ids("fcc_stadium")?,
+        leagues: rows(db, &meta, "leagueteamlinks", ["teamid", "leagueid"])?.into_iter().map(|[t, l]| (t, l)).collect(),
     };
     if out.players.is_empty() || out.managers.is_empty() || out.balls.is_empty() || out.kit_pair().is_none() || out.badges.len() < 2 || out.stadiums.is_empty() {
         return Err("card database is missing a card type".into());
@@ -493,7 +496,7 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { specials: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000] }
+        CardDb { specials: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
     }
 
     #[test]

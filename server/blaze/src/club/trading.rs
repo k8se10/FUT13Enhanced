@@ -1,0 +1,538 @@
+//! The club's side of the transfer market: its bids, watch list, trade pile
+//! and sales. Saved with the club and settled whenever the club is looked at.
+//!
+//! Replies are `FutISSearchServerResponse` and its relatives; request bodies
+//! are built by 0x100C8900 (bid), 0x100C5B60 (list), 0x100C4440 (watch).
+//! Who buys, and when, is this project's own (market.rs).
+
+use super::{card_json, json, Club, TRADE_PILE, WATCH_LIST};
+use crate::cards::CardDb;
+use crate::http::Reply;
+use crate::json::{parse, Value};
+use crate::market::{self, Listing, FIRST_MARKET_ID};
+
+/// Watch states.
+pub const WATCHING: i64 = 0;
+pub const LEADING: i64 = 1;
+pub const OUTBID: i64 = 2;
+pub const WON: i64 = 3;
+
+/// Someone else's auction the club watches or bids on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Watch {
+    pub trade_id: i64,
+    pub state: i64,
+    /// The club's latest bid; while leading, these coins are held.
+    pub bid: i64,
+    pub bid_at: u64,
+    /// The club's item once won, else 0.
+    pub item: i64,
+}
+
+/// A card in the trade pile. `trade_id` 0 means not listed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sale {
+    pub trade_id: i64,
+    pub item: i64,
+    /// Kept here because a sold card leaves the club.
+    pub card: i64,
+    pub starting_bid: i64,
+    pub buy_now: i64,
+    pub listed: u64,
+    pub ends: u64,
+    /// The price it sold for; 0 while unsold.
+    pub sold: i64,
+}
+
+/// Tax taken from every sale, in percent (FUT 13).
+const TAX: i64 = 5;
+
+fn fields(line: &str) -> Vec<i64> {
+    line.split('|').filter_map(|v| v.parse().ok()).collect()
+}
+
+impl Watch {
+    pub fn parse(line: &str) -> Option<Watch> {
+        let [trade_id, state, bid, bid_at, item] = fields(line).try_into().ok()?;
+        Some(Watch { trade_id, state, bid, bid_at: bid_at as u64, item })
+    }
+
+    pub fn line(&self) -> String {
+        format!("watch={}|{}|{}|{}|{}\n", self.trade_id, self.state, self.bid, self.bid_at, self.item)
+    }
+}
+
+impl Sale {
+    pub fn parse(line: &str) -> Option<Sale> {
+        let [trade_id, item, card, starting_bid, buy_now, listed, ends, sold] = fields(line).try_into().ok()?;
+        Some(Sale { trade_id, item, card, starting_bid, buy_now, listed: listed as u64, ends: ends as u64, sold })
+    }
+
+    pub fn line(&self) -> String {
+        format!(
+            "sale={}|{}|{}|{}|{}|{}|{}|{}\n",
+            self.trade_id, self.item, self.card, self.starting_bid, self.buy_now, self.listed, self.ends, self.sold
+        )
+    }
+
+    /// When someone buys it and for how much, if anyone will: a fair Buy Now
+    /// goes within five minutes, else a fair starting price sells at the end.
+    fn buyer(&self, db: &CardDb) -> Option<(u64, i64)> {
+        let value = market::value(db.player(self.card)?);
+        if self.buy_now > 0 && self.buy_now <= value * 105 / 100 {
+            let wait = 30 + (self.trade_id as u64).wrapping_mul(97) % 270;
+            return Some(((self.listed + wait).min(self.ends), self.buy_now));
+        }
+        let bid = value * 95 / 100;
+        (self.starting_bid <= bid).then(|| {
+            let top = if self.buy_now > 0 { self.buy_now - 1 } else { i64::MAX };
+            (self.ends, bid.min(top).max(self.starting_bid))
+        })
+    }
+
+    fn active(&self, now: u64) -> bool {
+        self.trade_id != 0 && self.sold == 0 && now < self.ends
+    }
+}
+
+/// A refused market action: the status picks the client's message (461
+/// permission denied, 470 not enough coins, 478 no such trade; 0x100B6600).
+fn refuse(status: &'static str, code: u32) -> Option<Reply> {
+    Some(Reply {
+        ctype: "application/json",
+        headers: vec![(crate::http::STATUS, status.to_string())],
+        body: format!("{{\"code\":{code},\"reason\":\"refused\",\"message\":\"the market refused this\"}}"),
+    })
+}
+
+const NOT_ALLOWED: (&str, u32) = ("461 Permission Denied", 461);
+const NO_COINS: (&str, u32) = ("470 Not Enough Credits", 470);
+const NO_TRADE: (&str, u32) = ("478 No Trade Exists", 478);
+
+#[allow(clippy::too_many_arguments)]
+fn entry(
+    trade_id: i64,
+    item: &str,
+    state: &str,
+    bid_state: &str,
+    (starting_bid, current_bid, buy_now): (i64, i64, i64),
+    expires: i64,
+    watched: bool,
+    seller: &str,
+) -> String {
+    format!(
+        "{{\"tradeId\":{trade_id},\"itemData\":{item},\"tradeState\":\"{state}\",\"buyNowPrice\":{buy_now},\"currentBid\":{current_bid},\"offers\":0,\"watched\":{watched},\"bidState\":\"{bid_state}\",\"startingBid\":{starting_bid},\"expires\":{expires},\"sellerName\":\"{seller}\",\"sellerEstablished\":1348790400}}"
+    )
+}
+
+/// The ids a request names, in its path or in `tradeId=` / `idList=`.
+fn ids(call: &str, query: &str) -> Vec<i64> {
+    let named = query
+        .split('&')
+        .filter_map(|p| p.strip_prefix("tradeId=").or_else(|| p.strip_prefix("idList=")))
+        .flat_map(|v| v.split(','));
+    call.split('/').chain(named).filter_map(|v| v.parse().ok()).collect()
+}
+
+impl Club {
+    /// Item ids held in the trade pile or won and not yet collected.
+    pub(super) fn held(&self, item: i64) -> bool {
+        self.sales.iter().any(|s| s.item == item && s.sold == 0)
+            || self.watches.iter().any(|w| w.state == WON && w.item == item)
+    }
+
+    /// The club item behind an id the client sends: a won listing keeps the
+    /// listing's item id on the client until it is moved.
+    pub(super) fn resolve(&self, id: i64) -> i64 {
+        if id < FIRST_MARKET_ID {
+            return id;
+        }
+        self.watches.iter().find(|w| w.trade_id == id && w.state == WON).map_or(id, |w| w.item)
+    }
+
+    /// Forget any market record of a card that is leaving.
+    pub(super) fn drop_trades(&mut self, item: i64) {
+        self.sales.retain(|s| s.item != item || s.sold != 0);
+        self.watches.retain(|w| w.state != WON || w.item != item);
+    }
+
+    /// Carry out what has happened since the last look: sales, outbids and
+    /// auctions won. True if anything changed.
+    pub fn settle(&mut self, db: &CardDb, now: u64) -> bool {
+        let mut changed = false;
+        for i in 0..self.sales.len() {
+            let sale = self.sales[i];
+            if sale.trade_id == 0 || sale.sold != 0 {
+                continue;
+            }
+            if let Some((at, price)) = sale.buyer(db)
+                && now >= at
+            {
+                self.sales[i].sold = price;
+                self.coins += price - price * TAX / 100;
+                self.remove_card(sale.item);
+                changed = true;
+            }
+        }
+        for i in 0..self.watches.len() {
+            let watch = self.watches[i];
+            if watch.state != LEADING {
+                continue;
+            }
+            let Some(l) = market::find(db, watch.trade_id, now) else {
+                self.coins += watch.bid;
+                self.watches[i].state = OUTBID;
+                changed = true;
+                continue;
+            };
+            let answered = (watch.bid_at + 20 + watch.bid_at % 40).min(l.ends.saturating_sub(1));
+            if watch.bid < l.ceiling && now >= answered {
+                self.coins += watch.bid;
+                self.watches[i].state = OUTBID;
+                changed = true;
+            } else if now >= l.ends {
+                self.watches[i].state = WON;
+                self.watches[i].item = self.add_card(l.card);
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    fn market_entry(&self, db: &CardDb, l: &Listing, now: u64) -> Option<String> {
+        let p = db.player(l.card)?;
+        let watch = self.watches.iter().find(|w| w.trade_id == l.trade_id);
+        let others = market::others_bid(l, now);
+        let (current, bid_state) = match watch {
+            Some(w) if w.state == LEADING => (w.bid, "highest"),
+            Some(w) if w.state == OUTBID => ((w.bid + market::step(w.bid)).max(others).min(l.buy_now), "outbid"),
+            Some(w) if w.state == WON => (w.bid, if w.bid >= l.buy_now { "buyNow" } else { "highest" }),
+            _ => (others, "none"),
+        };
+        let over = now >= l.ends || watch.is_some_and(|w| w.state == WON);
+        let state = match over {
+            false => "active",
+            true if current > 0 => "closed",
+            true => "expired",
+        };
+        let item = card_json(l.trade_id, p, if over { "free" } else { "forSale" }, &self.formation, l.ends, 0);
+        let expires = if over { -1 } else { (l.ends - now) as i64 };
+        let prices = (l.starting_bid, current, l.buy_now);
+        Some(entry(l.trade_id, &item, state, bid_state, prices, expires, watch.is_some(), l.seller))
+    }
+
+    fn sale_entry(&self, db: &CardDb, sale: &Sale, now: u64) -> Option<String> {
+        let p = db.player(sale.card)?;
+        let (state, current, expires) = if sale.trade_id == 0 {
+            ("inactive", 0, 0)
+        } else if sale.sold != 0 {
+            ("closed", sale.sold, -1)
+        } else if now < sale.ends {
+            // A buyer who will take it at the end bids halfway through.
+            let bid_on = sale.buyer(db).is_some_and(|(at, _)| at == sale.ends) && now * 2 >= sale.listed + sale.ends;
+            ("active", if bid_on { sale.starting_bid } else { 0 }, (sale.ends - now) as i64)
+        } else {
+            ("expired", 0, -1)
+        };
+        let shown = if state == "active" { "forSale" } else { "free" };
+        let item = card_json(sale.item, p, shown, &self.formation, sale.listed, sale.sold);
+        let prices = (sale.starting_bid, current, sale.buy_now);
+        Some(entry(sale.trade_id, &item, state, "none", prices, expires, false, &self.name))
+    }
+
+    fn auctions(&self, entries: Vec<String>, total: usize) -> Option<Reply> {
+        json(format!(
+            "{{\"credits\":{},\"total\":{total},\"auctionInfo\":[{}],\"duplicateItemIdList\":[]}}",
+            self.coins,
+            entries.join(",")
+        ))
+    }
+
+    fn sale_by_trade(&self, id: i64) -> Option<&Sale> {
+        self.sales.iter().find(|s| s.trade_id == id && id != 0)
+    }
+
+    /// `{"bid":n}` on a listing: Buy Now if it reaches the Buy Now price.
+    fn bid(&mut self, db: &CardDb, trade_id: i64, amount: i64, now: u64) -> Option<Reply> {
+        let Some(l) = market::find(db, trade_id, now) else { return refuse(NO_TRADE.0, NO_TRADE.1) };
+        let at = self.watches.iter().position(|w| w.trade_id == trade_id);
+        let watch = at.map(|i| self.watches[i]);
+        let others = market::others_bid(&l, now);
+        let current = match watch {
+            Some(w) if w.state == LEADING => w.bid,
+            Some(w) if w.state == OUTBID => (w.bid + market::step(w.bid)).max(others),
+            _ => others,
+        };
+        let least = if current == 0 { l.starting_bid } else { current + market::step(current) };
+        let price = amount.min(l.buy_now);
+        if l.ends <= now || watch.is_some_and(|w| w.state == WON) || (price < l.buy_now && price < least) {
+            return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
+        }
+        if at.is_none() && !self.make_watch_room(db, now) {
+            return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
+        }
+        // Raising your own bid costs only the difference.
+        let held = watch.filter(|w| w.state == LEADING).map_or(0, |w| w.bid);
+        if self.coins < price - held {
+            return refuse(NO_COINS.0, NO_COINS.1);
+        }
+        self.coins -= price - held;
+        let mut next = Watch { trade_id, state: LEADING, bid: price, bid_at: now, item: 0 };
+        if price >= l.buy_now {
+            next.state = WON;
+            next.item = self.add_card(l.card);
+        }
+        match self.watches.iter().position(|w| w.trade_id == trade_id) {
+            Some(i) => self.watches[i] = next,
+            None => self.watches.push(next),
+        }
+        json(format!("{{\"credits\":{}}}", self.coins))
+    }
+
+    /// Make room for one more watched auction, dropping finished ones that
+    /// were never won.
+    fn make_watch_room(&mut self, db: &CardDb, now: u64) -> bool {
+        if self.watches.len() >= WATCH_LIST as usize {
+            self.watches.retain(|w| {
+                w.state == WON || w.state == LEADING || market::find(db, w.trade_id, now).is_some_and(|l| l.ends > now)
+            });
+        }
+        self.watches.len() < WATCH_LIST as usize
+    }
+
+    /// Put a card in the trade pile. False if it is full or the card isn't
+    /// the club's.
+    pub(super) fn to_trade_pile(&mut self, item: i64) -> bool {
+        let Some(card) = self.card(item) else { return false };
+        if self.sales.iter().any(|s| s.item == item && s.sold == 0) {
+            return true;
+        }
+        if self.sales.len() >= TRADE_PILE as usize {
+            return false;
+        }
+        self.pending.retain(|&p| p != item);
+        self.drop_trades(item);
+        self.unpick(item);
+        self.sales.push(Sale { trade_id: 0, item, card, starting_bid: 0, buy_now: 0, listed: 0, ends: 0, sold: 0 });
+        true
+    }
+
+    /// `{"itemData":{"id":n},"startingBid":n,"buyNowPrice":n,"duration":s}`.
+    fn list(&mut self, request: &Value, now: u64) -> Option<Reply> {
+        let data = request.get("itemData")?;
+        let data = data.items().first().unwrap_or(data);
+        let item = self.resolve(data.get("id").and_then(Value::int)?);
+        let number = |key: &str| request.get(key).and_then(Value::int).unwrap_or(0);
+        let (starting_bid, buy_now) = (number("startingBid"), number("buyNowPrice"));
+        let priced = (150..=15_000_000).contains(&starting_bid) && (buy_now == 0 || (starting_bid..=15_000_000).contains(&buy_now));
+        let listed = self.sales.iter().any(|s| s.item == item && s.active(now));
+        if !priced || listed || !self.to_trade_pile(item) {
+            return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
+        }
+        self.next_trade += 1;
+        let ends = now + number("duration").clamp(3_600, 259_200) as u64;
+        let trade_id = self.next_trade;
+        let sale = self.sales.iter_mut().find(|s| s.item == item && s.sold == 0)?;
+        *sale = Sale { trade_id, starting_bid, buy_now, listed: now, ends, ..*sale };
+        json(format!("{{\"id\":{trade_id}}}"))
+    }
+
+    /// The market calls other than deletes. None if this isn't one.
+    pub(super) fn market(&mut self, db: &CardDb, method: &str, call: &str, query: &str, body: &str, now: u64) -> Option<Reply> {
+        match (method, call) {
+            ("GET", "auctionhouse") => {
+                let wanted = market::Search::parse(query);
+                let (found, total) = market::search(db, &wanted, now);
+                let entries = found.iter().filter_map(|l| self.market_entry(db, l, now)).collect();
+                self.auctions(entries, total)
+            }
+            (_, "auctionhouse") => self.list(&parse(body)?, now),
+            ("GET", "tradePile") => {
+                let entries: Vec<String> = self.sales.iter().filter_map(|s| self.sale_entry(db, s, now)).collect();
+                let total = entries.len();
+                self.auctions(entries, total)
+            }
+            ("GET", "watchList") => {
+                let entries: Vec<String> = self
+                    .watches
+                    .iter()
+                    .filter_map(|w| market::find(db, w.trade_id, now))
+                    .filter_map(|l| self.market_entry(db, &l, now))
+                    .collect();
+                let total = entries.len();
+                self.auctions(entries, total)
+            }
+            // `{"auctionInfo":[{"id":tradeId}]}`.
+            (_, "watchList") => {
+                let request = parse(body)?;
+                for wanted in request.get("auctionInfo").map(Value::items).unwrap_or_default() {
+                    let id = wanted.get("id").and_then(Value::int)?;
+                    if market::find(db, id, now).is_none() {
+                        return refuse(NO_TRADE.0, NO_TRADE.1);
+                    }
+                    if !self.watches.iter().any(|w| w.trade_id == id) {
+                        if !self.make_watch_room(db, now) {
+                            return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
+                        }
+                        self.watches.push(Watch { trade_id: id, state: WATCHING, bid: 0, bid_at: 0, item: 0 });
+                    }
+                }
+                json("{}".into())
+            }
+            ("GET", _) if call == "trade" || call.starts_with("trade/") => {
+                // Offers of cards for cards are not made here.
+                if call.ends_with("/offer") {
+                    return json("{\"offer\":[]}".into());
+                }
+                let entries: Vec<String> = ids(call, query)
+                    .iter()
+                    .filter_map(|&id| match self.sale_by_trade(id) {
+                        Some(sale) => self.sale_entry(db, sale, now),
+                        None => market::find(db, id, now).and_then(|l| self.market_entry(db, &l, now)),
+                    })
+                    .collect();
+                json(format!("{{\"credits\":{},\"auctionInfo\":[{}]}}", self.coins, entries.join(",")))
+            }
+            _ if call == "trade" || call.starts_with("trade/") => {
+                let request = parse(body)?;
+                let amount = request.get("bid").and_then(Value::int)?;
+                let id = ids(call, query).first().copied().or_else(|| request.get("tradeId").and_then(Value::int))?;
+                self.bid(db, id, amount, now)
+            }
+            _ => None,
+        }
+    }
+
+    /// `ut/delete/<game>/trade...`: clear sold and unsold listings (an unsold
+    /// card goes back to the club). `.../watchList`: stop watching.
+    pub(super) fn market_delete(&mut self, call: &str, query: &str, now: u64) -> bool {
+        let named = ids(call, query);
+        if call.starts_with("watchList") {
+            // A leading bid stays: the coins are in it.
+            self.watches.retain(|w| !named.contains(&w.trade_id) || w.state == LEADING);
+            return true;
+        }
+        if call.starts_with("trade") {
+            self.sales.retain(|s| {
+                let wanted = if named.is_empty() { s.sold != 0 } else { named.contains(&s.trade_id) };
+                !wanted || s.active(now)
+            });
+            return true;
+        }
+        false
+    }
+
+    /// The hub's `tradePile` and `watchlist` counts.
+    pub(super) fn market_summary(&self, now: u64) -> String {
+        let selling = self.sales.iter().filter(|s| s.active(now)).count();
+        let sold = self.sales.iter().filter(|s| s.sold != 0).count();
+        let of = |state: i64| self.watches.iter().filter(|w| w.state == state).count();
+        format!(
+            "\"auctionCount\":{selling},\"tradePile\":{{\"count\":{},\"selling\":{selling},\"sold\":{sold},\"notification\":{sold}}},\"watchlist\":{{\"count\":{},\"winning\":{},\"outbid\":{},\"notification\":{}}}",
+            self.sales.len(),
+            self.watches.len(),
+            of(LEADING),
+            of(OUTBID),
+            of(WON)
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::club::tests::fake;
+
+    const NOW: u64 = 1_796_000_000;
+
+    fn club(db: &CardDb) -> Club {
+        let mut club = Club::new(db, "Mine", "MIN", NOW);
+        club.coins = 100_000;
+        club
+    }
+
+    fn first_listing(db: &CardDb) -> Listing {
+        let (found, total) = market::search(db, &market::Search::parse("type=player&start=0&num=16"), NOW);
+        assert!(total > 100 && found.len() == 16);
+        // Pick one with time to spare.
+        found.into_iter().find(|l| l.ends > NOW + 600).unwrap_or_else(|| {
+            let (more, _) = market::search(db, &market::Search::parse("start=500&num=1"), NOW);
+            more[0].clone()
+        })
+    }
+
+    #[test]
+    fn a_trade_id_names_the_same_listing() {
+        let db = fake();
+        let l = first_listing(&db);
+        let again = market::find(&db, l.trade_id, NOW + 100).unwrap();
+        assert_eq!((again.card, again.buy_now, again.ends), (l.card, l.buy_now, l.ends));
+        // Still the same auction after it has ended.
+        assert_eq!(market::find(&db, l.trade_id, l.ends + 30).unwrap().ends, l.ends);
+        assert!(l.trade_id >= FIRST_MARKET_ID && l.trade_id <= i64::from(i32::MAX));
+        assert!(market::find(&db, 7, NOW).is_none());
+    }
+
+    #[test]
+    fn buy_now_pays_and_the_card_can_be_collected() {
+        let db = fake();
+        let mut club = club(&db);
+        let l = first_listing(&db);
+        let before = club.in_club().count();
+        let reply = club.bid(&db, l.trade_id, l.buy_now, NOW).unwrap();
+        assert!(reply.headers.is_empty(), "{}", reply.body);
+        assert_eq!(club.coins, 100_000 - l.buy_now);
+        // On the watch list as won, not yet in the club.
+        assert_eq!((club.watches[0].state, club.in_club().count()), (WON, before));
+        let moved = club.move_items(&parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
+        assert!(moved.contains("\"success\":true"), "{moved}");
+        assert!(club.watches.is_empty() && club.in_club().count() == before + 1);
+    }
+
+    #[test]
+    fn a_low_bid_is_outbid_and_refunded_a_high_one_wins() {
+        let db = fake();
+        let l = first_listing(&db);
+        let mut low = club(&db);
+        let current = market::others_bid(&l, NOW);
+        let least = if current == 0 { l.starting_bid } else { current + market::step(current) };
+        if least < l.ceiling {
+            low.bid(&db, l.trade_id, least, NOW);
+            assert!(low.settle(&db, NOW + 90));
+            assert_eq!((low.watches[0].state, low.coins), (OUTBID, 100_000));
+        }
+        let mut high = club(&db);
+        let top = l.ceiling.max(least);
+        if top < l.buy_now {
+            high.bid(&db, l.trade_id, top, NOW);
+            high.settle(&db, l.ends + 1);
+            assert_eq!((high.watches[0].state, high.coins), (WON, 100_000 - top));
+        }
+        // Too little, or more than the club has.
+        let mut poor = club(&db);
+        poor.coins = 0;
+        assert!(poor.bid(&db, l.trade_id, l.buy_now, NOW).unwrap().headers[0].1.starts_with("470"));
+        assert!(poor.bid(&db, l.trade_id, 1, NOW).unwrap().headers[0].1.starts_with("461"));
+    }
+
+    #[test]
+    fn a_fairly_priced_card_sells_less_tax_and_a_dear_one_does_not() {
+        let db = fake();
+        let mut club = club(&db);
+        let (item, dear) = (club.slots[1], club.slots[2]);
+        let value = market::value(db.player(club.card(item).unwrap()).unwrap());
+        for (id, buy_now) in [(item, value), (dear, value * 20)] {
+            let body = format!("{{\"itemData\":{{\"id\":{id}}},\"startingBid\":{},\"buyNowPrice\":{buy_now},\"duration\":3600}}", if id == item { 150 } else { buy_now - 100 });
+            let reply = club.list(&parse(&body).unwrap(), NOW).unwrap();
+            assert!(reply.headers.is_empty(), "{}", reply.body);
+        }
+        assert!(!club.slots.contains(&item), "a listed card leaves the squad");
+        club.settle(&db, NOW + 3_601);
+        assert_eq!(club.coins, 100_000 + value - value * 5 / 100);
+        assert!(club.card(item).is_none() && club.card(dear).is_some());
+        assert!(club.market_summary(NOW + 3_601).contains("\"sold\":1"));
+        // Clearing sold items keeps the unsold one listed as expired.
+        assert!(club.market_delete("trade", "", NOW + 3_601));
+        assert_eq!(club.sales.len(), 1);
+    }
+}

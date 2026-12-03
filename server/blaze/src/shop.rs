@@ -196,6 +196,7 @@ mod tests {
             kits: Vec::new(),
             badges: Vec::new(),
             stadiums: Vec::new(),
+            leagues: Default::default(),
         };
         let pack = by_id(3);
         let mut top = 0;
@@ -222,6 +223,7 @@ mod tests {
             kits: Vec::new(),
             badges: Vec::new(),
             stadiums: Vec::new(),
+            leagues: Default::default(),
         };
         let found = |pack: &Pack| {
             (1..=3000u64)

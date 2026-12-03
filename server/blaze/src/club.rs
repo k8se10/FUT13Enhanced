@@ -7,6 +7,8 @@
 //! 500 coins. Which players, kits, badge, stadium and ball are this
 //! project's own choices, as are the free FIFA Points.
 
+mod trading;
+
 use crate::competitions;
 use crate::cards::{CardDb, Player, SQUAD_SLOTS};
 use crate::handlers::PERSONA_ID;
@@ -15,6 +17,7 @@ use crate::json::{self, Value};
 use crate::matches::{self, Outcome};
 use crate::shop;
 use std::path::Path;
+use trading::{Sale, Watch};
 
 const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.txt");
 
@@ -38,10 +41,10 @@ const WATCH_LIST: i64 = 30;
 const CONSUMABLES: i64 = 60;
 
 /// Unique item ids: players from here by their place in `Club::cards`, then
-/// the manager and the five active club items.
+/// the manager and the five active club items, far above any player's.
 const PLAYER_ITEM: i64 = 1_000;
-const MANAGER_ITEM: i64 = 2_000;
-const ACTIVE_ITEM: i64 = 3_000;
+const MANAGER_ITEM: i64 = 900_000_000;
+const ACTIVE_ITEM: i64 = 900_000_100;
 
 /// (itemType, itemState) of the active items, in the order they are saved.
 const ACTIVE_KINDS: [(&str, &str); 5] = [
@@ -85,6 +88,12 @@ pub struct Club {
     pub squad_id: i64,
     /// The squads that aren't active.
     pub others: Vec<Squad>,
+    /// Other sellers' auctions the club watches or has bid on.
+    pub watches: Vec<Watch>,
+    /// The trade pile.
+    pub sales: Vec<Sale>,
+    /// The id of the club's last listing.
+    pub next_trade: i64,
 }
 
 /// One saved squad. The manager and the club items are shared by all of them.
@@ -261,6 +270,9 @@ impl Club {
             pending: Vec::new(),
             squad_id: 0,
             others: Vec::new(),
+            watches: Vec::new(),
+            sales: Vec::new(),
+            next_trade: 0,
         }
     }
 
@@ -276,8 +288,9 @@ impl Club {
                 )
             })
             .collect();
+        let trades: String = self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\n{others}",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\n{others}{trades}",
             self.name,
             self.abbr,
             self.established,
@@ -298,6 +311,7 @@ impl Club {
             self.playing,
             list(&self.pending),
             self.squad_id,
+            self.next_trade,
         )
     }
 
@@ -326,6 +340,9 @@ impl Club {
             pending: get("pending").unwrap_or("").split(',').filter_map(|v| v.parse().ok()).collect(),
             squad_id: get("squad_id").and_then(|v| v.parse().ok()).unwrap_or(0),
             others: text.lines().filter_map(|l| Squad::parse(l.strip_prefix("other=")?)).collect(),
+            watches: text.lines().filter_map(|l| Watch::parse(l.strip_prefix("watch=")?)).collect(),
+            sales: text.lines().filter_map(|l| Sale::parse(l.strip_prefix("sale=")?)).collect(),
+            next_trade: get("next_trade").and_then(|v| v.parse().ok()).unwrap_or(0),
         })
     }
 
@@ -352,7 +369,13 @@ impl Club {
 
     /// Owned players already sent to the club.
     fn in_club(&self) -> impl Iterator<Item = i64> + '_ {
-        self.owned().filter(|item| !self.pending.contains(item))
+        self.owned().filter(|&item| !self.pending.contains(&item) && !self.held(item))
+    }
+
+    /// A new card for the club; its item id.
+    fn add_card(&mut self, card: i64) -> i64 {
+        self.cards.push(card);
+        PLAYER_ITEM + self.cards.len() as i64 - 1
     }
 
     /// Buy and open a pack (request built by 0x100C0640:
@@ -380,47 +403,75 @@ impl Club {
         ))
     }
 
-    /// Move items (request built by 0x100CA0D0, reply parser 0x100CA420).
-    /// Only the club pile exists; a move elsewhere is refused with the one
-    /// reason the client knows.
+    /// Move items (request built by 0x100CA0D0, reply parser 0x100CA420)
+    /// to the club or the trade pile. A refused move gives the one reason
+    /// the client knows.
     fn move_items(&mut self, request: &Value) -> Option<String> {
         let results: Vec<String> = request
             .get("itemData")?
             .items()
             .iter()
             .filter_map(|entry| {
-                let item = entry.get("id")?.int()?;
-                let ok = entry.get("pile").and_then(Value::str) == Some("club") && self.card(item).is_some();
-                if ok {
-                    self.pending.retain(|&p| p != item);
-                    Some(format!("{{\"id\":{item},\"pile\":\"club\",\"success\":true}}"))
+                let sent = entry.get("id")?.int()?;
+                let item = self.resolve(sent);
+                let pile = entry.get("pile").and_then(Value::str).unwrap_or("");
+                let ok = match pile {
+                    // A card on sale stays where it is until the auction ends.
+                    "club" if self.card(item).is_some() && !self.on_sale(item) => {
+                        self.pending.retain(|&p| p != item);
+                        self.drop_trades(item);
+                        true
+                    }
+                    "trade" => self.to_trade_pile(item),
+                    _ => false,
+                };
+                let pile = if pile == "club" { "club" } else { "trade" };
+                Some(if ok {
+                    format!("{{\"id\":{sent},\"pile\":\"{pile}\",\"success\":true}}")
                 } else {
-                    Some(format!("{{\"id\":{item},\"pile\":\"trade\",\"success\":false,\"reason\":\"Destination Full\"}}"))
-                }
+                    format!("{{\"id\":{sent},\"pile\":\"{pile}\",\"success\":false,\"reason\":\"Destination Full\"}}")
+                })
             })
             .collect();
         Some(format!("{{\"itemData\":[{}]}}", results.join(",")))
     }
 
+    fn on_sale(&self, item: i64) -> bool {
+        let now = now();
+        self.sales.iter().any(|s| s.item == item && s.trade_id != 0 && s.sold == 0 && now < s.ends)
+    }
+
+    /// Take a card out of every squad.
+    fn unpick(&mut self, item: i64) {
+        let others = self.others.iter_mut().flat_map(|q| q.slots.iter_mut());
+        for slot in self.slots.iter_mut().chain(others).filter(|s| **s == item) {
+            *slot = 0;
+        }
+        let fallback = self.slots.iter().copied().find(|&s| s != 0 && s != item).unwrap_or(0);
+        if self.captain == item {
+            self.captain = fallback;
+        }
+        for kicker in self.kicktakers.iter_mut().filter(|k| **k == item) {
+            *kicker = fallback;
+        }
+    }
+
+    /// A card leaves the club for good.
+    fn remove_card(&mut self, item: i64) {
+        if self.card(item).is_none() {
+            return;
+        }
+        self.unpick(item);
+        self.cards[(item - PLAYER_ITEM) as usize] = 0;
+        self.pending.retain(|&p| p != item);
+    }
+
     fn player_item(&self, db: &CardDb, item: i64) -> String {
         let card = self.card(item).unwrap_or(0);
-        let Some(p) = db.player(card) else {
-            return self.item(item, card, "player", "free", "");
-        };
-        let attributes: Vec<String> =
-            p.attributes.iter().enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
-        let zeros: Vec<String> = (0..5).map(|i| format!("{{\"index\":{i},\"value\":0}}")).collect();
-        let position = position_name(p.position);
-        let extra = format!(
-            ",\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{position}\",\"discardValue\":{},\"contract\":{CONTRACTS},\"fitness\":99,\"morale\":50,\"training\":0,\"injuryType\":\"none\",\"injuryGames\":0,\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{zeros}],\"lifetimeStats\":[{zeros}]",
-            p.rating,
-            p.rare,
-            p.team,
-            discard_value(p),
-            attributes.join(","),
-            zeros = zeros.join(","),
-        );
-        self.item(item, card, "player", "free", &extra)
+        match db.player(card) {
+            Some(p) => card_json(item, p, "free", &self.formation, self.established, 0),
+            None => self.item(item, card, "player", "free", ""),
+        }
     }
 
     fn item(&self, id: i64, card: i64, kind: &str, state: &str, extra: &str) -> String {
@@ -592,24 +643,15 @@ impl Club {
     /// Quick sell: each owned player listed leaves the club and the squad,
     /// and pays 0.3, 1.5 or 4 times the rating by tier (rare: 0.75, 3.5, 8).
     fn discard(&mut self, db: &CardDb, items: &[i64]) {
-        for &item in items {
+        for &sent in items {
+            let item = self.resolve(sent);
             let Some(card) = self.card(item) else { continue };
+            if self.on_sale(item) {
+                continue;
+            }
             self.coins += db.player(card).map_or(0, discard_value);
-            self.cards[(item - PLAYER_ITEM) as usize] = 0;
-            self.pending.retain(|&p| p != item);
-            let others = self.others.iter_mut().flat_map(|q| q.slots.iter_mut());
-            for slot in self.slots.iter_mut().chain(others).filter(|s| **s == item) {
-                *slot = 0;
-            }
-        }
-        let fallback = self.slots.iter().copied().find(|&s| s != 0).unwrap_or(0);
-        if self.card(self.captain).is_none() {
-            self.captain = fallback;
-        }
-        for i in 0..self.kicktakers.len() {
-            if self.card(self.kicktakers[i]).is_none() {
-                self.kicktakers[i] = fallback;
-            }
+            self.drop_trades(item);
+            self.remove_card(item);
         }
     }
 
@@ -726,11 +768,30 @@ impl Club {
     fn hub(&self, db: &CardDb) -> String {
         let season = "{\"divisionId\":\"5\",\"gamesPlayed\":\"0\",\"points\":\"0\",\"totalGames\":\"10\"}";
         format!(
-            "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
+            "{{\"squad\":{},\"clubPlayers\":{},{},\"offlineSeason\":{season},\"onlineSeason\":{season},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
             self.in_club().count(),
+            self.market_summary(now()),
         )
     }
+}
+
+/// A player card as the client reads it.
+fn card_json(id: i64, p: &Player, state: &str, formation: &str, timestamp: u64, last_sale: i64) -> String {
+    let attributes: Vec<String> =
+        p.attributes.iter().enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
+    let zeros: Vec<String> = (0..5).map(|i| format!("{{\"index\":{i},\"value\":0}}")).collect();
+    format!(
+        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{CONTRACTS},\"fitness\":99,\"morale\":50,\"training\":0,\"injuryType\":\"none\",\"injuryGames\":0,\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{zeros}],\"lifetimeStats\":[{zeros}]}}",
+        p.id,
+        p.rating,
+        p.rare,
+        p.team,
+        position_name(p.position),
+        discard_value(p),
+        attributes.join(","),
+        zeros = zeros.join(","),
+    )
 }
 
 /// Quick sell value (re_notes/fut13_game_design.md), in coins.
@@ -832,6 +893,21 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         }
         return json(format!("{{\"totalCredits\":{}}}", club.coins));
     }
+    // Taking cards off the market lists (calls 64 and 71).
+    if let Some(rest) = path.strip_prefix("/futweb/ut/delete/game/fifa13/")
+        && (rest.starts_with("trade") || rest.starts_with("watchList"))
+    {
+        let mut club = Club::load(file)?;
+        club.settle(db, now());
+        if !club.market_delete(rest, query, now()) {
+            return None;
+        }
+        if let Err(e) = club.save(file) {
+            eprintln!("could not save the club: {e}");
+            return None;
+        }
+        return json("{}".into());
+    }
     let call = path.strip_prefix("/futweb/ut/game/fifa13/")?;
     let club = Club::load(file);
     if call == "user" && method == "POST" {
@@ -852,6 +928,22 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         return json(club.created(db));
     }
     let mut club = club?;
+    // Sales and bids that have run their course.
+    if club.settle(db, now())
+        && let Err(e) = club.save(file)
+    {
+        eprintln!("could not save the club: {e}");
+    }
+    if call == "auctionhouse" || call == "tradePile" || call == "watchList" || call == "trade" || call.starts_with("trade/") {
+        let reply = club.market(db, method, call, query, body, now())?;
+        if method != "GET"
+            && let Err(e) = club.save(file)
+        {
+            eprintln!("could not save the market: {e}");
+            return None;
+        }
+        return Some(reply);
+    }
     match call {
         "user" => json(club.user_info(db)),
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
@@ -1030,20 +1122,15 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         // Which of the listed friends have a club here: none, as this
         // server has one player (parser 0x100BF9F0).
         "clubUser" if method == "GET" => json("{\"user\":[]}".into()),
-        // The transfer market has no listings, like the empty piles.
-        "tradePile" | "watchList" | "auctionhouse" if method == "GET" => json(format!(
-            "{{\"credits\":{},\"total\":0,\"auctionInfo\":[],\"duplicateItemIdList\":[]}}",
-            club.coins
-        )),
         _ => None,
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
-    fn fake() -> CardDb {
+    pub fn fake() -> CardDb {
         let players = (1..=300)
             .map(|id| Player {
                 id,
@@ -1065,6 +1152,7 @@ mod tests {
             kits: vec![(6_300_000, 2, 241), (6_400_000, 3, 241)],
             badges: vec![6_000_000],
             stadiums: vec![6_200_000],
+            leagues: Default::default(),
         }
     }
 

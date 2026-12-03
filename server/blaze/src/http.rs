@@ -54,6 +54,9 @@ pub const FUT_BOOT_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 "#;
 
 /// One HTTP reply: content type, extra headers, body.
+/// A header that sets the reply's status line instead of being sent.
+pub const STATUS: &str = ":status";
+
 pub struct Reply {
     pub ctype: &'static str,
     pub headers: Vec<(&'static str, String)>,
@@ -417,9 +420,10 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
                 ("404 Not Found", Reply { ctype: "text/plain", headers: vec![], body: String::new() })
             }
         };
+        let status = reply.headers.iter().find(|(k, _)| *k == STATUS).map_or(status, |(_, v)| v.as_str());
         let send_body = method != "HEAD";
         let mut extra = String::new();
-        for (k, v) in &reply.headers {
+        for (k, v) in reply.headers.iter().filter(|(k, _)| *k != STATUS) {
             extra.push_str(&format!("{k}: {v}\r\n"));
         }
         // A picture is the only reply that isn't text.
