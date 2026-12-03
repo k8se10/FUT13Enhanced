@@ -179,11 +179,25 @@ fn ping(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
-/// Util::fetchClientConfig: a string map per config id. Empty for now;
-/// keys get added when the game is seen needing them.
+/// EA SPORTS World (EASW) service URLs. The game reads them from its merged
+/// client config at 0x00708600 (mgr->vtbl[0x88]()->vtbl[0x18](key, "",
+/// buf, 0x40); 64-byte buffers, default empty). With no URL the game-file
+/// download of the FUT config ("fut*", parsed for <FutCfg> at 0x00984EC0)
+/// fails at once, so FUT shows "servers unavailable" (issue #3). Each URL
+/// gets a distinct path so the port-80 listener shows which one is used.
+const EASW_CONFIG: &[(&str, &str)] = &[
+    ("OSDK_EASW_AUTH_URL", "http://127.0.0.1/easw/auth"),
+    ("OSDK_EASW_REQ_URL", "http://127.0.0.1/easw/req"),
+    ("OSDK_EASW_MEDIA_URL", "http://127.0.0.1/easw/media"),
+    ("OSDK_EASW_EVENT_URL", "http://127.0.0.1/easw/event"),
+    ("OSDK_EASW_GF_FILE_URL", "http://127.0.0.1/easw/gf"),
+];
+
+/// Util::fetchClientConfig: a string map per config id (CFID). The game
+/// merges all of them, so the EASW keys go in every map.
 fn fetch_client_config(p: &Packet) -> Packet {
     let mut w = Writer::new();
-    w.str_map("CONF", &[]);
+    w.str_map("CONF", EASW_CONFIG);
     p.response(w.finish())
 }
 

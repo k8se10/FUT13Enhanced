@@ -17,7 +17,8 @@
 6. **Fifth post-login crash (likely fix).** `O_FWD_EMAIL` (and `O_EGstat`) are text settings, but the server sent them as numbers, so the game read past the object (crash at `0x0063591A`). They're now sent as text settings. **Not yet confirmed live.** See issue #2.
 7. **Sixth post-login crash (likely fix).** Sending every settings view in every group used up the game's fixed pool of 32 views (crash at `0x0066F3B9`). Groups now carry only their real views (`UACCT`, `UGEN`, `ULCKR`), and the groups reply shrank from 126 KB to 6.5 KB. **Not yet confirmed live.** See issue #2.
 8. **No online content owned.** The server answered the entitlement check with an empty list, so the game saw no online access or content. It now grants `ONLINE_ACCESS` plus the FUT, EAS and adidas content tags, in the form FIFA 13's own check accepts. **Not yet confirmed live.** See issue #3.
-9. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
+9. **FUT config download had no server address.** FUT downloads a config file (`FutCfg`) from EA SPORTS World before opening. Its URLs come from the server config, which was empty. The server now supplies those addresses, pointing at this machine. Groundwork only: FUT still needs the file itself. See issue #3.
+10. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

@@ -186,3 +186,17 @@ Mapping each bit to its popup is the next step.
 - `findClubs` / `getInvitations`: an empty result may be correct for a first-time user, but confirm what FUT expects.
 - Component `0x000E`.
 - MOTD source.
+
+#### 2026-12-03 — Round 2: entitlements weren't enough; the FUT gate is a downloaded config file
+- **Live:** same UT error. This run never reached `findClubs`, so the popup fires before any FUT Blaze request.
+- **Popup logic (`0x00A47A4A`)**, using the bits from `0x008F0DA0`:
+  - If `!(bits & 0x10) || (bits & 0x20)`: **`ENTER_FUT_POPUP_TRY_AGAIN_LATER`** (the observed error).
+  - Else if `!(bits & 1)`: go-to-store.
+  - Else if `!(bits & 4)`: `0x008F0FB0` gives `ENTER_FUT2_OK` or `OSDK_CLUBS_LOAD_ERR`.
+  - Else: download update, or delete-FUT/try again.
+- **Bit `0x10`** requires FUT-adapter flags `+0x14D=1`, `+0x14E=0`, `+0x14F=0` and `+0x13C=0`. Bit `0x20` comes from `+0x150`.
+- **`0x00984EC0`** (Fut2Adapter vtable `0x2FA92E4` slot `0x24`) sets `+0x14D=1` and parses an XML document for **`<FutCfg>`** (contents parsed by `0x00982DE0`). Unless that fills `+0x11C`, `+0x120`, `+0x140` and `+0x148`, it sets `+0x13C=1`.
+- **Feed:** it is fed by a file-download callback `0x008F1320` for a file named `fut*`. Success posts `FUTCfgFileDownloadResult=SUCCESS`, failure posts `FAIL`.
+- **Download source:** the EASW game-file service. URLs are read at `0x00708600` from the merged client config: `OSDK_EASW_AUTH_URL`, `_REQ_URL`, `_MEDIA_URL`, `_EVENT_URL`, `_GF_FILE_URL` (64-byte buffers, default empty). Our config maps were empty, so there's no URL, the download fails at once, and no HTTP traffic appears (matches observation).
+- **Fix (discovery step):** every `fetchClientConfig` map now carries the five EASW URLs (`http://127.0.0.1/easw/{auth,req,media,event,gf}`). The raw listener on port 80 will log the exact requests, including the FUT config file name. Then we serve a FutCfg document; its schema comes from `0x00982DE0`.
+- **Also noted:** `http://89.234.41.144:8080/onlineAssets/2012/fut` is a hardcoded raw-IP default (`FUTDYNAMICMESSAGES_URL_BASE`), so a hosts redirect can't catch it. The loader DLL or a config override will handle it.
