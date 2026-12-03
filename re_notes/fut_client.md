@@ -539,3 +539,16 @@ The end report says nothing about the competition, so the server remembers it
 from the start. The end reply carries `seasonEndResult`, `seasonCoins` and
 `tournamentCoins`. Season and cup quit share the update path; the server takes
 HTTP DELETE as the quit (not yet seen live).
+
+### Loading a competition save: no empty case (2026-12-03, crash dumps)
+
+- The loader (`0x100647D0`: 3 bytes, u32 count of 24-byte records, u32 count
+  of 128-byte records, then it replays to `round`) never fails and never
+  checks its pointer.
+- Season handlers (`0x1008B780`, `0x10087E30`) skip it when `seasonId` is -1.
+  With the online flag and -1, `0x1008B780` looks for an ONLINE season of the
+  club's division and reports FAIL if there is none.
+- The cup handler (`0x10078600`) loads whatever it got: a cup with no save
+  must be refused (HTTP error).
+- The parser stores `round` minus one (season only).
+- `tournament/user/list` is GetActiveTournaments (`{"tournamentId":[...]}`).

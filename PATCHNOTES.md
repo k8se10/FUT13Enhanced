@@ -58,6 +58,7 @@
 33. **A club that opened more than about 80 packs would have broken.** New players' ids would have run into the manager's and the club items'.
 34. **The game crashed when you selected a player on the transfer market.**
 35. **The Transfer Market tile showed 0 live auctions.** It now shows how many are running.
+36. **Seasons still crashed, and the Tournaments screen was given the wrong reply.** Online seasons now report a failure; online play is not offered.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

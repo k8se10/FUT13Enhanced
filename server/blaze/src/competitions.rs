@@ -175,23 +175,22 @@ pub fn progress(body: &str) -> Option<(i64, String)> {
 }
 
 /// A saved season, or the fact that there is none. `data` is base64 of a
-/// 4-byte size and the save (decoder 0x1005A050). The game reads that size
-/// without checking, so an empty string crashes it (live, 2026-12-03): with
-/// nothing saved the key is left out.
+/// 4-byte size and the save (decoder 0x1005A050), and the game loads it with
+/// no check on either. "None saved" is `seasonId` -1 and no data, which skips
+/// the load (0x1008B7CC, 0x1008B954); an empty string or a left-out `data`
+/// beside a real id both crashed the game (live, 2026-12-03).
 pub fn season_data(id: i64, division: i64, saved: Option<(i64, String)>) -> String {
-    let (round, data) = match saved {
-        Some((round, data)) => (round, format!("\"data\":\"{data}\",")),
-        None => (0, String::new()),
-    };
-    format!("{{{data}\"divisionId\":{division},\"round\":{round},\"seasonId\":{id}}}")
+    match saved {
+        Some((round, data)) => {
+            format!("{{\"data\":\"{data}\",\"divisionId\":{division},\"round\":{round},\"seasonId\":{id}}}")
+        }
+        None => format!("{{\"divisionId\":{division},\"round\":0,\"seasonId\":-1}}"),
+    }
 }
 
-/// The same for a cup (`{round, tournamentData}`).
-pub fn tournament_data(saved: Option<(i64, String)>) -> String {
-    match saved {
-        Some((round, data)) => format!("{{\"round\":{round},\"tournamentData\":\"{data}\"}}"),
-        None => "{\"round\":0}".into(),
-    }
+/// A saved cup (`{round, tournamentData}`).
+pub fn tournament_data((round, data): (i64, String)) -> String {
+    format!("{{\"round\":{round},\"tournamentData\":\"{data}\"}}")
 }
 
 #[cfg(test)]
@@ -261,15 +260,15 @@ mod tests {
     }
 
     #[test]
-    fn nothing_saved_means_no_data_key() {
-        // An empty `data` crashes the game.
-        assert_eq!(season_data(5, 5, None), "{\"divisionId\":5,\"round\":0,\"seasonId\":5}");
-        assert_eq!(tournament_data(None), "{\"round\":0}");
+    fn nothing_saved_is_season_minus_one() {
+        // Anything else crashes the game.
+        assert_eq!(season_data(5, 5, None), "{\"divisionId\":5,\"round\":0,\"seasonId\":-1}");
         assert_eq!(progress("{\"round\":1,\"data\":\"\"}"), None);
         let saved = progress("{\"round\":2,\"data\":\"AAAAAAECAwQ=\"}").unwrap();
         assert_eq!(
-            season_data(4, 4, Some(saved)),
+            season_data(4, 4, Some(saved.clone())),
             "{\"data\":\"AAAAAAECAwQ=\",\"divisionId\":4,\"round\":2,\"seasonId\":4}"
         );
+        assert_eq!(tournament_data(saved), "{\"round\":2,\"tournamentData\":\"AAAAAAECAwQ=\"}");
     }
 }

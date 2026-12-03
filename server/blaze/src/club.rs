@@ -928,6 +928,15 @@ fn json(body: String) -> Option<Reply> {
     Some(Reply { ctype: "application/json", headers: vec![], body })
 }
 
+/// A call this server turns down; the game reports the failure.
+fn unavailable() -> Option<Reply> {
+    Some(Reply {
+        ctype: "application/json",
+        headers: vec![(crate::http::STATUS, "461 Permission Denied".to_string())],
+        body: "{\"code\":461,\"reason\":\"unavailable\",\"message\":\"not available\"}".to_string(),
+    })
+}
+
 /// Reply to a club call, or None to leave it to the other routes.
 pub fn route(method: &str, path: &str, body: &str) -> Option<Reply> {
     route_at(Path::new(CLUB_FILE), crate::cards::db()?, method, path, body)
@@ -1097,6 +1106,11 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "activeMessage" if method == "GET" => {
             json("{\"friendMessages\":[],\"PlayAFriendPractice\":{\"win\":0,\"draw\":0,\"loss\":0}}".into())
         }
+        // Online play is not offered: refusing the call makes the game say
+        // it failed. An offline list in its place crashed it.
+        _ if method == "GET" && call.starts_with("season/") && query.split('&').any(|p| p == "type=online") => {
+            unavailable()
+        }
         "season/list" if method == "GET" => json(competitions::season_list(db, now())),
         "tournament/list" if method == "GET" => json(competitions::tournament_list(now())),
         "tournament/teams" if method == "GET" => {
@@ -1105,7 +1119,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             json(competitions::tournament_teams(db, number("groupId").unwrap_or(1), count.max(1) as usize))
         }
         // The tournaments in progress (parser 0x1005C670).
-        "tournament/user" if method == "GET" => {
+        "tournament/user" | "tournament/user/list" if method == "GET" => {
             let ids: Vec<String> = (1..=3)
                 .filter(|id| file.with_extension(format!("tournament{id}.json")).exists())
                 .map(|id| id.to_string())
@@ -1115,7 +1129,10 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         // A season in progress (`season/user?divisionId=&seasonId=` or
         // `?type=offline`, parser 0x100CE7D0) and a cup in progress (parser
         // 0x100C0000). The data is the game's own competition save.
-        _ if call == "season/user" || call.starts_with("season/") && call.ends_with("/user") || call.starts_with("tournament/user/") => {
+        _ if call == "season/user"
+            || call.starts_with("season/") && call.ends_with("/user")
+            || call.strip_prefix("tournament/user/").is_some_and(|id| id.parse::<i64>().is_ok()) =>
+        {
             let season = call.starts_with("season");
             let kind = if season { "season" } else { "tournament" };
             let number = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')?.parse::<i64>().ok());
@@ -1149,11 +1166,13 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 return json("{}".into());
             }
             let progress = std::fs::read_to_string(saved(id)).ok().and_then(|s| competitions::progress(&s));
-            json(if season {
-                competitions::season_data(id, number("divisionId").unwrap_or(id), progress)
-            } else {
-                competitions::tournament_data(progress)
-            })
+            match (season, progress) {
+                (true, progress) => json(competitions::season_data(id, number("divisionId").unwrap_or(id), progress)),
+                (false, Some(saved)) => json(competitions::tournament_data(saved)),
+                // The game loads whatever a cup reply holds, with no check
+                // for none (0x10078600), so there is no safe empty answer.
+                (false, None) => unavailable(),
+            }
         }
         // Match start and end (`match`, `match/<id>/...`); `match/reset` is
         // answered elsewhere. The body says which it is: an end report has
@@ -1306,6 +1325,26 @@ pub mod tests {
             assert!(club.end_match(&end).unwrap().0.contains(&format!("\"tournamentCoins\":{prize},")));
         }
         assert_eq!(Club::parse(&club.text()).unwrap(), club);
+    }
+
+    #[test]
+    fn competition_calls_never_hand_the_game_an_empty_save() {
+        let db = fake();
+        let file = std::env::temp_dir().join(format!("fut13-comp-test-{}.txt", std::process::id()));
+        let _ = std::fs::remove_file(file.with_extension("tournament1.json"));
+        Club::new(&db, "Mine", "MIN", 1_000).save(&file).unwrap();
+        let get = |call: &str| route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").expect(call);
+        // The requests the game made before it crashed.
+        assert_eq!(get("tournament/user/list").body, "{\"tournamentId\":[]}");
+        assert!(get("season/user?type=offline").body.contains("\"seasonId\":-1"));
+        assert!(get("season/user?type=online").headers[0].1.starts_with("461"));
+        assert!(get("tournament/user/1").headers[0].1.starts_with("461"));
+        let save = "{\"round\":1,\"tournamentData\":\"AAAAAAECAwQ=\"}";
+        route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/tournament/user/1", save).unwrap();
+        assert_eq!(get("tournament/user/list").body, "{\"tournamentId\":[1]}");
+        assert!(get("tournament/user/1").body.contains("\"tournamentData\":\"AAAAAAECAwQ=\""));
+        let _ = std::fs::remove_file(file.with_extension("tournament1.json"));
+        let _ = std::fs::remove_file(&file);
     }
 
     #[test]

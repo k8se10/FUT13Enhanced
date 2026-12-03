@@ -589,6 +589,11 @@ Removed. Tournament list not yet reached live.
 The "no season yet" reply sent `data` as an empty string. The key is now left
 out (re_notes/fut_client.md, "Competition saves"). **Not retested live.**
 
+### 2026-12-03 — Still crashing: seasons and cups
+Leaving `data` out was not enough (crash 23:44, `season/user?type=online`).
+Now `seasonId` -1 for no save, cups with no save and online seasons are
+refused, and `tournament/user/list` is answered. **Not retested live.**
+
 ---
 
 ## Issue #9 — Replace FIFA Points with a daily currency
