@@ -17,7 +17,7 @@
 6. **Fifth post-login crash (likely fix).** `O_FWD_EMAIL` (and `O_EGstat`) are text settings, but the server sent them as numbers, so the game read past the object (crash at `0x0063591A`). They're now sent as text settings. **Not yet confirmed live.** See issue #2.
 7. **Sixth post-login crash (likely fix).** Sending every settings view in every group used up the game's fixed pool of 32 views (crash at `0x0066F3B9`). Groups now carry only their real views (`UACCT`, `UGEN`, `ULCKR`), and the groups reply shrank from 126 KB to 6.5 KB. **Not yet confirmed live.** See issue #2.
 8. **No online content owned.** The server answered the entitlement check with an empty list, so the game saw no online access or content. It now grants `ONLINE_ACCESS` plus the FUT, EAS and adidas content tags, in the form FIFA 13's own check accepts. **Not yet confirmed live.** See issue #3.
-9. **FUT config download had no server address.** FUT downloads a config file (`FutCfg`) from EA SPORTS World before opening. Its URLs come from the server config, which was empty. The server now supplies those addresses, pointing at this machine. Groundwork only: FUT still needs the file itself. See issue #3.
+9. **FUT config download had no server address.** FUT downloads a boot config file (`futBoot.xml`) before opening. Its address comes from the server config (`FUTBOOTCFGFILE_URL`), which we never sent, so the download failed at once and FUT reported "servers unavailable". The server now sends that address, and its new HTTP responder serves the file with values that pass the game's checks. **Not yet confirmed live.** (An earlier attempt pointed the EA SPORTS World URLs at this machine; that wasn't the path FUT uses.) See issue #3 round 3.
 10. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
 
 ### Investigated, Not Yet Resolved
@@ -40,9 +40,11 @@
 14. **Crash dumps.** `tools/wer_localdumps.ps1 -Action enable|disable` (elevated) makes Windows write a full dump to `dumps/crash/` when `fifa13.exe` crashes.
 15. **Crash dump analysis.** `tools/re/mdmp.py` reads exception, thread and stack streams. The game's own `FIFACrashDump_*.dmp` files were analysed and cross-checked: same fault, registers and call stack in all three.
 16. **Config audit tooling.** `tools/re/configdefaults.py` lists the config/option keys the game reads with their built-in defaults. Config reads always carry a default, so empty config maps can't crash the game. See issue #2 round 5.
+17. **HTTP responder.** The Blaze server also listens on port 80 for files the game downloads by URL. It logs every request in full and answers unknown paths with a logged 404. See issue #3.
 
 ### Documentation
 1. **No-empty-replies rule.** `CLAUDE.md` §6: every known command gets a fully populated reply, because the client doesn't null-check server data.
 2. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.
 3. **Blaze protocol record.** `re_notes/blaze_protocol.md`: packet header, TDF format and captured requests, each marked confirmed or assumed.
 4. **TDF member tables.** `re_notes/tdf_member_tables.md`: the on-disk member-table format, the type ids, and the classes identified so far.
+5. **Known-issues index.** Issue #2 is marked Resolved and issue #3 was added to the index table.

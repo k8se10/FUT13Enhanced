@@ -1,6 +1,6 @@
 //! FUT 13 Revival — local Blaze server for FIFA 13 (PC).
 //!
-//! Two listeners:
+//! Three listeners:
 //! - Redirector, 127.0.0.1:42127, SSLv3 (blaze-ssl-async's certificate,
 //!   accepted by FIFA 13's ProtoSSL, confirmed live 2026-12-03). Answers
 //!   Redirector::getServerInstance and points the game at the main server.
@@ -9,9 +9,12 @@
 //!   an empty success reply and are logged as UNHANDLED, so we can see what
 //!   the game asks for next.
 //!
+//! - HTTP, 127.0.0.1:80: files the game downloads by config URL (http.rs).
+//!
 //! Logs: D:\FUT 13\server\logs\blaze-<unix time>.log (+ stdout)
 
 mod handlers;
+mod http;
 mod packet;
 mod settings;
 mod store;
@@ -57,6 +60,9 @@ async fn main() -> std::io::Result<()> {
         file: Mutex::new(OpenOptions::new().create(true).append(true).open(&path)?),
     });
     log.log(&format!("logging to {path}"));
+
+    // HTTP file server (FUT boot config, ...)
+    tokio::spawn(http::run(log.clone()));
 
     // Redirector (SSLv3)
     let ctx: Arc<BlazeServerContext> = Default::default();

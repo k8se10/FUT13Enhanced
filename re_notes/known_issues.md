@@ -3,7 +3,8 @@
 | # | Title | Status |
 |---|---|---|
 | 1 | FUT mode cannot connect: EA servers are offline | Partially Resolved |
-| 2 | Crash after login + menus show raw SDB_* string ids | Investigating |
+| 2 | Crash after login + menus show raw SDB_* string ids | Resolved |
+| 3 | Online features report "unavailable" (FUT, EAS, MOTD) | Investigating |
 
 ---
 
@@ -200,3 +201,45 @@ Mapping each bit to its popup is the next step.
 - **Download source:** the EASW game-file service. URLs are read at `0x00708600` from the merged client config: `OSDK_EASW_AUTH_URL`, `_REQ_URL`, `_MEDIA_URL`, `_EVENT_URL`, `_GF_FILE_URL` (64-byte buffers, default empty). Our config maps were empty, so there's no URL, the download fails at once, and no HTTP traffic appears (matches observation).
 - **Fix (discovery step):** every `fetchClientConfig` map now carries the five EASW URLs (`http://127.0.0.1/easw/{auth,req,media,event,gf}`). The raw listener on port 80 will log the exact requests, including the FUT config file name. Then we serve a FutCfg document; its schema comes from `0x00982DE0`.
 - **Also noted:** `http://89.234.41.144:8080/onlineAssets/2012/fut` is a hardcoded raw-IP default (`FUTDYNAMICMESSAGES_URL_BASE`), so a hosts redirect can't catch it. The loader DLL or a config override will handle it.
+
+#### 2026-12-03 — Round 3: the FUT config comes from the routing service, not EASW
+- **Live:** same UT error, and still no HTTP traffic. The EASW URLs are never read on this path (log `blaze-1796316213.log`).
+- **Real path:**
+  - The download request `0x009169A0` asks the GameServices file router (service id `0x0B7589D6`, class vtable `0x2FCC5A0`) for service `"fut"`.
+  - The router's table comes from `ROUTINGCFGFILE_URL`. Ours is empty, so it falls back (`0x00B83920`) to the local `cfgrouting.xml` in `data7.big` (BIG4 archive, chunkzip/raw deflate). It maps:
+    ```xml
+    <file service="fut" type="network" osdkVar="FUTBOOTCFGFILE_URL" defaultFile="futBoot.xml"/>
+    ```
+  - The URL is the config value of `osdkVar`, with `defaultFile` appended unless the value already contains it (`0x00B7B540`).
+  - We never sent `FUTBOOTCFGFILE_URL`, so the request failed at once. `0x009169A0` then sets `+0x14E`/`+0x14F` = 1, which clears gate bit `0x10` and shows "try again later".
+- **`futBoot.xml` schema** (parsers `0x00982DE0` → `0x0097E820` → `0x009781C0` → `0x00973E90`/`0x0096C410`/`0x008F11D0`):
+  ```xml
+  <FutCfg>
+    <cfgVersion>N</cfgVersion>                      <!-- +0x140, != 0 -->
+    <futDlc><fut12>
+      <minorVersion>N</minorVersion>                <!-- +0x11C, != 0 -->
+      <bootString>s</bootString>                    <!-- +0x12C -->
+      <futNotAvailable>0</futNotAvailable>          <!-- +0x150 → gate bit 0x20 -->
+      <key><dimeUniqueId>hex</dimeUniqueId>         <!-- +0x148, != 0 -->
+           <futKeyType>N</futKeyType></key>         <!-- +0x154; 0 = no key check -->
+      <revision><futSubVersion>N</futSubVersion>
+        <Language><dimeUniqueId>hex</dimeUniqueId>  <!-- +0x120 if futSubVersion == minorVersion, != 0 -->
+                  <size>N</size></Language>          <!-- +0x128 -->
+      </revision>
+    </fut12></futDlc>
+  </FutCfg>
+  ```
+- **Gate bits (`0x008F0DA0`), fully decoded:**
+  - `1`: an installed DLC package has a `fut_version` property. Ours: `dlc\dlc_CardsDLL\info.dlc` (package `FUTDLC01`, `fut_dll=CardsDLL`, `fut_version=1`).
+  - `4`: installed `fut_version` ≠ `minorVersion` (unless `FUT/OVERRIDE_VERSION`), which leads to "download update".
+  - `2`: `futKeyType == 0`, or the key check passes.
+  - `8`: the Language content id is installed.
+  - `0x10`: config downloaded and valid.
+  - `0x20`: `futNotAvailable`.
+  - **Popup:** no `0x10` or has `0x20` → try again later; no `1` → store; has `4` → download update; else `0x008F0FB0` (local: loads `cards0.big` from the `fut_dll` package) → `ENTER_FUT2_OK`.
+- **Fix:**
+  - Every client config map now has `FUTBOOTCFGFILE_URL=http://127.0.0.1/fut/futBoot.xml`.
+  - The Blaze server has a real HTTP responder on port 80 (`server/blaze/src/http.rs`). It serves `futBoot.xml` with `minorVersion=1` (matches the installed DLC), `futNotAvailable=0`, `futKeyType=0`, and this project's own non-zero content ids.
+  - Every HTTP request is logged; unknown paths get 404 and are logged `UNHANDLED HTTP`.
+  - The raw listener now covers only 44125/443.
+  - **Waiting on a live test.**

@@ -179,13 +179,19 @@ fn ping(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
-/// EA SPORTS World (EASW) service URLs. The game reads them from its merged
-/// client config at 0x00708600 (mgr->vtbl[0x88]()->vtbl[0x18](key, "",
-/// buf, 0x40); 64-byte buffers, default empty). With no URL the game-file
-/// download of the FUT config ("fut*", parsed for <FutCfg> at 0x00984EC0)
-/// fails at once, so FUT shows "servers unavailable" (issue #3). Each URL
-/// gets a distinct path so the port-80 listener shows which one is used.
-const EASW_CONFIG: &[(&str, &str)] = &[
+/// Client-config URLs (merged by the game from every CFID map).
+///
+/// FUTBOOTCFGFILE_URL: the FUT boot config. The game's local routing file
+/// (cfgrouting.xml in data7.big) maps service "fut" to a network file at
+/// this config var + "futBoot.xml" (appended unless the URL already holds
+/// it, 0x00B7B540). Without the key the download request at 0x009169A0
+/// fails at once, sets the error bytes +0x14E/+0x14F and FUT shows "servers
+/// unavailable" (issue #3). Served by http.rs.
+///
+/// OSDK_EASW_*: EA SPORTS World URLs, read at 0x00708600 (64-byte buffers).
+/// Not requested yet; distinct paths so the HTTP log shows which one is.
+const CLIENT_URLS: &[(&str, &str)] = &[
+    ("FUTBOOTCFGFILE_URL", "http://127.0.0.1/fut/futBoot.xml"),
     ("OSDK_EASW_AUTH_URL", "http://127.0.0.1/easw/auth"),
     ("OSDK_EASW_REQ_URL", "http://127.0.0.1/easw/req"),
     ("OSDK_EASW_MEDIA_URL", "http://127.0.0.1/easw/media"),
@@ -194,10 +200,10 @@ const EASW_CONFIG: &[(&str, &str)] = &[
 ];
 
 /// Util::fetchClientConfig: a string map per config id (CFID). The game
-/// merges all of them, so the EASW keys go in every map.
+/// merges all of them, so the URL keys go in every map.
 fn fetch_client_config(p: &Packet) -> Packet {
     let mut w = Writer::new();
-    w.str_map("CONF", EASW_CONFIG);
+    w.str_map("CONF", CLIENT_URLS);
     p.response(w.finish())
 }
 
