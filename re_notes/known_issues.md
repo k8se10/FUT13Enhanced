@@ -280,3 +280,15 @@ Mapping each bit to its popup is the next step.
 - **Server bug:** FUT's ProtoHttp ends its last header with a bare LF before the blank line (`Accept-Encoding: gzip\n\r\n`). `http.rs` only looked for `\r\n\r\n`, so it never saw the end of the request. The game timed out and closed after about 30 s ("closed mid-request" in the log). Fixed: the header end is now `\n\r\n` or `\n\n` as well. Replaying the exact request now gets an immediate reply.
 - **FUT JSON parsing:** FUT parses responses with one global, sorted key table at CardsDLL `0x101890F8` (559 names). A handler looks up each key's index (`0x10055330`) and switches on it.
 - **Trusted-device reply** (handler `0x100C22D0`): booleans `trusted` (index 0x205, stored at +0x20), `changed` (0x4F, +0x21) and `exists` (0x9F, +0x22). HTTP 503 is special-cased in `0x100C22B0`. Served: `{"trusted":true,"exists":true,"changed":false}`, a trusted device with an existing security question, so FUT should skip the question flow. **Waiting on a live test.**
+
+#### 2026-12-03 — Round 7: trusted-device passed; the security question is next
+- **Live (log `blaze-1796317443.log`):** `ut/auth` 200, then `trusteddevice` 200. 50 ms later, with no user input, the UI asked for `GET ut/game/fifa13/phishing/question?deviceId=..` and got 404. FUT then logged out (`POST ut/delete/auth`) and showed the popup.
+- **The flow is driven by the FUT Flash UI** (script functions `RetrieveTrustedConsoleList`, `GetPhishingQuestion`, `ValidatePhishingAnswer`, `SetPhishingAnswer`, `GotoSecurityQuestion`; native call objects are built in `0x100EDA60`).
+- **Replies, from the parsers:**
+  - `question` (`0x100C1EF0`): ints `question` (key 0x176, stored at +0x20), `attempts` (0x16, +0x24) and `recoverAttempts` (0x17F, +0x28).
+  - `validate` (`/validate?deviceId=&answer=`, `0x100CAE60`) and set-answer (`/question?deviceId=&question=&answer=`, `0x100CAB60`): the body isn't parsed; HTTP 200 is enough.
+  - There's no phishing token header; FUT only knows `X-UT-SID` and `X-UT-VALIDATE`.
+- **Fix:**
+  - `question` → `{"question":1,"attempts":5,"recoverAttempts":20}` (attempts left, as in the later FUT web API).
+  - `validate` → 200 `{}`; `ut/delete/auth` (logout) → 200 `{}`.
+  - If the UI shows a security-question screen, any answer is accepted. **Waiting on a live test.**

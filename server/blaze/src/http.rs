@@ -142,6 +142,27 @@ fn fut_trusted_device() -> Reply {
     }
 }
 
+/// FUT security question (`ut/game/fifa13/phishing/question?deviceId=..`,
+/// fetched right after the trusted-device check). Same path, with
+/// `&question=%d&answer=%s`, sets the answer. Parsed by CardsDLL 0x100C1EF0:
+/// `question` (key 0x176) -> +0x20, `attempts` (0x16) -> +0x24,
+/// `recoverAttempts` (0x17F) -> +0x28, all ints. Attempts are the tries
+/// left, as in the later FUT web API.
+fn fut_phishing_question() -> Reply {
+    Reply {
+        ctype: "application/json",
+        headers: vec![],
+        body: "{\"question\":1,\"attempts\":5,\"recoverAttempts\":20}".to_string(),
+    }
+}
+
+/// A JSON reply whose body the client does not parse: validate
+/// (0x100CAE60) and set-answer (0x100CAB60) only need HTTP 200; logout
+/// (`ut/delete/auth`) likewise.
+fn fut_ok() -> Reply {
+    Reply { ctype: "application/json", headers: vec![], body: "{}".to_string() }
+}
+
 /// Route a request path (query string ignored) to its reply.
 fn route(path: &str) -> Option<Reply> {
     let path = path.split('?').next().unwrap_or(path);
@@ -157,6 +178,12 @@ fn route(path: &str) -> Option<Reply> {
     }
     if path == "/futweb/ut/game/fifa13/phishing/trusteddevice" {
         return Some(fut_trusted_device());
+    }
+    if path == "/futweb/ut/game/fifa13/phishing/question" {
+        return Some(fut_phishing_question());
+    }
+    if path == "/futweb/ut/game/fifa13/phishing/validate" || path == "/futweb/ut/delete/auth" {
+        return Some(fut_ok());
     }
     None
 }
@@ -328,6 +355,10 @@ mod tests {
         assert!(head_end(b"GET /x HTTP/1.1\r\nHost: a\r\n").is_none());
         let r = route("/futweb/ut/game/fifa13/phishing/trusteddevice?deviceId=1").unwrap();
         assert!(r.body.contains("\"trusted\":true"));
+        let q = route("/futweb/ut/game/fifa13/phishing/question?deviceId=1").unwrap();
+        assert!(q.body.contains("\"question\":1") && q.body.contains("\"attempts\":5"));
+        assert_eq!(route("/futweb/ut/game/fifa13/phishing/validate?deviceId=1&answer=x").unwrap().body, "{}");
+        assert!(route("/futweb/ut/delete/auth").is_some());
     }
 
     #[test]
