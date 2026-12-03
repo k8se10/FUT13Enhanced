@@ -503,6 +503,11 @@ game sent `ut/delete/auth`. The only failures on that path were 404s for
 `club/stats/newcards` (three times) and the leaderboard entry; both are now
 answered. That they caused the logout is **unproven** until retested.
 
+### 2026-12-03 — After the new-card and leaderboard replies
+Live: back in Ultimate Team, the 12 pack cards (Messi, 94) are on the new-items
+screen, no logout and no failed request. Consumables showed "FULL!"; pile size
+key 3 is now sent. **Not yet retested.** "EAS FC Not Connected" is also shown.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

@@ -31,6 +31,10 @@ const SQUAD_NAME: &str = "Squad 1";
 /// Pile sizes. Key 2 is the trade pile; 4 as the watch list is assumed.
 const TRADE_PILE: i64 = 30;
 const WATCH_LIST: i64 = 30;
+/// Pile key 3. With it unsent the game shows Consumables "FULL!" at none
+/// owned; that 3 is the consumables pile is inferred from that. The size is
+/// this project's own.
+const CONSUMABLES: i64 = 60;
 
 /// Unique item ids: players from here by their place in `Club::cards`, then
 /// the manager and the five active club items.
@@ -758,7 +762,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         }
         "squad/active" | "squad/0" => json(club.squad(db)),
         "clientdata/pileSize" => json(format!(
-            "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
+            "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":3,\"value\":{CONSUMABLES}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
         )),
         // The client's own data: kept as sent and handed back.
         "clientdata/tutorialpopups" | "clientdata/managerquest" | "clientdata/totw" => {

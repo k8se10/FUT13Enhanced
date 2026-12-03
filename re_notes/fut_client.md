@@ -376,3 +376,11 @@ The server (`dime.rs`) sends `DIME_FILES_PATH` and serves the installed files,
 - `leaderboards/period/alltime/user/<persona>`: `{category[{id, score{value}}],
   clubInfo{credits, won, draw, loss, trophies, badgeDBid}}` (`0x100C1430`,
   `0x100C0CA0`, `0x100C0C10`).
+
+## Pile key 3 (2026-12-03)
+
+Parser `0x10155970` stores keys 2, 3, 4; callback `0x100EAAA0` keeps them (only
+key 2 resizes a list). Live, with 2 and 4 sent and no consumables owned, the new
+items screen showed Consumables "FULL!". So 3 is inferred to be the
+consumables pile. The screen's `GetMaxPileSize` goes to a service outside the
+traced code, so the link is **not** traced directly.
