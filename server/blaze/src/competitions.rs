@@ -5,6 +5,10 @@
 //!
 //! The Division 3 to 5 thresholds and prizes and the cup prizes are FUT 13's
 //! (re_notes/fut13_game_design.md); everything else is this project's own.
+//!
+//! An award mapping has no `timesWon`: its parser (0x1006A1D0) knows the key
+//! but never reads its value, so an array there loses its place and the game
+//! hangs (live, 2026-12-03).
 
 use crate::cards::CardDb;
 
@@ -91,7 +95,7 @@ pub fn season_list(db: &CardDb, now: u64) -> String {
             let prizes: Vec<String> = (0..4)
                 .map(|i| {
                     format!(
-                        "{{\"prizeLevel\":\"{}\",\"thresholdPoint\":{},\"awardMappings\":[{{\"awards\":[{{\"type\":\"coin\",\"value\":{},\"count\":1,\"halId\":0}}],\"timesWon\":[]}}]}}",
+                        "{{\"prizeLevel\":\"{}\",\"thresholdPoint\":{},\"awardMappings\":[{{\"awards\":[{{\"type\":\"coin\",\"value\":{},\"count\":1,\"halId\":0}}]}}]}}",
                         LEVELS[i], d.points[i], d.coins[i]
                     )
                 })
@@ -181,6 +185,8 @@ mod tests {
         let seasons = json::parse(&season_list(&db, 1_000_000)).unwrap();
         let seasons = seasons.get("seasons").map(Value::items).unwrap();
         assert_eq!(seasons.len(), 5);
+        // Either would hang the game.
+        assert!(!season_list(&db, 1_000_000).contains("timesWon"));
         for s in seasons {
             assert_eq!(s.get("matches").map(Value::items).unwrap().len(), 10);
             assert_eq!(s.get("prizeSet").map(Value::items).unwrap().len(), 4);

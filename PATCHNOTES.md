@@ -51,6 +51,7 @@
 28. **Making a new squad threw you out of Ultimate Team.** You can now keep up to 15 squads, switch between them and delete them. Not tested live yet.
 29. **The game was reporting to Football Club about twice a second.** It now does so every five to ten minutes.
 30. **Your club was reported as being in Division 10.** FUT 13 has five divisions; a new club starts in Division 5.
+31. **The game froze when opening single-player Seasons.** One field in the new season list was something the game can't read.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -104,3 +105,4 @@
 21. **Correction: pack artwork.** An earlier change meant to stop the store asking the server for pack artwork did the opposite: it asked for it.
 22. The store opening, and buying a pack with FIFA Points, are confirmed in the game; earlier entries marked them untested.
 23. The game no longer left Ultimate Team after the new-card and leaderboard replies were added; the entry above marked that untested.
+24. **Bot players' matches.** The plan now says bots play matches with the game's AI in control, at a weighted random difficulty.

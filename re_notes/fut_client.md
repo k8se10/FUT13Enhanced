@@ -477,3 +477,14 @@ seasonId}` (`0x100CE7D0`); `tournament/user/<id>` → `{round, tournamentData}`
 Assumed, to confirm from the log: the opponents path
 (`tournament/teams?groupId=&count=`), the meaning of `awardType` 1 (coins), the
 difficulty scale and the unit of the match length.
+
+## Season list hang (2026-12-03, live)
+
+The prize award mapping parser (`0x1006A1D0`) knows `timesWon` but jumps on
+without reading its value. A scalar there is harmless; `[]` desyncs the
+tokenizer and the season prize parser (`0x1006A420`) loops for ever. Confirmed
+in a dump of the frozen game: one thread at `0x1006A451` → `0x1006AE37` →
+`0x1006B4CE`. The key is no longer sent.
+
+Lesson for new replies: a key being in a parser's switch does not mean its
+value is read. Check the branch before sending anything nested.

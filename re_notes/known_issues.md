@@ -580,6 +580,10 @@ The server now answers the season list, tournament list, tournament opponents
 and saved progress, and reports Division 5 instead of 10 (FUT 13 has five).
 **Not tested live.** Online modes are untouched.
 
+### 2026-12-03 — Season list hung the game
+Cause: an empty `timesWon` array (re_notes/fut_client.md, "Season list hang").
+Removed. Tournament list not yet reached live.
+
 ---
 
 ## Issue #9 — Replace FIFA Points with a daily currency
@@ -613,8 +617,12 @@ What that rules in (project reading, to confirm with the user):
 - Coins are earned and spent under the same rules: same pack prices, same match
   rewards, the daily currency, quick sell values, 5% tax on sales, same
   auction durations and bidding rules. A bot can't bid more than it has.
-- Bots can't play matches, so their match results would be simulated and paid
-  by the same reward rules.
+- Bots **do play matches** (user, 2026-12-03, correcting the first version of
+  this note): the game's computer AI takes over for them, at a difficulty
+  picked at random with weighting. Their results pay by the same reward rules.
+
+Open: only the player's own game can put a match on screen, so how a match
+between two bots is decided while no game is running it is not settled.
 
 Needed first: the transfer market itself (search, list, bid, watch, trade
 pile), which is not built. Prices and durations known for FUT 13 are in
