@@ -19,6 +19,15 @@ pub const C_REDIRECTOR: u16 = 0x0005;
 pub const C_STATS: u16 = 0x0007;
 pub const C_UTIL: u16 = 0x0009;
 pub const C_ROOMS: u16 = 0x0015;
+/// FIFA's OSDKSettings component (registered as "OSDKSETTINGSInstance" at
+/// 0x006C8A40). Commands from its name switch at 0x006A21F0:
+/// 1 fetchSettings, 2 fetchSettingsGroups.
+pub const C_OSDKSETTINGS: u16 = 0x08C9;
+
+/// Settings groups the game looks up by id (strings in fifa13.exe). Missing
+/// O_SG_TCKR crashed the game at 0x0110D683 (null group, no check), issue #2.
+const SETTINGS_GROUPS: &[&str] =
+    &["O_SG_LCKR", "O_SG_NRAD", "O_SG_QMSG", "O_SG_SYSS", "O_SG_TCKR", "O_SG_USER"];
 pub const C_USERSESSIONS: u16 = 0x7802;
 
 /// UTIL_USS_RECORD_NOT_FOUND = 0x00C80009 (from the game's error-name
@@ -72,6 +81,8 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         (C_AUTH, 0x0014) => vec![update_account(p)],
         (C_AUTH, 0x00F2) => vec![get_email_opt_in_settings(p)],
         (C_AUTH, 0x0021) => vec![p.response(Vec::new())], // hasEntitlement: empty = has it
+        (C_OSDKSETTINGS, 0x0001) => vec![p.response(Vec::new())], // fetchSettings: no int/string settings yet
+        (C_OSDKSETTINGS, 0x0002) => vec![fetch_settings_groups(p)],
         (C_AUTH, 0x0046) => {
             s.logged_in = false;
             vec![p.response(Vec::new())]
@@ -369,6 +380,22 @@ fn get_email_opt_in_settings(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
+/// OSDKSettings::fetchSettingsGroups -> FetchSettingsGroupsResponse
+/// { LGRP list<SettingGroup{ID LSET LVWS}> }. Groups are sent with ID only:
+/// LSET's element type isn't confirmed, and the crash site null-checks
+/// individual settings, just not the group.
+fn fetch_settings_groups(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.buf.extend_from_slice(&tdf::encode_tag("LGRP"));
+    w.buf.push(tdf::T_LIST);
+    w.buf.push(tdf::T_STRUCT);
+    w.varint(SETTINGS_GROUPS.len() as i64);
+    for id in SETTINGS_GROUPS {
+        w.str("ID", id).struct_end();
+    }
+    p.response(w.finish())
+}
+
 /// The user-session data block shared by both notifications.
 fn session_data(w: &mut Writer) {
     w.struct_start("DATA")
@@ -456,6 +483,7 @@ pub fn name_of(component: u16, command: u16) -> String {
         0x000B => "Clubs",
         0x000F => "Messaging",
         C_ROOMS => "Rooms",
+        C_OSDKSETTINGS => "OSDKSettings",
         0x0019 => "AssociationLists",
         0x001C => "GameReporting",
         C_USERSESSIONS => "UserSessions",
@@ -486,6 +514,8 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_AUTH, 0x21) => "hasEntitlement",
         (C_AUTH, 0xF2) => "getEmailOptInSettings",
         (C_ROOMS, 0x0A) => "selectViewUpdates",
+        (C_OSDKSETTINGS, 0x01) => "fetchSettings",
+        (C_OSDKSETTINGS, 0x02) => "fetchSettingsGroups",
         (0x000F, 0x02) => "fetchMessages",
         (C_STATS, 0x03) => "getStatGroupList",
         (C_STATS, 0x0F) => "getKeyScopesMap",
@@ -531,6 +561,7 @@ mod tests {
             get_account(&req(C_AUTH, 0x1E)).body,
             update_account(&req(C_AUTH, 0x14)).body,
             get_email_opt_in_settings(&req(C_AUTH, 0xF2)).body,
+            fetch_settings_groups(&req(C_OSDKSETTINGS, 2)).body,
             user_authenticated().body,
         ];
         bodies.extend(session_notifications().into_iter().map(|p| p.body));

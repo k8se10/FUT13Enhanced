@@ -10,7 +10,8 @@
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
-2. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did **not** fix the post-login crash, which is still open. See issue #2.
+2. **Post-login crash (likely fix).** Cross-checking the game's three crash dumps traced the crash to FIFA's OSDKSettings component. The server sent no settings groups, so a lookup of the `O_SG_TCKR` group returned null. The server now provides all six settings groups. **Not yet confirmed live.** See issue #2.
+3. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
@@ -27,6 +28,7 @@
 12. **UserAuthenticated notification.** The server now sends UserSessions notification 8 with the exact `UserSessionLoginInfo` fields after persona login. The id was confirmed from the game's code. PersonaDetails fields corrected.
 13. **Name-switch extractor.** `tools/re/switchnames.py` pulls every command/notification/enum name switch (112) from the decrypted image into `tools/re/switches.txt`.
 14. **Crash dumps.** `tools/wer_localdumps.ps1 -Action enable|disable` (elevated) makes Windows write a full dump to `dumps/crash/` when `fifa13.exe` crashes.
+15. **Crash dump analysis.** `tools/re/mdmp.py` reads exception, thread and stack streams. The game's own `FIFACrashDump_*.dmp` files were analysed and cross-checked: same fault, registers and call stack in all three.
 
 ### Documentation
 1. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.

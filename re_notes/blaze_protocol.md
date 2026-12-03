@@ -59,3 +59,13 @@ After UserAuthenticated (8), the game sends: `Util::postAuth` → `UserSessions:
 
 ## Command names
 `tools/re/switchnames.py` extracts every id→name switch from the decrypted image into `tools/re/switches.txt`: command, notification and enum names per component. Component `0x0015` = Rooms (`0x0a` selectViewUpdates). Command switches with a sparse range may show a wrong id bias; cross-check against the captured ids.
+
+## OSDKSettings (component 0x08C9, FIFA-specific)
+- Registered as `"OSDKSETTINGSInstance"` (0x006C8A40). Commands (switch 0x006A21F0): **1 fetchSettings**, **2 fetchSettingsGroups**.
+- **`FetchSettingsResponse`:** `{LSIN list<SettingInteger>, LSST list<SettingString>}`.
+- **`FetchSettingsGroupsResponse`:** `{LGRP list<SettingGroup>}`.
+- **`SettingGroup`:** `{ID, LSET list<?>, LVWS list<SettingView>}`.
+- **`SettingView`:** `{ID, LVDS list<SettingViewData{DEFS HLAB ID TOGG VAL}>}`.
+- **`SettingInteger`:** `{DEF HLAB ID LABL LOCF MPVL TOGG}`.
+- **`SettingString`:** `{DEF HLAB ID LABL LOCF TOGG}`.
+- **Groups the game uses:** `O_SG_LCKR, O_SG_NRAD, O_SG_QMSG, O_SG_SYSS, O_SG_TCKR, O_SG_USER`. Setting ids include `O_GeoOver`, the ticker feeds `O_TF_*` and `O_TK*`, `O_TELEMETRY`, `O_WO_NEWS`, and more (94 `O_*` ids in the image).

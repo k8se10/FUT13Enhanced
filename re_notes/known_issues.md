@@ -57,3 +57,14 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
 ### 2026-12-03 — Round 2
 - **Live:** `FirstTimeFlag` now loads (no onboarding, no id-text menus), and `AchievementCache` gets `UTIL_USS_RECORD_NOT_FOUND`. The game **still crashes** about 0.16s later. So that reply was not the cause; the crash follows it in time only.
 - Enabled Windows Error Reporting LocalDumps for `fifa13.exe` (`tools/wer_localdumps.ps1`, full dumps to `dumps/crash/`) to get the faulting address. Suspects: the empty Stats replies (getKeyScopesMap / getStatGroupList / getPeriodIds) and the unidentified FIFA component `0x08c9`. **Waiting on a crash dump.**
+
+### 2026-12-03 — Round 3: root cause from the game's own crash dumps
+- The game writes its own dumps to `D:\FIFA 13\Game\FIFACrashDump_CL1217703_<date>.dmp`, which is why WER LocalDumps produced nothing.
+- **All three crashes (16:04:18, 16:09:13, 16:10:11) are identical.**
+  - Each one matches a server disconnect in the log of the same run (16:04:19 / 16:09:13 / 16:10:11).
+  - Each is `C0000005` reading address 0 at `0x0110D683`, with `eax=0`, the same registers, and the same 10-frame call stack.
+  - In each run, the empty replies were: OSDKSettings `0x08c9` cmds 1 and 2, Stats getKeyScopesMap / getStatGroupList / getPeriodIds.
+- **Crash site (function `0x0110D4F0`):** it gets subsystem `'stgm'` and looks up the group with key `[0x3C960C8]` = `"O_SG_TCKR"` (vtable +0x14). The lookup returns null, and `->vtbl[0x20]("O_GeoOver")` then dereferences it with no null check.
+- **Component `0x08c9` = OSDKSettings** (registered as `"OSDKSETTINGSInstance"` at `0x006C8A40`). Its classes: `FetchSettingsResponse{LSIN list<SettingInteger>, LSST list<SettingString>}`, `FetchSettingsGroupsResponse{LGRP list<SettingGroup>}`, `SettingGroup{ID LSET LVWS}`. The game knows six groups: `O_SG_LCKR, O_SG_NRAD, O_SG_QMSG, O_SG_SYSS, O_SG_TCKR, O_SG_USER`.
+- **Root cause:** the empty OSDKSettings replies leave the settings groups empty, so the `O_SG_TCKR` lookup returns null and the game crashes. The round-2 user-settings change was unrelated (crash is unchanged across runs).
+- **Fix:** `OSDKSettings::fetchSettingsGroups` (cmd 2) now returns the six `O_SG_*` groups, with `ID` only. `LSET`'s element type is unconfirmed, and the crash site null-checks individual settings (`test eax,eax` after `vtbl+0x20`), just not the group. `fetchSettings` (cmd 1) is still empty. The command names come from the switch at `0x006A21F0`. **Waiting on a live test.**

@@ -14,6 +14,9 @@ import struct
 
 STREAM_MODULE_LIST = 4
 STREAM_MEMORY64_LIST = 9
+STREAM_EXCEPTION = 6
+STREAM_MEMORY_LIST = 5
+STREAM_THREAD_LIST = 3
 
 
 class Dump:
@@ -24,6 +27,8 @@ class Dump:
         assert sig == b"MDMP", "not a minidump"
         self.ranges = []  # (va, size, file_offset)
         self.modules = []
+        self.exception = None  # (thread_id, code, address, context_bytes)
+        self.threads = []  # (thread_id, stack_va, stack_size, stack_rva, context_bytes)
         for i in range(nstreams):
             stype, size, rva = struct.unpack_from("<III", self.m, dir_rva + 12 * i)
             if stype == STREAM_MEMORY64_LIST:
@@ -33,6 +38,27 @@ class Dump:
                     va, sz = struct.unpack_from("<QQ", self.m, rva + 16 + 16 * j)
                     self.ranges.append((va, sz, off))
                     off += sz
+            elif stype == STREAM_MEMORY_LIST:
+                n = struct.unpack_from("<I", self.m, rva)[0]
+                for j in range(n):
+                    va, sz, mrva = struct.unpack_from("<QII", self.m, rva + 4 + 16 * j)
+                    self.ranges.append((va, sz, mrva))
+            elif stype == STREAM_EXCEPTION:
+                tid = struct.unpack_from("<I", self.m, rva)[0]
+                code, flags = struct.unpack_from("<II", self.m, rva + 8)
+                addr = struct.unpack_from("<Q", self.m, rva + 8 + 16)[0]
+                nparams = struct.unpack_from("<I", self.m, rva + 8 + 24)[0]
+                params = struct.unpack_from("<15Q", self.m, rva + 8 + 32)[:nparams]
+                csize, crva = struct.unpack_from("<II", self.m, rva + 8 + 152)
+                self.exception = (tid, code, addr, list(params), bytes(self.m[crva:crva + csize]))
+            elif stype == STREAM_THREAD_LIST:
+                n = struct.unpack_from("<I", self.m, rva)[0]
+                for j in range(n):
+                    e = rva + 4 + 48 * j
+                    tid = struct.unpack_from("<I", self.m, e)[0]
+                    sva, ssz, srva = struct.unpack_from("<QII", self.m, e + 24)
+                    csz, crva = struct.unpack_from("<II", self.m, e + 40)
+                    self.threads.append((tid, sva, ssz, srva, bytes(self.m[crva:crva + csz])))
             elif stype == STREAM_MODULE_LIST:
                 n = struct.unpack_from("<I", self.m, rva)[0]
                 for j in range(n):
@@ -73,3 +99,12 @@ class Dump:
             if lo < hi:
                 buf[lo - base:hi - base] = self.m[off + lo - rva: off + hi - rva]
         return bytes(buf)
+
+
+def x86_context(ctx):
+    """Registers from a 32-bit (WOW64) CONTEXT record."""
+    if len(ctx) < 0xCC:
+        return None
+    names = ["edi", "esi", "ebx", "edx", "ecx", "eax", "ebp", "eip", "cs", "eflags", "esp", "ss"]
+    vals = struct.unpack_from("<12I", ctx, 0x9C)
+    return dict(zip(names, vals))
