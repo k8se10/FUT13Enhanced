@@ -21,7 +21,8 @@
 10. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
 11. **FUT "error connecting" after the entry check.** FUT signs in to its web service with an EA SPORTS World session. The game never started that sign-in, because its allowed-locale list defaulted to one that matches no locale. The server now allows every locale, answers the EA SPORTS World sign-in, and points FUT's web service at this machine. The EA SPORTS World sign-in now works (confirmed live), and FUT's web login (`ut/auth`) is answered with a session id and server time. **FUT entry not yet confirmed live.** See issue #3 rounds 4–6.
 12. **Captain pack empty, then a crash.** The game expects three packs per captain, numbered 0-14; it got five numbered 1-5. Each captain now has three squads and the game picks one at random (**not yet confirmed live**, round 14).
-13. **Every auction player shown as a striker.** The intro's practice auction now offers ten real strikers, your squad leaves a striker space for the one you win, and you get a matching home and away kit (**not yet confirmed live**, round 15).
+13. **Every auction player shown as a striker.** The intro's practice auction now offers ten real strikers, and you get a matching home and away kit (round 15).
+14. **Crash when facing the charity match opponent.** The previous fix left a striker space empty in every squad, including your opponent's. All squads are full again; the game clears your striker space itself (**not yet confirmed live**, round 16).
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

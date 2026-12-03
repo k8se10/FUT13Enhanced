@@ -355,6 +355,12 @@ Mapping each bit to its popup is the next step.
 - **Fixed:** `itemList` is ten silver strikers not in the squad; squad slot 10 is empty for the auction winner; actives in the order above.
 - **Inferred, not confirmed:** that slot 10 is the empty one (from the forced position and the `FUT_IB_SQUAD_HELP_EMPTY_SLOT` tutorial) and that entries 0/1 are badges. The charity-match opponent is built from the same packs, so it also has slot 10 empty; watch the match.
 
+#### 2026-12-03 — Round 16: charity match crash: the opponent needs a full eleven
+- **Live (user: crashed facing the opponent, who had an empty ST slot; dump `FIFACrashDump_CL1217703_2026.12.03_17.42.15.dmp`):** the auction and squad screens were passed. Null read at CardsDLL `0x100A614B`.
+- **Cause:** `0x100A5FC0` (match preview) finds players in the **opponent's** squad by formation position and reads them without a null check. The opponent is built from the same packs, so round 15's empty slot 10 hit it.
+- **Round 15 was wrong about the empty slot:** the intro squad screen's script (`futintrosquad`) calls `BuildSquad`, then `FUT_SquadManagement` `GetSquadLineup` / `RemovePlayer`: the client empties the slot itself, and the auction adds the winner with `AddPlayerToSquad_IceBreaker`. The server must send all 23. (Which index is removed was not decompiled.)
+- **Fixed:** squads are full again; auction strikers and club item order from round 15 stay. **Not yet confirmed live.**
+
 ---
 
 ## Issue #4 — FIFA 09 Ultimate Team revival

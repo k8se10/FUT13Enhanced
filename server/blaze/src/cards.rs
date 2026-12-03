@@ -26,9 +26,11 @@ const CAPTAIN_NATIONS: [i64; 5] = [18, 14, 52, 21, 27];
 /// 0x100EC140), so the ids must be exactly 0..15.
 const PACKS_PER_CAPTAIN: usize = 3;
 
-/// The starting slot left empty in every first-run squad. The practice
-/// auction offers `itemList` as players for it: the client gives all of them
-/// this slot's formation position (CardsDLL 0x100E8253, `push 0xa`).
+/// The starting slot the practice auction fills. The intro squad screen's
+/// script removes its player itself, and the client gives every `itemList`
+/// player this slot's formation position (CardsDLL 0x100E8253, `push 0xa`).
+/// The server must still fill it: the charity-match opponent comes from the
+/// same packs, and the match preview (0x100A5FC0) crashes on an empty slot.
 const AUCTION_SLOT: usize = 10;
 const STRIKER: i64 = 25;
 
@@ -303,7 +305,6 @@ fn line(position: i64) -> u8 {
 }
 
 pub struct CaptainPack {
-    /// `AUCTION_SLOT` is 0 (empty).
     pub squad: [i64; 23],
     /// Strikers offered in the practice auction.
     pub auction: [i64; 10],
@@ -344,7 +345,7 @@ impl CardDb {
         squad[captain_slot] = captain.id;
 
         for (slot, &want) in SQUAD_SLOTS.iter().enumerate() {
-            if squad[slot] != 0 || slot == AUCTION_SLOT {
+            if squad[slot] != 0 {
                 continue;
             }
             // Lowest key wins: own nation, then silver, then position fit.
@@ -405,7 +406,7 @@ impl CardDb {
                 }
                 let p = self.captain_pack(CAPTAIN_NATIONS[captain], &used);
                 used.extend(p.squad.iter().filter(|&&card| card != p.captain));
-                let kicktakers: Vec<i64> = p.squad[4..AUCTION_SLOT].to_vec();
+                let kicktakers: Vec<i64> = p.squad[5..11].to_vec();
                 format!(
                     "{{\"id\":{id},\"image\":1,\"formation\":\"f442\",\"manager\":{},\"squad\":[{}],\"squadActives\":[{}],\"kicktakers\":[{}],\"itemList\":[{}],\"bidPrices\":[{}],\"buyoutPrices\":[{}]}}",
                     p.manager,
@@ -447,9 +448,8 @@ mod tests {
             ids.sort_unstable();
             ids.dedup();
             assert_eq!(ids.len(), 23);
-            assert!(ids.contains(&p.captain));
-            assert_eq!(p.squad.iter().filter(|&&id| id == 0).count(), 1);
-            assert_eq!(p.squad[AUCTION_SLOT], 0);
+            assert!(!ids.contains(&0) && ids.contains(&p.captain));
+            assert_ne!(p.squad[AUCTION_SLOT], p.captain);
             for id in p.auction {
                 assert!(!p.squad.contains(&id));
                 assert_eq!(db.players.iter().find(|c| c.id == id).unwrap().position, STRIKER);
@@ -483,7 +483,7 @@ mod tests {
         assert_eq!(db.players.len(), 11048);
         let argentina = db.captain_pack(52, &[]);
         let second = db.captain_pack(52, &argentina.squad.iter().copied().filter(|&c| c != 158023).collect::<Vec<_>>());
-        assert!(second.captain == 158023 && second.squad != argentina.squad);
+        assert!(second.captain == 158023 && second.squad != argentina.squad && !second.squad.contains(&0));
         assert_eq!(argentina.actives[..4], [6000000, 6000001, 6300000, 6400000]);
         assert!(argentina.auction.iter().all(|&id| {
             db.players.iter().any(|p| p.id == id && p.position == STRIKER && (65..75).contains(&p.rating))
@@ -491,6 +491,6 @@ mod tests {
         assert_eq!(argentina.captain, 158023);
         assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_2\">Messi<"));
         assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_0\">Ribéry<"));
-        assert_eq!(argentina.squad.iter().filter(|&&id| id == 0).count(), 1);
+        assert!(!argentina.squad.contains(&0));
     }
 }
