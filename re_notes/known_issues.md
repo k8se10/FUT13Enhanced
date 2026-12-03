@@ -49,7 +49,7 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 ---
 
 ## Issue #2 — Crash after login + menus show raw SDB_* string ids
-**Status:** Investigating
+**Status:** Resolved: no crash since round 9 (confirmed live 2026-12-03). The game reaches the menus and stays connected. The remaining service errors are tracked in issue #3.
 
 **Scope (user, 2026-12-03):** reproduces from **both** the start-screen connection and the Ultimate Team connection. Both run the same login → postAuth → OSDK fetch sequence (settings, configs, stats), so the crash is in the shared online-session setup, not in FUT-specific code. The crash sites support this: `0x0110D683` and `0x0069EBA0` are both OSDK settings code.
 
@@ -140,3 +140,49 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
 
   View values match each setting's type. `LSET` lists stay complete (they passed live). The groups reply dropped from 126,078 to 6,573 bytes.
 - **Lesson for the no-empty rule:** fill everything the client *looks up*, but the client also has fixed capacities (pools). Over-filling can crash just as gaps do. Mirror the real layout where the code reveals it.
+
+### 2026-12-03 — Round 9 confirmed live
+- No crash on either entry point. Both sessions complete setup and keep pinging. Issue #2 is resolved. The follow-on service errors are issue #3.
+
+## Issue #3 — Online features report "unavailable" (FUT, EAS, MOTD)
+**Status:** Investigating
+
+**Symptoms (user, 2026-12-03, live):**
+- Entering Ultimate Team shows "FIFA Ultimate Team EA servers are currently unavailable".
+- "EAS servers are unavailable at this time" (EA SPORTS Football Club).
+- The main-menu MOTD reads "There was a problem accessing the server, you can try again by accessing the 'hospitality options menu'".
+- No crash.
+
+**Evidence (log `blaze-1796315568.log`):**
+- No traffic reached the 80/443/44125 listener, and the DNS cache has no EA host names. The game stayed on Blaze, so the missing pieces are Blaze replies.
+- Unhandled at login: `Clubs 0x0A28` (empty), `Component 0x000E cmd 1` (empty), and three more empty replies:
+  - `UserSessions 0x0018` = `resetUserGeoIPData`
+  - `UserSessions 0x000D` (a 13-name user lookup)
+  - `Authentication 0x0020` = **`listEntitlements`**, request `GNLS=[FIFA13PCBoxContent]`
+- On entering UT: `Clubs 0x0514` = **`findClubs`**, then `0x0640` = **`getInvitations`**. Both replies were empty.
+
+**Clubs command names** (switch `0x011EF790`): 0x44C createClub, 0x4B0 getClubs, 0x514 findClubs, 0x51E findClubs2, 0x578 removeMember, 0x5DC sendInvitation, 0x640 getInvitations, 0x8FC postNews, 0x960 getNews, 0x9C4 setMetadata, 0x9CE setMetadata2, **0xA28 getClubsComponentSettings**, 0xA5A transferOwnership, 0xA8C getClubMembershipForUsers, 0xAF0 sendPetition, 0xB54 getPetitions, 0xBB8 acceptPetition.
+
+**Entitlements (round 1):**
+- **Enum tables:**
+  - EntitlementType (`0x305E500`): UNKNOWN 0, ONLINE_ACCESS 1, TRIAL_ONLINE_ACCESS 2, SUBSCRIPTIONS 3, PARENTAL_APPROVAL 4, DEFAULT 5.
+  - Status table `0x305E470`: UNKNOWN 0, ACTIVE 1, BANNED 2…
+  - A second table at `0x305E530`: PENDING 1, ACTIVE 2…
+- **Entitlement TDF offsets:** TAG +0x10, GNAM +0x1C, PJID +0x28, VER +0x34, UCNT +0x38, PRID +0x3C, GDAY +0x48, TDAY +0x54, **STAT +0x60**, TYPE +0x64, PID +0x68, ISCO +0x70, STRC +0x74, PRCA +0x78, DEVI +0x7C.
+- **FIFA's scan at `0x010FBAC0`** counts an entitlement when GNAM == `FIFA13PCBoxContent`, TAG is non-empty, **STAT == 1** and PRID is non-empty. So the game's own check makes ACTIVE = 1.
+- **Content tags in the image:** `FIFA13_FUT_PREORDER`, `FIFA13_EASFC_PREORDER`, `FIFA13_ADIDAS_PREORDER`. Online-pass strings: `OsdkOnlinePass` component, `ONLINE_ACCESS`.
+- **Fix:** `listEntitlements` returns `ONLINE_ACCESS` (type 1) plus the three content tags (type 5). All are in `FIFA13PCBoxContent`, with STAT 1, PRID `FIFA13_0000` and PJID `FIFA13`. **Waiting on a live test.**
+
+**FUT pre-entry check `0x008F0DA0`** returns a bitfield, which `0x00A47A4A` turns into a popup:
+- bit 1: a content item with key `fut_version`.
+- bit 4: version ≠ `FUT/OVERRIDE_VERSION` (update).
+- bit 2: ownership state `+0x154`.
+- bits 8/0x10/0x20: other flags.
+
+Mapping each bit to its popup is the next step.
+
+**Next:**
+- `getClubsComponentSettings` (`ClubsComponentSettings{AWST DMNS<ClubDomain> REST MXEV MXRV PUHR SOVR STRT CLDS}`): needs FIFA's club domain ids. Likely behind the EAS error.
+- `findClubs` / `getInvitations`: an empty result may be correct for a first-time user, but confirm what FUT expects.
+- Component `0x000E`.
+- MOTD source.

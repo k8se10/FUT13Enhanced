@@ -77,6 +77,7 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         (C_AUTH, 0x0014) => vec![update_account(p)],
         (C_AUTH, 0x00F2) => vec![get_email_opt_in_settings(p)],
         (C_AUTH, 0x0021) => vec![p.response(Vec::new())], // hasEntitlement: empty = has it
+        (C_AUTH, 0x0020) => vec![list_entitlements(p)],
         (C_OSDKSETTINGS, 0x0001) => vec![fetch_settings(p)],
         (C_OSDKSETTINGS, 0x0002) => vec![fetch_settings_groups(p)],
         (0x0019, 0x0006) => vec![get_lists(p)],
@@ -418,6 +419,51 @@ fn get_period_ids(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
+/// Entitlement group FIFA 13 asks for (ListEntitlementsRequest GNLS).
+const ENT_GROUP: &str = "FIFA13PCBoxContent";
+
+/// (tag, EntitlementType). Types from the enum table at 0x305E500:
+/// ONLINE_ACCESS = 1, DEFAULT = 5. Tags are the content tags in fifa13.exe
+/// (0x3052594..0x30525C4) plus the online-access entitlement.
+const ENTITLEMENTS: &[(&str, i64)] = &[
+    ("ONLINE_ACCESS", 1),
+    ("FIFA13_FUT_PREORDER", 5),
+    ("FIFA13_EASFC_PREORDER", 5),
+    ("FIFA13_ADIDAS_PREORDER", 5),
+];
+
+/// Authentication::listEntitlements (0x20) -> Entitlements { NLST list<Entitlement> }.
+/// FIFA's scan at 0x010FBAC0 counts an entitlement only if GNAM (+0x1C) ==
+/// "FIFA13PCBoxContent", TAG (+0x10) and PRID (+0x3C) are non-empty, and
+/// STAT (+0x60) == 1 (the game's own check, so ACTIVE = 1).
+fn list_entitlements(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.buf.extend_from_slice(&tdf::encode_tag("NLST"));
+    w.buf.push(tdf::T_LIST);
+    w.buf.push(tdf::T_STRUCT);
+    w.varint(ENTITLEMENTS.len() as i64);
+    for (i, (tag, ty)) in ENTITLEMENTS.iter().enumerate() {
+        w.str("DEVI", "")
+            .str("GDAY", "2012-09-25T00:00Z")
+            .str("GNAM", ENT_GROUP)
+            .int("ID", 5_000_001 + i as i64)
+            .int("ISCO", 0)
+            .int("PID", PERSONA_ID)
+            .str("PJID", "FIFA13")
+            .int("PRCA", 0)
+            .str("PRID", "FIFA13_0000")
+            .int("STAT", 1)
+            .int("STRC", 0)
+            .str("TAG", tag)
+            .str("TDAY", "")
+            .int("TYPE", *ty)
+            .int("UCNT", 0)
+            .int("VER", 0)
+            .struct_end();
+    }
+    p.response(w.finish())
+}
+
 /// AssociationLists::getLists (0x19/0x06) -> Lists { LMAP list<ListMembers> }.
 /// The game asks for its friends list (type 1) and the OSDK preferred/avoid
 /// player lists; each is returned by identity with no members.
@@ -571,6 +617,7 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_OSDKSETTINGS, 0x02) => "fetchSettingsGroups",
         (0x000F, 0x02) => "fetchMessages",
         (0x0019, 0x06) => "getLists",
+        (C_AUTH, 0x20) => "listEntitlements",
         (C_STATS, 0x03) => "getStatGroupList",
         (C_STATS, 0x0F) => "getKeyScopesMap",
         (C_STATS, 0x14) => "getPeriodIds",
@@ -618,6 +665,7 @@ mod tests {
             fetch_settings_groups(&req(C_OSDKSETTINGS, 2)).body,
             fetch_settings(&req(C_OSDKSETTINGS, 1)).body,
             get_lists(&req(0x0019, 6)).body,
+            list_entitlements(&req(C_AUTH, 0x20)).body,
             get_period_ids(&req(C_STATS, 0x14)).body,
             user_authenticated().body,
         ];
