@@ -314,3 +314,9 @@ Mapping each bit to its popup is the next step.
 - **`user/historical`** (parser `0x100C3510`): `clubName` and `clubAbbr` strings, `isReturningUser` bool (`+0x50`). Served: `FUT13 FC`, `F13`, false.
 - **`match/reset`** (parser `0x100C62C0`): `reset` bool (`+0x20`). Served: false.
 - **Waiting on a live test.**
+
+#### 2026-12-03 — Round 11: inside FUT; user actions next
+- **Live (user: "we got in but got an error"; log `blaze-1796317980.log`):** `match/reset`, `user` (465) and `user/historical` were accepted. Then `GET user/action?actionType=` got 404, and FUT showed an error and logged out about 10 s later.
+- **Reply** (parser `0x100BFC80`): `actions` is a list of `{actionType}`. `INTRO_DONE` or `CHARITY_MATCH_PLAYED` sets the flag at `+0x20`.
+- **Served:** an empty list, the true state for a new player, so FUT's intro should run. **Waiting on a live test.**
+- Action names also in the DLL: `ICEBREAKER_{ENGLISH,FRENCH,GERMAN,ITALIAN}_CAPTAIN_SELECTED` and `ICEBREAKER_ARGENTINIAN_SELECTED`. These belong to the captain-selection intro; the server will need to store actions the game reports.

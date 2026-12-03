@@ -208,6 +208,15 @@ fn fut_match_reset() -> Reply {
     Reply { ctype: "application/json", headers: vec![], body: "{\"reset\":false}".to_string() }
 }
 
+/// One-off user actions (`GET ut/game/fifa13/user/action?actionType=`),
+/// asked on the new-player path. Parsed by CardsDLL 0x100BFC80: `actions`
+/// is a list of `{actionType}`; `INTRO_DONE` or `CHARITY_MATCH_PLAYED`
+/// sets the flag at +0x20. A new player has done neither, so the list is
+/// truthfully empty (the parser checks for end-of-list first, 0x100BFD23).
+fn fut_user_actions() -> Reply {
+    Reply { ctype: "application/json", headers: vec![], body: "{\"actions\":[]}".to_string() }
+}
+
 /// Route a request path (query string ignored) to its reply.
 fn route(path: &str) -> Option<Reply> {
     let path = path.split('?').next().unwrap_or(path);
@@ -229,6 +238,9 @@ fn route(path: &str) -> Option<Reply> {
     }
     if path == "/futweb/ut/game/fifa13/match/reset" {
         return Some(fut_match_reset());
+    }
+    if path == "/futweb/ut/game/fifa13/user/action" {
+        return Some(fut_user_actions());
     }
     if path == "/futweb/ut/game/fifa13/settings" {
         return Some(fut_settings());
@@ -419,6 +431,7 @@ mod tests {
         assert!(q.body.contains("\"question\":1") && q.body.contains("\"attempts\":5"));
         assert_eq!(route("/futweb/ut/game/fifa13/phishing/validate?deviceId=1&answer=x").unwrap().body, "{}");
         assert!(route("/futweb/ut/delete/auth").is_some());
+        assert_eq!(route("/futweb/ut/game/fifa13/user/action?actionType=").unwrap().body, "{\"actions\":[]}");
         let h = route("/futweb/ut/game/fifa13/user/historical").unwrap().body;
         assert!(h.contains("\"isReturningUser\":false") && h.contains("\"clubName\":\"FUT13 FC\""));
         assert_eq!(route("/futweb/ut/game/fifa13/match/reset").unwrap().body, "{\"reset\":false}");
