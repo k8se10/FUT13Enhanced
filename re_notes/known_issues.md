@@ -107,3 +107,22 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
 - **Cause:** sending client-owned ids in `fetchSettings` clobbered the local objects' options.
 - **Fix:** `fetchSettings` now sends only server-owned ids (67). The 22 client-local ids are excluded (`settings::CLIENT_LOCAL`). Groups' `LSET` and views still reference all 89 ids by name.
 - **Watch item:** view data for client-local ids carries `VAL "OSDK_ANY"`. If the game resolves view values against a setting's own option list (`O_GM` has only `CLASSIC_MATCH`/`TEAM_PLAY_MATCH`), that value may not match. **Waiting on a live test (both entry points).**
+
+### 2026-12-03 — Round 8: fifth crash, wrong setting type
+- **Live:** `fetchSettings` and the 126 KB `fetchSettingsGroups` reply were both accepted. The game reached `Stats::getKeyScopesMap`, then crashed. Dump `..._16.26.11.dmp`: `C0000005` at **`0x0063591A`** (refcount Release) on pointer `0x74617473` (ASCII `"stat"`).
+- **Path:**
+  - `'stng'` `vtbl[0x48]` = groups builder `0x00685610`. For each LGRP entry it creates a group (0xA8 bytes), looks up each `LSET` id with `vtbl[8]`, and calls `group->vtbl[0x18](setting)`.
+  - That raises event 7, which reaches `'stng'` `vtbl[0]` = handler `0x006675E0`.
+  - For `O_SG_USER` + `O_FWD_EMAIL`, the handler attaches an object at `setting+0x64` (`0x00653160`).
+- **Runtime setting classes** (`'stng'` `vtbl[0x40]` = `0x00667200` builds them from FetchSettingsResponse):
+
+  | List | Size | Ctor | Vtable | Tag `[0x0C]` |
+  |---|---|---|---|---|
+  | `LSST` | 0x6C | `0x00652BF0` | `0x2F6C2B0` | 0 |
+  | `LSIN` | 0x4C | `0x00652370` | `0x2F6C150` | 1 |
+
+  The vtable slots past `0x4C` mean different things per class.
+- **Cause:** `O_FWD_EMAIL` is a string setting. We sent it as an integer (0x4C bytes), so `+0x64` was in the neighbouring heap.
+- **Also seen in the stall dump:** the client creates the `MUPSET` set itself in `'stgm'` (one local entry before any server data, with arrays of 44 and 28).
+- **Fix:** `settings::STRING_SETTINGS` holds `O_FWD_EMAIL` (DEF = account email) and `O_EGstat` (it calls a string-class method), sent in `LSST`. The other 65 server-owned ids stay `LSIN`.
+- **Open:** most remaining ids (`O_TF_*`, `O_L3_*`, `O_TELEMETRY`, `O_WO_NEWS`…) are only used through `.data` tables, so their type is unconfirmed. A per-id vtable-offset heuristic was too noisy to decide. **Waiting on a live test (both entry points).**

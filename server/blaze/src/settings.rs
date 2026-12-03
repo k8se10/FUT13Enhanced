@@ -126,8 +126,30 @@ pub const CLIENT_LOCAL: &[&str] = &[
     "O_PM", "O_MIN", "O_MAX", "O_DSR", "O_RK", "O_DNF", "O_GM", "O_LN", "O_MYT", "O_OPT", "O_ARNA",
 ];
 
+/// Server-owned settings that must be *string* settings (LSST). Runtime
+/// classes: LSST -> 0x6C-byte objects (ctor 0x00652BF0, vtable 0x2F6C2B0,
+/// type tag [0x0C] = 0); LSIN -> 0x4C-byte objects (ctor 0x00652370,
+/// vtable 0x2F6C150, tag 1). Evidence per id:
+/// - O_FWD_EMAIL: account handler 0x006675E0 attaches an object at
+///   setting+0x64 (0x00653160), only inside the 0x6C string class. As an
+///   integer it read the neighbouring heap ("stat"): crash 0x0063591A.
+/// - O_EGstat: its code calls a string-class method (0x00653xxx range).
+/// All other server-owned ids stay integer until evidence says otherwise.
+pub const STRING_SETTINGS: &[(&str, &str)] = &[
+    ("O_FWD_EMAIL", crate::handlers::ACCOUNT_EMAIL),
+    ("O_EGstat", "0"),
+];
+
+fn is_string(id: &str) -> bool {
+    STRING_SETTINGS.iter().any(|(s, _)| *s == id)
+}
+
 fn server_owned() -> Vec<&'static str> {
-    VIEW_DATA.iter().map(|(id, _)| *id).filter(|id| !CLIENT_LOCAL.contains(id)).collect()
+    VIEW_DATA
+        .iter()
+        .map(|(id, _)| *id)
+        .filter(|id| !CLIENT_LOCAL.contains(id) && !is_string(id))
+        .collect()
 }
 
 fn list_of_structs(w: &mut Writer, tag: &str, n: usize) {
@@ -141,8 +163,7 @@ fn list_of_structs(w: &mut Writer, tag: &str, n: usize) {
 /// Every server-owned id (all O_* ids except CLIENT_LOCAL) is an integer setting: the crash site at 0x0069EBAE sets a bool
 /// on O_SPAMEA's setting object (vtbl+0x14), i.e. a toggle. Element types
 /// confirmed from the vector vtables' type slot [7] (LSIN/LSST = 3, struct).
-/// LSST has no entries: no id is known to be string-typed, and a duplicate
-/// id in both lists is riskier than none. MPVL (map, key/value types not
+/// String-typed ids (STRING_SETTINGS) go in LSST instead, never both. MPVL (map, key/value types not
 /// confirmed) is omitted.
 pub fn write_settings(w: &mut Writer) {
     let ids = server_owned();
@@ -157,7 +178,11 @@ pub fn write_settings(w: &mut Writer) {
             .int("TOGG", 0)
             .struct_end();
     }
-    list_of_structs(w, "LSST", 0);
+    list_of_structs(w, "LSST", STRING_SETTINGS.len());
+    for (id, def) in STRING_SETTINGS {
+        // SettingString { DEF string, HLAB, ID, LABL, LOCF bits, TOGG bits }
+        w.str("DEF", def).str("HLAB", "").str("ID", id).str("LABL", id).int("LOCF", 0).int("TOGG", 0).struct_end();
+    }
 }
 
 /// FetchSettingsGroupsResponse { LGRP list<SettingGroup{ID LSET LVWS}> }.
@@ -192,7 +217,7 @@ mod tests {
         let mut s = crate::tdf::Writer::new();
         super::write_settings(&mut s);
         let ids = super::server_owned();
-        assert!(!ids.contains(&"O_GM") && ids.contains(&"O_SPAMEA"));
+        assert!(!ids.contains(&"O_GM") && ids.contains(&"O_SPAMEA") && !ids.contains(&"O_FWD_EMAIL"));
         println!("{} server-owned settings; groups {} bytes, settings {} bytes", ids.len(), g.finish().len(), s.finish().len());
     }
 }
