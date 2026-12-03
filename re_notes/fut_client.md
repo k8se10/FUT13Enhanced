@@ -83,11 +83,58 @@ constructor stores the call-table index.
   `kicktakers` are `{index, id}`.
 - **Currencies:** `coins`, `points`. `established` is a Unix time as a string.
 - **Hub season numbers** are strings (`0x10157F20` converts them itself).
-- **Pile size keys:** 2, 3 and 4 are the three the client stores
-  (`0x10155970`). Which pile each is: not traced.
+- **Pile size keys:** the client stores 2, 3 and 4 (`0x10155970`, callback
+  `0x100EAAA0`). **2 is the trade pile:** it resizes the same list that the
+  `maximumTradePileSize` setting sizes (settings callback `0x100EA8B0`). 4 as
+  the watch list is still an assumption, and 3 is unknown.
 - **Settings** (`0x100C9030`): only `maximumTradePileSize`,
   `getOperationTimeoutSec`, `clubCreateThreshold`,
   `fifaPointsCancelTransactionFix`.
+
+## Error replies (HTTP status to client error, `0x100B6600`)
+
+Names come from `0x10076B50`.
+
+| Status | Client error |
+|---|---|
+| 201 | OK |
+| 205 | `NO_DATA` |
+| 400, 460 | `INVALID_ARGUMENT` |
+| 461 | `PERMISSION_DENIED` |
+| 465 | `NO_USER_INFO` (**live**: starts club creation) |
+| 467 | `PROFANITY` |
+| 470 | `NOT_ENOUGH_CREDITS` |
+| 475 | `NO_CARD_EXISTS` |
+| 476 | `CARD_ESCROWED` |
+| 478 | `NO_TRADE_EXISTS` |
+| 481 | `ACCOUNT_LOCKED` |
+| 483 | `ALREADY_ANSWERED_QUESTION` |
+| 485 | `NO_ANSWERING_ATTEMPTS_LEFT` |
+| 503 | `SERVICE_UNAVAILABLE` |
+| other 4xx/5xx (404 included) | `SYSTEM` |
+
+## Content the module downloads
+
+Under `FUTDYNAMICMESSAGES_URL_BASE` + `/fut/` (`0x10052910`):
+
+| Path | Served now |
+|---|---|
+| `packs/icebreaker/icebreakerpacklist.json` | yes (**live**) |
+| `loc/PC/icebreaker.<lang>.xml`, `loc/PC/leaderboards.<lang>.xml` | yes (**live**) |
+| `packs/loc/storepackdescriptions.<lang>.xml` (`0x1015A3F0`, default `en_us`) | no: needed for the store |
+
+Other paths the module builds, whose base URL is not traced: `packs/images/`,
+`items/pc/`, `items/images/trophies/pc/` and a numbered `.json` per tournament
+trophy (`0x1003A180`).
+
+The card archive's `cards/ini/fcc_<lang>.ini` holds only regional formats.
+
+## Store purchase states
+
+`FutPurchaseItems` knows `PURCHASEERROR` and, through `0x100B38C0`:
+`NoTransaction`, `TRANSACTIONCREATED`, `PurchaseStarted`, `PurchaseComplete`,
+`PurchaseConsumableCount`, `PurchaseConsume`, `TransactionComplete` and a
+cancel state.
 
 ## Match end reply (`FutDestroyMatchServerResponse`)
 
@@ -108,7 +155,7 @@ Read from the player's install at runtime; don't copy them into the project.
 | `fcc_healingcards` (33) | `amount` healed per card |
 | `fcc_trainingcards` (94) | attribute boost `amount` |
 | `fcc_misccards` (21) | coin cards (`cardsubtype` 231: 100 to 5000), subtypes 232 and 233 with small amounts |
-| `fcc_coinrewards` (17) | `coin` and `cap` per `objectiveid`; what each objective is: not traced |
+| `fcc_coinrewards` (17) | `coin` and `cap` per `objectiveid`. The module has functions that read it (`0x1011FC30`, `0x1011FCD0`, `0x101251E0`) but nothing references them, so the client appears not to use it |
 | `starratingboundaries` (10) | stars by rating: 0.5 up to 56, then 57, 60, 62, 64, 66, 70, 74, 77, 81+ (5 stars) |
 | `fcc_chemlinkcalc` (176) | position links per formation |
 | `fcc_nationcalc` (211), `fcc_leagues` (35) | nation groups and leagues for chemistry |

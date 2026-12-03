@@ -60,3 +60,4 @@
 8. **Card database access.** `CLAUDE.md`/`AGENTS.md`: the server reads card data from the player's install at runtime and copies none of it.
 9. **FUT web API reference.** `re_notes/fut_web_api.md`: every FUT call and reply shape, generated from the game's code.
 10. **FUT client reference.** `re_notes/fut_client.md`: request addresses and bodies, accepted card values, match reward fields and the card database's rule tables.
+11. **FUT client reference, extended.** Error replies by HTTP status, downloaded content paths, purchase states, and trade pile size (pile key 2) confirmed from the code.
