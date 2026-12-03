@@ -304,6 +304,12 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
         let keep_alive = !head.to_ascii_lowercase().contains("connection: close");
 
         let (status, reply) = match route(path) {
+            // No club yet: CardsDLL maps HTTP 465 to error 1,
+            // CARDS_CB_ERR_NO_USER_INFO (table at 0x100B6600).
+            _ if method == "GET" && path.split('?').next() == Some("/futweb/ut/game/fifa13/user") => (
+                "465 No User",
+                Reply { ctype: "application/json", headers: vec![], body: "{\"code\":465,\"reason\":\"no user\",\"message\":\"no club yet\"}".to_string() },
+            ),
             Some(r) => ("200 OK", r),
             None => {
                 log.log(&format!("[{name}] UNHANDLED HTTP {method} {path}, sending 404"));

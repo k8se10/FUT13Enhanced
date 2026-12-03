@@ -302,3 +302,9 @@ Mapping each bit to its popup is the next step.
   - `fifaPointsCancelTransactionFix` → +0x28
 - **Served:** 30, 60, 0 and 1 respectively. **Waiting on a live test.**
 - **Tooling:** `tools/re/cards.py resp <RS4:...Response>` finds a response class's parser and names the JSON keys in its switch. There are 82 response classes. User info (`0x1005AA50`) is large and nested, with currencies `coins`/`points`, `actives`, `preOrderPacks`/`recoveredPacks`, `reliability` and more. It's decoded once FUT asks for it.
+
+#### 2026-12-03 — Round 9: settings passed; user info next
+- **Live (log `blaze-1796317785.log`):** settings 200, then `PUT match/reset` 404 and `GET ut/game/fifa13/user` 404, followed by logout and the popup.
+- **Status mapping** (`0x100B6600`, names from `0x10076B50`): success is 200/204; 465 is error 1 `CARDS_CB_ERR_NO_USER_INFO`; 404 is an unknown error.
+- **Change:** `GET user` returns 465 (no club yet). **Waiting on a live test.** The expected next call is club creation.
+- **Still open:** `PUT match/reset` is still 404. Its parser (`0x100C62C0`) reads key `reset`; the value type is not decoded yet.
