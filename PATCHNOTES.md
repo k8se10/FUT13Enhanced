@@ -107,3 +107,4 @@
 22. The store opening, and buying a pack with FIFA Points, are confirmed in the game; earlier entries marked them untested.
 23. The game no longer left Ultimate Team after the new-card and leaderboard replies were added; the entry above marked that untested.
 24. **Bot players' matches.** The plan now says bots play matches with the game's AI in control, at a weighted random difficulty.
+25. **Name and install plan.** The mod is FUT13SP (FUT13 Singleplayer Project), to be installed by dropping it beside the game.

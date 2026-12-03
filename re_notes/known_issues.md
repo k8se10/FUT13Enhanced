@@ -12,6 +12,7 @@
 | 8 | Match types show errors in Ultimate Team | Open |
 | 9 | Replace FIFA Points with a daily currency | Roadmap Idea |
 | 10 | Bot players that make the transfer market live | Roadmap Idea |
+| 11 | Ship FUT13SP as a drag-and-drop DLL | Roadmap Idea |
 
 ---
 
@@ -631,3 +632,19 @@ between two bots is decided while no game is running it is not settled.
 Needed first: the transfer market itself (search, list, bid, watch, trade
 pile), which is not built. Prices and durations known for FUT 13 are in
 re_notes/fut13_game_design.md, "Transfer market".
+
+---
+
+## Issue #11 — Ship FUT13SP as a drag-and-drop DLL
+**Status:** Roadmap Idea
+
+2026-12-03 (user): the mod is to be refactored as a DLL injected into the game,
+or similar, so installing is dropping files beside `fifa13.exe`. Name: FUT13SP
+(FUT13 Singleplayer Project).
+
+Project reading, not yet decided: the server becomes part of a 32-bit DLL the
+game loads (a stand-in for a system DLL it already imports, never a crack or
+DRM file), runs in the game's process, and redirects the game's own lookups, so
+no hosts file, no separate program and no admin rights. The same DLL is what
+issues #7 and #9 need.
+
