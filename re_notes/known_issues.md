@@ -347,6 +347,14 @@ Mapping each bit to its popup is the next step.
 - **Tools:** `tools/re/crashinfo.py` (dump summary), `tools/re/exedis.py` (disassemble `fifa13.exe` from the memory image).
 - **Open:** `GET content/tutorials` (main game, `FUTDYNAMICMESSAGES_TUTORIAL_MSG_URL`) gets 404; the game carried on.
 
+#### 2026-12-03 — Round 15: every card a striker: `itemList` is the practice auction
+- **Live (user: "why is every single player a st"):** captain packs now load. Log `blaze-1796319238.log`: no crash, the game waits in the intro.
+- **Cause:** the pack's `itemList` is the practice auction's player list. `0x100E7B40` gives all ten the position of formation slot 10 (`push 0xa` at `0x100E825D`), and `GetFakeAuctionPlayers` (`0x10071D70`) lists them. The server sent the captain and nine squad mates, so keepers and defenders showed as ST.
+- **Squad cards:** slots 0-10 take the formation slot's position, 11-22 look it up in the database (`0x100E0110`). Card position is item offset `+0xF6`; position codes table `0x10173258` (0 GK … 25 ST).
+- **Club items** (`0x100E7E0B`): the user's squad skips `squadActives[1]`, the opponent's skips `[0]`. Read as: user badge, opponent badge, home kit, away kit, stadium, ball. The server had sent one badge, two home kits (away kits are category 3, ids from 6400000) and two balls.
+- **Fixed:** `itemList` is ten silver strikers not in the squad; squad slot 10 is empty for the auction winner; actives in the order above.
+- **Inferred, not confirmed:** that slot 10 is the empty one (from the forced position and the `FUT_IB_SQUAD_HELP_EMPTY_SLOT` tutorial) and that entries 0/1 are badges. The charity-match opponent is built from the same packs, so it also has slot 10 empty; watch the match.
+
 ---
 
 ## Issue #4 — FIFA 09 Ultimate Team revival

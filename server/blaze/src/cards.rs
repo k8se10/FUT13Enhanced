@@ -26,6 +26,12 @@ const CAPTAIN_NATIONS: [i64; 5] = [18, 14, 52, 21, 27];
 /// 0x100EC140), so the ids must be exactly 0..15.
 const PACKS_PER_CAPTAIN: usize = 3;
 
+/// The starting slot left empty in every first-run squad. The practice
+/// auction offers `itemList` as players for it: the client gives all of them
+/// this slot's formation position (CardsDLL 0x100E8253, `push 0xa`).
+const AUCTION_SLOT: usize = 10;
+const STRIKER: i64 = 25;
+
 /// Preferred positions of a 4-4-2 starting eleven, then bench and reserves
 /// (0 GK, 3 RB, 5 CB, 7 LB, 12 RM, 14 CM, 16 LM, 25 ST).
 const SQUAD_SLOTS: [i64; 23] =
@@ -45,7 +51,8 @@ pub struct CardDb {
     /// (card id, nation)
     pub managers: Vec<(i64, i64)>,
     pub balls: Vec<i64>,
-    pub kits: Vec<i64>,
+    /// (card id, category: 2 home, 3 away, team id)
+    pub kits: Vec<(i64, i64, i64)>,
     pub badges: Vec<i64>,
     pub stadiums: Vec<i64>,
 }
@@ -275,11 +282,11 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
             .collect(),
         managers: rows(db, &meta, "managercards", ["carddbid", "nation"])?.into_iter().map(|[id, n]| (id, n)).collect(),
         balls: ids("fcc_balls")?,
-        kits: ids("fcc_kitcards")?,
+        kits: rows(db, &meta, "fcc_kitcards", ["carddbid", "category", "teamid"])?.into_iter().map(|[id, c, t]| (id, c, t)).collect(),
         badges: ids("fcc_badgecards")?,
         stadiums: ids("fcc_stadium")?,
     };
-    if out.players.is_empty() || out.managers.is_empty() || out.balls.is_empty() || out.kits.len() < 2 || out.badges.is_empty() || out.stadiums.is_empty() {
+    if out.players.is_empty() || out.managers.is_empty() || out.balls.is_empty() || out.kit_pair().is_none() || out.badges.len() < 2 || out.stadiums.is_empty() {
         return Err("card database is missing a card type".into());
     }
     Ok(out)
@@ -296,14 +303,27 @@ fn line(position: i64) -> u8 {
 }
 
 pub struct CaptainPack {
+    /// `AUCTION_SLOT` is 0 (empty).
     pub squad: [i64; 23],
+    /// Strikers offered in the practice auction.
+    pub auction: [i64; 10],
     pub captain: i64,
     pub manager: i64,
-    /// badge, home kit, away kit, stadium, ball, ball
+    /// The user's squad takes entry 0 and the opponent's entry 1; both take
+    /// the rest (CardsDLL 0x100E7E0B). So: badge, opponent badge, home kit,
+    /// away kit, stadium, ball.
     pub actives: [i64; 6],
 }
 
 impl CardDb {
+    /// The first home kit that has an away kit for the same team.
+    fn kit_pair(&self) -> Option<(i64, i64)> {
+        self.kits.iter().filter(|k| k.1 == 2).find_map(|home| {
+            let away = self.kits.iter().find(|k| k.1 == 3 && k.2 == home.2)?;
+            Some((home.0, away.0))
+        })
+    }
+
     /// A first-run squad: the nation's best player as captain, and silver
     /// players (65-74) of that nation around them, best fit per position.
     /// Teammates in `avoid` are passed over, so variants differ.
@@ -317,13 +337,14 @@ impl CardDb {
         let mut squad = [0i64; 23];
         let captain_slot = SQUAD_SLOTS
             .iter()
-            .position(|&s| s == captain.position)
+            .enumerate()
+            .position(|(i, &s)| i != AUCTION_SLOT && s == captain.position)
             .or_else(|| SQUAD_SLOTS.iter().position(|&s| line(s) == line(captain.position)))
             .unwrap_or(9);
         squad[captain_slot] = captain.id;
 
         for (slot, &want) in SQUAD_SLOTS.iter().enumerate() {
-            if squad[slot] != 0 {
+            if squad[slot] != 0 || slot == AUCTION_SLOT {
                 continue;
             }
             // Lowest key wins: own nation, then silver, then position fit.
@@ -338,8 +359,17 @@ impl CardDb {
             squad[slot] = pick.map_or(captain.id, |p| p.id);
         }
         let manager = self.managers.iter().find(|m| m.1 == nation).unwrap_or(&self.managers[0]).0;
-        let actives = [self.badges[0], self.kits[0], self.kits[1], self.stadiums[0], self.balls[0], self.balls[0]];
-        CaptainPack { squad, captain: captain.id, manager, actives }
+        let (home, away) = self.kit_pair().unwrap_or_default();
+        let actives = [self.badges[0], self.badges[1], home, away, self.stadiums[0], self.balls[0]];
+
+        // Ten silver strikers, own nation first, none already in the squad.
+        let mut strikers: Vec<&Player> = self.players.iter().filter(|p| p.position == STRIKER && !squad.contains(&p.id)).collect();
+        strikers.sort_by_key(|p| (!(65..75).contains(&p.rating), p.nation != nation, -p.rating, p.id));
+        let mut auction = [captain.id; 10];
+        for (slot, p) in auction.iter_mut().zip(strikers) {
+            *slot = p.id;
+        }
+        CaptainPack { squad, auction, captain: captain.id, manager, actives }
     }
 
     /// `loc/PC/icebreaker.<LANG>.xml`, parsed by CardsDLL 0x10155E60 /
@@ -375,17 +405,14 @@ impl CardDb {
                 }
                 let p = self.captain_pack(CAPTAIN_NATIONS[captain], &used);
                 used.extend(p.squad.iter().filter(|&&card| card != p.captain));
-                // Pack contents: the captain first, then nine squad mates.
-                let mut items = vec![p.captain];
-                items.extend(p.squad.iter().filter(|&&id| id != p.captain).take(9));
-                let kicktakers: Vec<i64> = p.squad[5..11].to_vec();
+                let kicktakers: Vec<i64> = p.squad[4..AUCTION_SLOT].to_vec();
                 format!(
                     "{{\"id\":{id},\"image\":1,\"formation\":\"f442\",\"manager\":{},\"squad\":[{}],\"squadActives\":[{}],\"kicktakers\":[{}],\"itemList\":[{}],\"bidPrices\":[{}],\"buyoutPrices\":[{}]}}",
                     p.manager,
                     list(&p.squad),
                     list(&p.actives),
                     list(&kicktakers),
-                    list(&items),
+                    list(&p.auction),
                     list(&[150; 10]),
                     list(&[300; 10]),
                 )
@@ -408,7 +435,7 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize] })
             .collect();
-        CardDb { players, managers: vec![(1000001, 14)], balls: vec![8120001], kits: vec![6300000, 6300001], badges: vec![6000000], stadiums: vec![6200000] }
+        CardDb { players, managers: vec![(1000001, 14)], balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000] }
     }
 
     #[test]
@@ -420,7 +447,14 @@ mod tests {
             ids.sort_unstable();
             ids.dedup();
             assert_eq!(ids.len(), 23);
-            assert!(!ids.contains(&0) && ids.contains(&p.captain));
+            assert!(ids.contains(&p.captain));
+            assert_eq!(p.squad.iter().filter(|&&id| id == 0).count(), 1);
+            assert_eq!(p.squad[AUCTION_SLOT], 0);
+            for id in p.auction {
+                assert!(!p.squad.contains(&id));
+                assert_eq!(db.players.iter().find(|c| c.id == id).unwrap().position, STRIKER);
+            }
+            assert_eq!(p.actives[2..4], [6300000, 6400000]);
         }
         let xml = db.icebreaker_strings();
         assert!(xml.contains("<locstring id=\"FUT_IB_CAPTAINNAME_4\">P&amp;"));
@@ -449,10 +483,14 @@ mod tests {
         assert_eq!(db.players.len(), 11048);
         let argentina = db.captain_pack(52, &[]);
         let second = db.captain_pack(52, &argentina.squad.iter().copied().filter(|&c| c != 158023).collect::<Vec<_>>());
-        assert!(second.captain == 158023 && second.squad != argentina.squad && !second.squad.contains(&0));
+        assert!(second.captain == 158023 && second.squad != argentina.squad);
+        assert_eq!(argentina.actives[..4], [6000000, 6000001, 6300000, 6400000]);
+        assert!(argentina.auction.iter().all(|&id| {
+            db.players.iter().any(|p| p.id == id && p.position == STRIKER && (65..75).contains(&p.rating))
+        }));
         assert_eq!(argentina.captain, 158023);
         assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_2\">Messi<"));
         assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_0\">Ribéry<"));
-        assert!(!argentina.squad.contains(&0));
+        assert_eq!(argentina.squad.iter().filter(|&&id| id == 0).count(), 1);
     }
 }
