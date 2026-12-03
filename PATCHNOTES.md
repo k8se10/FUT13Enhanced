@@ -30,6 +30,7 @@
 13. **Name-switch extractor.** `tools/re/switchnames.py` pulls every command/notification/enum name switch (112) from the decrypted image into `tools/re/switches.txt`.
 14. **Crash dumps.** `tools/wer_localdumps.ps1 -Action enable|disable` (elevated) makes Windows write a full dump to `dumps/crash/` when `fifa13.exe` crashes.
 15. **Crash dump analysis.** `tools/re/mdmp.py` reads exception, thread and stack streams. The game's own `FIFACrashDump_*.dmp` files were analysed and cross-checked: same fault, registers and call stack in all three.
+16. **Config audit tooling.** `tools/re/configdefaults.py` lists the config/option keys the game reads with their built-in defaults. Config reads always carry a default, so empty config maps can't crash the game. See issue #2 round 5.
 
 ### Documentation
 1. **No-empty-replies rule.** `CLAUDE.md` §6: every known command gets a fully populated reply, because the client doesn't null-check server data.
