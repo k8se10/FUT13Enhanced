@@ -5,6 +5,7 @@
 | 1 | FUT mode cannot connect: EA servers are offline | Partially Resolved |
 | 2 | Crash after login + menus show raw SDB_* string ids | Resolved |
 | 3 | Online features report "unavailable" (FUT, EAS, MOTD) | Investigating |
+| 4 | FIFA 09 Ultimate Team revival | Roadmap Idea |
 
 ---
 
@@ -320,3 +321,14 @@ Mapping each bit to its popup is the next step.
 - **Reply** (parser `0x100BFC80`): `actions` is a list of `{actionType}`. `INTRO_DONE` or `CHARITY_MATCH_PLAYED` sets the flag at `+0x20`.
 - **Served:** an empty list, the true state for a new player, so FUT's intro should run. **Waiting on a live test.**
 - Action names also in the DLL: `ICEBREAKER_{ENGLISH,FRENCH,GERMAN,ITALIAN}_CAPTAIN_SELECTED` and `ICEBREAKER_ARGENTINIAN_SELECTED`. These belong to the captain-selection intro; the server will need to store actions the game reports.
+
+---
+
+## Issue #4 — FIFA 09 Ultimate Team revival
+**Status:** Roadmap Idea
+
+- **Requested (user, 2026-12-03):** FIFA 09 UT was the first Ultimate Team, and they never got to play it.
+- **Platforms:** the mode was downloadable content for PS3 and Xbox 360 only, released 19 March 2009 ([Wikipedia](https://en.wikipedia.org/wiki/FIFA_09), [EA news](https://ea.com/news/fifa-09-ultimate-team-available-for-download)). The PC release of FIFA 09 did not get it.
+- **What that means:** the FUT 13 work doesn't carry over directly. It needs a console build and a way to run it (an emulator or console hardware), the Ultimate Team DLC itself, and fresh research into its servers. Nothing has been checked beyond the platforms.
+- **Not started.** FIFA 13 comes first.
+
