@@ -417,6 +417,11 @@ Assumptions: the end call is a non-GET under `match` whose body has
 `endReason`; the create reply's `squad` is the player's own. Not done:
 contracts and fitness going down, tournaments, season progress.
 
+### 2026-12-03 — Quick sell (static work, untested live)
+`ut/delete/game/fifa13/item?itemIds=` removes players and pays the
+quick-sell value. Assumption: `totalCredits` in the reply is the new coin
+balance, not the amount paid. Managers and club items can't be sold yet.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

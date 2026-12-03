@@ -51,7 +51,8 @@ pub struct Club {
     pub established: u64,
     pub coins: i64,
     /// Card database ids of the owned players. A card's item id is
-    /// `PLAYER_ITEM` plus its place here, so it stays with the card.
+    /// `PLAYER_ITEM` plus its place here, so it stays with the card; a sold
+    /// card leaves a 0 behind.
     pub cards: Vec<i64>,
     /// Item ids by squad place; 0 is empty.
     pub slots: [i64; 23],
@@ -195,7 +196,12 @@ impl Club {
 
     /// The card database id of a player item.
     fn card(&self, item: i64) -> Option<i64> {
-        self.cards.get(usize::try_from(item - PLAYER_ITEM).ok()?).copied()
+        self.cards.get(usize::try_from(item - PLAYER_ITEM).ok()?).copied().filter(|&c| c != 0)
+    }
+
+    /// Item ids of the players still owned.
+    fn owned(&self) -> impl Iterator<Item = i64> + '_ {
+        (PLAYER_ITEM..PLAYER_ITEM + self.cards.len() as i64).filter(|&item| self.card(item).is_some())
     }
 
     fn player_item(&self, db: &CardDb, item: i64) -> String {
@@ -203,7 +209,6 @@ impl Club {
         let Some(p) = db.players.iter().find(|p| p.id == card) else {
             return self.item(item, card, "player", "free", "");
         };
-        let tier = if p.rare == 0 { 3 } else { 7 };
         let attributes: Vec<String> =
             p.attributes.iter().enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
         let zeros: Vec<String> = (0..5).map(|i| format!("{{\"index\":{i},\"value\":0}}")).collect();
@@ -213,7 +218,7 @@ impl Club {
             p.rating,
             p.rare,
             p.team,
-            p.rating * tier / 10,
+            discard_value(p),
             attributes.join(","),
             zeros = zeros.join(","),
         );
@@ -366,6 +371,28 @@ impl Club {
         ))
     }
 
+    /// Quick sell: each owned player listed leaves the club and the squad,
+    /// and pays 0.3, 1.5 or 4 times the rating by tier (rare: 0.75, 3.5, 8).
+    fn discard(&mut self, db: &CardDb, items: &[i64]) {
+        for &item in items {
+            let Some(card) = self.card(item) else { continue };
+            self.coins += db.players.iter().find(|p| p.id == card).map_or(0, discard_value);
+            self.cards[(item - PLAYER_ITEM) as usize] = 0;
+            for slot in self.slots.iter_mut().filter(|s| **s == item) {
+                *slot = 0;
+            }
+        }
+        let fallback = self.slots.iter().copied().find(|&s| s != 0).unwrap_or(0);
+        if self.card(self.captain).is_none() {
+            self.captain = fallback;
+        }
+        for i in 0..self.kicktakers.len() {
+            if self.card(self.kicktakers[i]).is_none() {
+                self.kicktakers[i] = fallback;
+            }
+        }
+    }
+
     /// Club search (`ut/<game>/club`, `FutStickerBookSearchServerResponse`
     /// `itemData`): owned players, paged by `start` and `count`. The values
     /// of `type` are not traced; other card types give an empty list.
@@ -374,10 +401,12 @@ impl Club {
         let players = matches!(param("type"), None | Some("player" | "1"));
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
         let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
-        let items: Vec<String> = (0..if players { self.cards.len() } else { 0 })
+        let items: Vec<String> = self
+            .owned()
+            .filter(|_| players)
             .skip(start)
             .take(count)
-            .map(|i| self.player_item(db, PLAYER_ITEM + i as i64))
+            .map(|item| self.player_item(db, item))
             .collect();
         format!("{{\"itemData\":[{}]}}", items.join(","))
     }
@@ -401,8 +430,7 @@ impl Club {
 
     /// `FutCreateUserServerResponse` (parser 0x100CB3F0).
     fn created(&self, db: &CardDb) -> String {
-        let mut starter: Vec<String> =
-            (0..self.cards.len()).map(|i| self.player_item(db, PLAYER_ITEM + i as i64)).collect();
+        let mut starter: Vec<String> = self.owned().map(|item| self.player_item(db, item)).collect();
         starter.push(self.manager_item());
         starter.extend(self.active_items());
         format!(
@@ -420,9 +448,23 @@ impl Club {
         format!(
             "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
-            self.cards.len(),
+            self.owned().count(),
         )
     }
+}
+
+/// Quick sell value (re_notes/fut13_game_design.md), in coins.
+fn discard_value(p: &Player) -> i64 {
+    // In tenths of the rating.
+    let tenths = match (p.rating, p.rare != 0) {
+        (..65, false) => 3,
+        (..65, true) => 7,
+        (65..75, false) => 15,
+        (65..75, true) => 35,
+        (_, false) => 40,
+        (_, true) => 80,
+    };
+    p.rating * tenths / 10
 }
 
 const USER_DATA: &str = "{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"accountResetCount\":0}";
@@ -472,6 +514,19 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             let _ = std::fs::remove_file(file.with_extension(format!("{name}.json")));
         }
         return json("{}".into());
+    }
+    // Quick sell (`?itemIds=` from 0x100C9988). `totalCredits` is taken to
+    // be the new balance.
+    if let Some(rest) = path.strip_prefix("/futweb/ut/delete/game/fifa13/item") {
+        let mut club = Club::load(file)?;
+        let ids = query.split('&').find_map(|p| p.strip_prefix("itemIds=")).or_else(|| rest.strip_prefix('/'))?;
+        let ids: Vec<i64> = ids.split(',').filter_map(|v| v.parse().ok()).collect();
+        club.discard(db, &ids);
+        if let Err(e) = club.save(file) {
+            eprintln!("could not save the club: {e}");
+            return None;
+        }
+        return json(format!("{{\"totalCredits\":{}}}", club.coins));
     }
     let call = path.strip_prefix("/futweb/ut/game/fifa13/")?;
     let club = Club::load(file);
@@ -674,6 +729,14 @@ mod tests {
         let after = Club::load(&file).unwrap();
         assert_eq!((after.won, after.coins), (1, START_COINS + 367));
         let club = after;
+
+        // Quick selling pays 0.3 x 55 = 16 and empties the squad place.
+        let sold = club.slots[1];
+        let reply = route_at(&file, &db, "POST", &format!("/futweb/ut/delete/game/fifa13/item?itemIds={sold},{sold}"), "").unwrap();
+        assert_eq!(reply.body, format!("{{\"totalCredits\":{}}}", club.coins + 16));
+        let club = Club::load(&file).unwrap();
+        assert!(!club.slots.contains(&sold) && club.captain != sold);
+        assert_eq!(club.owned().count(), STARTERS - 1);
 
         // Creating again keeps the first club.
         route_at(&file, &db, "POST", user, "{\"clubName\":\"Other\"}").unwrap();

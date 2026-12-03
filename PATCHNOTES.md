@@ -11,6 +11,7 @@
 4. **Football Club replies (untested live).** The game's Football Club calls, which all failed before, are now answered.
 5. **Squad changes are saved (untested live).** Swaps, formation, captain, kick takers and squad name now persist, and the club search lists your players.
 6. **Match coins and your record (untested live).** Finishing a match now pays coins and counts the win, draw or loss; leaving early pays nothing.
+7. **Quick sell (untested live).** Selling a player removes it from your club and squad and adds its quick-sell value to your coins.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
