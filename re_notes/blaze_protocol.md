@@ -4,7 +4,7 @@ What's confirmed live against `fifa13.exe`, and what's still assumed. Each entry
 
 ## Transport
 - **Redirector:** `gosredirector.ea.com:42127`, SSLv3, RC4-SHA preferred. **Confirmed 2026-12-03:** the game accepts `blaze-ssl-async` 0.4.0's built-in certificate (the ProtoSSL check is passed).
-- **Main server:** wherever the redirector reply points. Our server uses `127.0.0.1:10041`, plain TCP (`SECU=0`). **Not yet confirmed live.**
+- **Main server:** wherever the redirector reply points. Our server uses `127.0.0.1:10041`, plain TCP (`SECU=0`). **Confirmed 2026-12-03:** the game accepts the reply and connects in plain TCP.
 
 ## Packet header (12 bytes, big-endian u16 fields)
 `length, component, command, error, type/flags, id`
@@ -18,22 +18,21 @@ What's confirmed live against `fifa13.exe`, and what's still assumed. Each entry
 
 ### Redirector::getServerInstance (comp 0x0005, cmd 0x0001) — 2026-12-03
 ```
-BSDK = "3.19.3.0"            Blaze SDK version
-BTIM = "Jan 18 2013 18:14:19" build time
-CLNT = "FIFA13"
-CLTP = 0                     client type
-CSKU = 4
-DSDK = "FIFAPC"
-ENV? = "1217703"             (tag 8f6972; decode in the logs)
-LSDK = "8.18.3.0"            (tag 93392b)
-NAME = "prod"                (tag 96ed80)
-PLAT? union = unset          (tag 9b0a64)
-?    = int                   (tag b2f8c0)
-SERV? = "fifa-2013-pc"       (tag ba1b65)
-?    = "Windows"             (tag c2c874)
-?    = "standardSecure_v3"   (tag c32be6)
+BSDK "3.19.3.0"  BTIM "Jan 18 2013 18:14:19"  CLNT "FIFA13"  CLTP 0  CPLT 4
+CSKU "FIFAPC"  CVER "1217703"  DSDK "8.18.3.0"  ENV "prod"  FPID union(unset)
+LOC 1701729619 ("enUS")  NAME "fifa-2013-pc"  PLAT "Windows"  PROF "standardSecure_v3"
 ```
-(The decoded tag names are printed in the server log; this list will be corrected from it.)
 
-**Our reply** (assumed layout, from the Blaze 3 ServerInstanceInfo shape):
+**Our reply** (**confirmed accepted live**):
 `ADDR union(0){ VALU{ HOST "127.0.0.1", IP 2130706433, PORT 10041 } }, SECU 0, XDNS 0`
+
+## Login sequence (captured 2026-12-03, every reply empty)
+1. `Util::preAuth` (0x0009/0x0007): `CDAT{IITO 0, LANG enUS, SVCN "fifa-2013-pc", TYPE 0}`, `CINF{...client info..., MAC}`, `FCCR{CFID "BlazeSDK"}`
+2. `Util::ping` (0x0009/0x0002), empty body. Repeats every ~15s.
+3. `Util::fetchClientConfig` (0x0009/0x0001) ×5, `CFID` = `OSDK_CORE`, `OSDK_CLIENT`, `OSDK_NUCLEUS`, `OSDK_WEBOFFER`, `OSDK_XMS_ABUSE_REPORTING`
+4. `Authentication::login` (0x0001/0x0028): `MAIL "" PASS "" TOKN "<base64 Origin token>" TYPE 1`
+5. With no persona in the login reply, `Authentication::createPersona` (0x0001/0x0050): `ORIG 0 PASS "" PNAM ""`
+6. `Authentication::loginPersona` (0x0001/0x006E): `PNAM ""`
+7. Waits ~30s (one ping), then `Authentication::logout` (0x0001/0x0046) and starts over from step 3 → "can't connect".
+
+**Round 4 replies** (assumed Blaze 3 layouts, not yet confirmed): a full preAuth (CIDS, CONF, QOSS, ...), ping `STIM`, an empty fetchClientConfig `CONF` map, login with `PLST` (one persona `FUT13Player`, id 1000001) + `SKEY`/`UID`, a createPersona `PDTL`, loginPersona session info, then the `UserSessions` notifications `UserAdded` (0x02) + `UserSessionExtendedDataUpdate` (0x01).

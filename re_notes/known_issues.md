@@ -24,3 +24,7 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 
 ### 2026-12-03 — Round 3: redirector reply + main server
 - `server/blaze` answers getServerInstance with `127.0.0.1:10041` over plain TCP. The main server logs every request and sends an empty reply to unknown ones. **Waiting on a live test** to see whether the game connects to 10041, and what it asks for next.
+
+### 2026-12-03 — Round 4: login sequence mapped
+- Redirector reply confirmed. The game connects to 10041 and runs preAuth → ping → fetchClientConfig ×5 → login (Origin token) → createPersona("") → loginPersona(""), then logs out after ~30s. Full sequence in `re_notes/blaze_protocol.md`.
+- Real replies now exist for every step, plus the UserSessions notifications sent after loginPersona (the likeliest thing the 30s wait is for). **Waiting on a live test.**

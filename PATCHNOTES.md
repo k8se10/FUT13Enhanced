@@ -13,6 +13,7 @@
 6. **Listener port override.** `server/listener.py` takes ports as arguments, so it can run beside the probe.
 7. **SSL check passed.** Confirmed live: FIFA 13 accepts `blaze-ssl-async`'s certificate. The SSLv3 handshake completes, and the first decrypted request (`Redirector::getServerInstance`) was captured. See issue #1.
 8. **Blaze server.** `server/blaze` (Rust) has a redirector on 42127 that points the game at a main Blaze server on 10041, a TDF codec tested against the real capture, and full decoded logging. Unknown commands get an empty reply and are logged, so the login sequence can be mapped step by step.
+9. **Login replies.** Real replies for preAuth, ping, fetchClientConfig, login, createPersona and loginPersona. One local account and persona (`FUT13Player`), plus UserSessions notifications after persona login. A test checks that every reply decodes cleanly. See issue #1.
 
 ### Documentation
 1. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.
