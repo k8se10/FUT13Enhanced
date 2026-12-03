@@ -50,6 +50,70 @@ pub const VIEW_DATA: &[(&str, &str)] = &[
     ("O_PM", "OSDK_ANY"),
     ("O_MYPT", "OSDK_ANY"),
     ("O_OPPT", "OSDK_ANY"),
+    // Every other O_* id in fifa13.exe (ticker feeds, locker filters,
+    // telemetry, news, clubs...): present so no lookup returns null.
+    ("O_ARNA", "0"),
+    ("O_CLUB_GAMEMODE", "0"),
+    ("O_CLUB_MY_ID", "0"),
+    ("O_L3_FDWNLS", "0"),
+    ("O_L3_FNAME", "0"),
+    ("O_L3_FRATNG", "0"),
+    ("O_L3_FUDATE", "0"),
+    ("O_OP_DND", "0"),
+    ("O_OP_LAST_PT", "0"),
+    ("O_PRS", "0"),
+    ("O_RTP", "0"),
+    ("O_SPNS", "0"),
+    ("O_TELEMETRY", "0"),
+    ("O_TF_AFL", "0"),
+    ("O_TF_BUSCH", "0"),
+    ("O_TF_CLUBS", "0"),
+    ("O_TF_F1", "0"),
+    ("O_TF_F_CONCAC", "0"),
+    ("O_TF_F_CONFED", "0"),
+    ("O_TF_F_CONMEB", "0"),
+    ("O_TF_F_ENGLAN", "0"),
+    ("O_TF_F_EN_FAC", "0"),
+    ("O_TF_F_EN_LOW", "0"),
+    ("O_TF_F_EN_WOR", "0"),
+    ("O_TF_F_FRANCE", "0"),
+    ("O_TF_F_FRIEND", "0"),
+    ("O_TF_F_GERMAN", "0"),
+    ("O_TF_F_HOLLAN", "0"),
+    ("O_TF_F_ITALY", "0"),
+    ("O_TF_F_MEXICO", "0"),
+    ("O_TF_F_MLS", "0"),
+    ("O_TF_F_SAMERI", "0"),
+    ("O_TF_F_SCOTLA", "0"),
+    ("O_TF_F_SC_LOW", "0"),
+    ("O_TF_F_SPAIN", "0"),
+    ("O_TF_F_WORLDC", "0"),
+    ("O_TF_GAMES", "0"),
+    ("O_TF_GOLF", "0"),
+    ("O_TF_MLB", "0"),
+    ("O_TF_NASCAR", "0"),
+    ("O_TF_NBA", "0"),
+    ("O_TF_NCAAFBAL", "0"),
+    ("O_TF_NFL", "0"),
+    ("O_TF_NHL", "0"),
+    ("O_TF_NHRA", "0"),
+    ("O_TF_N_FIFA", "0"),
+    ("O_TF_N_GEN", "0"),
+    ("O_TF_N_GOLF", "0"),
+    ("O_TF_N_MLB", "0"),
+    ("O_TF_N_NBA", "0"),
+    ("O_TF_N_NBBALL", "0"),
+    ("O_TF_N_NFBALL", "0"),
+    ("O_TF_N_NFL", "0"),
+    ("O_TF_N_NHL", "0"),
+    ("O_TF_TRUCK", "0"),
+    ("O_TF_TWITTER", "0"),
+    ("O_TF_UEFA_CHA", "0"),
+    ("O_TF_UEFA_CUP", "0"),
+    ("O_TKfilter", "0"),
+    ("O_TKfriend", "0"),
+    ("O_TKsport", "0"),
+    ("O_WO_NEWS", "0"),
 ];
 
 fn list_of_structs(w: &mut Writer, tag: &str, n: usize) {
@@ -59,12 +123,37 @@ fn list_of_structs(w: &mut Writer, tag: &str, n: usize) {
     w.varint(n as i64);
 }
 
+/// FetchSettingsResponse { LSIN list<SettingInteger>, LSST list<SettingString> }.
+/// Every id is an integer setting: the crash site at 0x0069EBAE sets a bool
+/// on O_SPAMEA's setting object (vtbl+0x14), i.e. a toggle. Element types
+/// confirmed from the vector vtables' type slot [7] (LSIN/LSST = 3, struct).
+/// LSST has no entries: no id is known to be string-typed, and a duplicate
+/// id in both lists is riskier than none. MPVL (map, key/value types not
+/// confirmed) is omitted.
+pub fn write_settings(w: &mut Writer) {
+    list_of_structs(w, "LSIN", VIEW_DATA.len());
+    for (id, _) in VIEW_DATA {
+        // SettingInteger { DEF i32, HLAB, ID, LABL, LOCF bits, MPVL map, TOGG bits }
+        w.int("DEF", 0)
+            .str("HLAB", "")
+            .str("ID", id)
+            .str("LABL", id)
+            .int("LOCF", 0)
+            .int("TOGG", 0)
+            .struct_end();
+    }
+    list_of_structs(w, "LSST", 0);
+}
+
 /// FetchSettingsGroupsResponse { LGRP list<SettingGroup{ID LSET LVWS}> }.
-/// LSET is left out (element type unconfirmed). Views carry the values.
+/// LSET is list<string> (SettingGroup::mSettingList, vector type slot [7] = 1,
+/// 12-byte TdfString elements): the ids of the settings in the group.
 pub fn write_groups(w: &mut Writer) {
     list_of_structs(w, "LGRP", GROUPS.len());
     for g in GROUPS {
         w.str("ID", g);
+        let ids: Vec<&str> = VIEW_DATA.iter().map(|(id, _)| *id).collect();
+        w.str_list("LSET", &ids);
         list_of_structs(w, "LVWS", VIEWS.len());
         for v in VIEWS {
             // SettingView { ID LVDS list<SettingViewData{DEFS HLAB ID TOGG VAL}> }
@@ -76,5 +165,17 @@ pub fn write_groups(w: &mut Writer) {
             w.struct_end();
         }
         w.struct_end();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn reply_sizes() {
+        let mut g = crate::tdf::Writer::new();
+        super::write_groups(&mut g);
+        let mut s = crate::tdf::Writer::new();
+        super::write_settings(&mut s);
+        println!("groups {} bytes, settings {} bytes", g.finish().len(), s.finish().len());
     }
 }

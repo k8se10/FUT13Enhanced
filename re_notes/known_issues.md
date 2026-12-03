@@ -10,6 +10,8 @@
 ## Issue #1 — FUT mode cannot connect: EA servers are offline
 **Status:** Partially Resolved: login now completes (round 7). Post-login issues are tracked in issue #2.
 
+**Scope (user, 2026-12-03):** every symptom so far shows up in **both** online entry points: the connection at the start screen *and* the connection on entering Ultimate Team. These include "can't connect", the SDB_* id text and the crashes. Treat each fix as covering both flows, and check both when testing.
+
 EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze server and the FUT web backend.
 
 ### 2026-12-03 — Round 1
@@ -49,6 +51,8 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 ## Issue #2 — Crash after login + menus show raw SDB_* string ids
 **Status:** Investigating
 
+**Scope (user, 2026-12-03):** reproduces from **both** the start-screen connection and the Ultimate Team connection. Both run the same login → postAuth → OSDK fetch sequence (settings, configs, stats), so the crash is in the shared online-session setup, not in FUT-specific code. The crash sites support this: `0x0110D683` and `0x0069EBA0` are both OSDK settings code.
+
 Every post-login request got an empty reply. An empty `FirstTimeFlag` setting started EA account onboarding, whose menu text comes from `localizeStrings`; that reply was empty too, so raw ids showed. The game crashed about 0.2s after `userSettingsLoad(AchievementCache)`. No Windows crash dump was found. Full sequence in `re_notes/blaze_protocol.md`.
 
 ### 2026-12-03 — Round 1
@@ -82,3 +86,12 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
 - `FUT_URI` (`0x00A8F0F0`) is read as a string and opened with `ShellExecute "open"`: a web link, not the FUT backend.
 - FUT-relevant default worth noting: `FUTDYNAMICMESSAGES_URL_BASE = http://89.234.41.144:8080/onlineAssets/2012/fut` (hardcoded default, HTTP). This is a likely later FUT HTTP dependency.
 - **Next audit targets (pointer-returning lookups):** Rooms `selectViewUpdates` (room views by name), Stats `getStatGroupList`/`getKeyScopesMap`, `OSDKSettings::fetchSettings` (LSIN/LSST by id).
+
+### 2026-12-03 — Round 6: third crash, one level deeper again
+- **Live:** the `UACCT` view is now found. New crash, `FIFACrashDump_..._16.19.56.dmp`: `C0000005` at **`0x0069EBAE`**, same function `0x0069E9C0`. `view->vtbl[0x1C]("O_SPAMEA")` returns null. Next the code would call `->vtbl[0x14](bool)`, a toggle setter, so `O_SPAMEA` is an integer setting.
+- **Layout confirmed from the constructors and vector vtables (type slot `[7]`):**
+  - `FetchSettingsResponse` (ctor `0x006C8DC0`): `LSIN` = `mIntegerSettingList`, struct list, 0x68-byte elements. `LSST` = `mStringSettingList`, struct list.
+  - `SettingGroup` (ctor `0x00711850`): `LSET` = `mSettingList`, **list<string>** (type 1, 12-byte TdfString elements), naming the settings in the group. `LVWS` = `mViewList`, struct list.
+  - Cause: views resolve ids against setting objects. We sent no settings (`fetchSettings` empty) and no `LSET`, so every lookup was null.
+- **Fix:** `fetchSettings` returns all 89 non-group `O_*` ids from the image as `SettingInteger`. Every group's `LSET` lists all 89, and every view carries all 89 as view data. `LSST` is empty on purpose (no id is known to be string-typed). `MPVL` is omitted (its key/value types are unconfirmed).
+- **Size:** the groups reply is 126,078 bytes, which uses extended-length framing. The client has `RecvBuf` plus `OverflowRecvBuf` (BlazeSDK's large-frame path). This is the first frame over 64 KB we've sent, so it's worth watching. **Waiting on a live test (both entry points).**

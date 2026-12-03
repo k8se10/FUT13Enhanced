@@ -77,7 +77,7 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         (C_AUTH, 0x0014) => vec![update_account(p)],
         (C_AUTH, 0x00F2) => vec![get_email_opt_in_settings(p)],
         (C_AUTH, 0x0021) => vec![p.response(Vec::new())], // hasEntitlement: empty = has it
-        (C_OSDKSETTINGS, 0x0001) => vec![p.response(Vec::new())], // fetchSettings: no int/string settings yet
+        (C_OSDKSETTINGS, 0x0001) => vec![fetch_settings(p)],
         (C_OSDKSETTINGS, 0x0002) => vec![fetch_settings_groups(p)],
         (0x0019, 0x0006) => vec![get_lists(p)],
         (C_STATS, 0x0014) => vec![get_period_ids(p)],
@@ -378,6 +378,13 @@ fn get_email_opt_in_settings(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
+/// OSDKSettings::fetchSettings -> every setting id as an integer setting.
+fn fetch_settings(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    crate::settings::write_settings(&mut w);
+    p.response(w.finish())
+}
+
 /// OSDKSettings::fetchSettingsGroups -> every group with every view and
 /// every view-data id (see settings.rs; null lookups crash the client).
 fn fetch_settings_groups(p: &Packet) -> Packet {
@@ -609,6 +616,7 @@ mod tests {
             update_account(&req(C_AUTH, 0x14)).body,
             get_email_opt_in_settings(&req(C_AUTH, 0xF2)).body,
             fetch_settings_groups(&req(C_OSDKSETTINGS, 2)).body,
+            fetch_settings(&req(C_OSDKSETTINGS, 1)).body,
             get_lists(&req(0x0019, 6)).body,
             get_period_ids(&req(C_STATS, 0x14)).body,
             user_authenticated().body,

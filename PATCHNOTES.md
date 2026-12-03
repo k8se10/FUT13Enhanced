@@ -12,7 +12,8 @@
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
 2. **Post-login crash (likely fix).** Cross-checking the game's three crash dumps traced the crash to FIFA's OSDKSettings component. The server sent no settings groups, so a lookup of the `O_SG_TCKR` group returned null. The server now provides all six settings groups. **Not yet confirmed live.** See issue #2.
 3. **Second post-login crash (likely fix).** The next crash (`0x0069EBA0`) was the `O_SG_USER` → `UACCT` view lookup returning null. Settings groups now carry every view and setting the game uses. Friends/preferred/avoid lists and stats period ids are populated too. **Not yet confirmed live.** See issue #2.
-4. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
+4. **Third post-login crash (likely fix).** The next crash (`0x0069EBAE`) was a setting lookup returning null: the game resolves settings by id from `fetchSettings` and each group's setting list, and both were empty. The server now defines all 89 of the game's settings and lists them in every group and view. **Not yet confirmed live.** See issue #2.
+5. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
