@@ -14,8 +14,10 @@
 //! Logs: D:\FUT 13\server\logs\blaze-<unix time>.log (+ stdout)
 
 mod handlers;
+mod big;
 mod cards;
 mod club;
+mod dime;
 mod easw;
 mod http;
 mod json;

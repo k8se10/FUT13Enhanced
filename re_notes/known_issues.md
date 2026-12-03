@@ -462,13 +462,25 @@ stayed open through three server restarts, and dumps from fresh logins show 5.
 Likely cause: restarting the server under a running game. **Not confirmed:**
 retest the store with a freshly launched game.
 Also served now: `eventfeed`, `clubUser`, `auctionhouse` (empty), and pack
-artwork downloads are switched off.
+artwork downloads are switched off. (Wrong: see "Store hang: cause found".)
 
 ### 2026-12-03 — Store hang: restart theory disproved
 A fresh launch hangs the same way (dump `fifa13-stall-20261203-191845.dmp`).
 Store view state 2, filed 1, store data status 1, packs filed 1/1/2; the
 commerce engine (DIME) is in state 7, `DIME-DisconnectedSt`, with its offline
 flag (`+0x60`) set. The earlier "server restarts caused it" note is wrong.
+
+### 2026-12-03 — Store hang: cause found (static and dumps)
+The store engine disconnects because its offer query fails: it asks Origin
+about the 43 PC products in `dimecfg.xml`, and there is no Origin store to
+answer. Details in `fut_client.md`, "The store engine". Fix in the server
+(`dime.rs`): serve that file from the player's install with the PC offer ids
+blanked. **Not yet tested live.**
+
+Corrections: the "offline flag (`+0x60`)" in the last entry is set on every
+entry to that state and proves nothing; and setting the pack artwork flags to
+false did **not** stop the artwork downloads (the next session still asked for
+`packs_backgrounds_1` to `4`).
 
 ---
 

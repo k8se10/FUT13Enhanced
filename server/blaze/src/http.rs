@@ -247,6 +247,15 @@ fn route(path: &str) -> Option<Reply> {
     if path == "/fut/futBoot.xml" {
         return Some(Reply { ctype: "text/xml", headers: vec![], body: FUT_BOOT_XML.to_string() });
     }
+    if let Some(name) = path.strip_prefix("/dime/") {
+        return match crate::dime::file(name) {
+            Ok(body) => Some(Reply { ctype: "text/xml", headers: vec![], body }),
+            Err(e) => {
+                eprintln!("store file {name}: {e}");
+                None
+            }
+        };
+    }
     // "%s/v2/authentication%s" (0x006DC4F7): a suffix may follow.
     if path.starts_with("/easw/auth/v2/authentication") || path == "/easw/auth/extension" {
         return Some(easw_login());

@@ -300,26 +300,46 @@ The store view (vtable `0x10161af8`) update at `0x100306a0` sends
    at `+0x68` of an object with vtable `0x030D5520`). State 7 is entered by
    `DIME-DisconnectedState`.
 
-`displayGroupUseDefaultImage` / `useDefaultImage` true make the client fetch
-`packs/images/packs_backgrounds_%d.png`.
+The client requests `packs/images/packs_backgrounds_%d.png` whether
+`displayGroupUseDefaultImage` / `useDefaultImage` are true or false (live, both
+ways). The server has no artwork yet (404).
 
-## DIME, the store engine the FUT store waits on (2026-12-03, unresolved)
+## The store engine (DIME) the FUT store waits on (traced 2026-12-03)
 
-- State at `+0x68` of the engine (pointer at `0x03DD4718`): 5 `DIME-ReadySt`,
-  7 `DIME-DisconnectedSt`, 2 scan content, 3 query entitlements, 6 checkout.
-  Dumps taken during login (before `loginPersona` was answered) show 5; in
-  the hub it is 7.
-- Disconnected update `0x0199AF60`, event type at `[event+4]`: 2 sets offline;
-  25 with `[event+0xc] == 1` clears it; then after about 100 ticks (type 5) it
-  reconnects (`0x0199AC50`).
-- `DIME_FILES_PATH` is a client-config key the server does not send; the
-  running game still holds the placeholder. It also has
-  `file://data/store/dimecfg.xml`. Whether this matters is unknown
-  (`0x0109B140` tests it before downloading `dime_descriptions_<lang>.xml`).
-- `EA::Store::DimeManager::HandleMessage` is `0x00F20170` (message ids
-  `0xD14DE001`-`0xD14DE00C`).
+EA's store engine lives in `fifa13.exe`. Its state is at `+0x68` of the object
+at `[0x03DD4718]`: 1 load config, 2 scan content, 3 query entitlements,
+4 query offers, 5 ready, 6 checkout, 7 disconnected.
 
-Next: find what posts event types 2 and 25. They may come from the Origin SDK;
-if so the server cannot fix this, and a loader-DLL change to the store's ready
-check would be the option (binary patching: ask first). Don't touch or analyse
-DRM or crack files.
+- State classes (vtables): LoadConfig `0x30D3F28`, ScanContent `0x30D3FE8`,
+  QueryEnt `0x30D3F60`, QueryOffers `0x30D3F8C`, Ready `0x30D3FBC`,
+  Disconnected `0x30D3EF8`. Transition table `0x03CEF9BC`: `{count, initial,
+  entries}`, entry `{state, n, by-result, n, by-event}`. Events are queued.
+- Event 0 (load configuration) leads to LoadConfig from **every** state,
+  Disconnected included. Event 2 (disconnected) leaves any query state, ready
+  or checkout.
+- Disconnected sets its `+0x60` flag on every entry, so that flag says nothing
+  about how it got there.
+- Query offers (`0x19A3690`) collects the PC offer id of every product in the
+  parsed `dimecfg.xml` and enumerates them through the Origin SDK
+  (`0x1D60AD0`). Any error from that enumeration posts event 2 (`0x199FC80`).
+  With no non-empty ids it makes no call and completes.
+- In the stuck game: both queries enabled (`+0x51`, `+0x52`), offers still
+  requested (`+0x55` = 1), entitlements done, "online" flag `+0x218` = 1, and
+  45 products parsed with 43 PC offer ids (all the real-money FUT packs and
+  unlocks).
+
+Loading a config (`0x19A0B20`): it must parse and, once one is loaded, have a
+**higher** `fileVersion` (the installed one is 10; equal or lower is ignored).
+
+Where the file comes from (`cfgrouting.xml` in `data7.big`): services
+`dimecfg`, `storecfg`, `storedesc` are downloads under the client-config key
+`DIME_FILES_PATH`; the `...local` twins read `data/store/` in the install.
+The loader (`0x009165E0`) uses the download when online unless
+`USE_LOCAL_CFGFILES` is set (default 0). `0x010F2900` also downloads
+`<path>dimecfg.xml` or `<path>dimerouting.xml`, and `0x0109B140`
+`<path>dime_descriptions_<lang>.xml`.
+
+The server (`dime.rs`) sends `DIME_FILES_PATH` and serves the installed files,
+`dimecfg.xml` with the PC offer ids blanked and the version raised by one.
+**Not yet tested live.** Not served, format unknown: `dimerouting.xml`,
+`dime_descriptions_<lang>.xml`, `dimecfg.xml.bin` (logged 404 if requested).

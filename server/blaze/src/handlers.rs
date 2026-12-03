@@ -261,12 +261,18 @@ fn ping(p: &Packet) -> Packet {
 /// login (CardsDLL 0x10068A00, needs EASW-Session) sent nothing (issue #3
 /// round 4). Served by http.rs.
 ///
+/// DIME_FILES_PATH: where the store engine downloads `dimecfg.xml` and the
+/// store descriptions (cfgrouting.xml in data7.big, services "dimecfg",
+/// "storecfg", "storedesc"). Without it the game keeps its local copy, whose
+/// Origin products keep the engine disconnected. Served by dime.rs.
+///
 /// FUT_RS4_BASE_URL: base of FUT's own web API (CardsDLL 0x10052910; calls
 /// are `<base>ut/auth`, `<base>ut/<id>/user`, ...). Default
 /// `http://easw.easports.com:8099/` is not redirected; point it here.
 const CLIENT_URLS: &[(&str, &str)] = &[
     ("FUTBOOTCFGFILE_URL", "http://127.0.0.1/fut/futBoot.xml"),
     ("FUT_RS4_BASE_URL", "http://127.0.0.1/futweb/"),
+    ("DIME_FILES_PATH", "http://127.0.0.1/dime/"),
     // FUT's content server (captain packs, card data): the DLL appends
     // "/fut/" (CardsDLL 0x10052C99), defaulting to EA's dead content host.
     ("FUTDYNAMICMESSAGES_URL_BASE", "http://127.0.0.1/content"),

@@ -36,11 +36,11 @@
 19. **Error on entering Ultimate Team with a club (untested live).** The server now answers the two requests the game makes on entry that it was missing: your user data and whether a store purchase is waiting.
 20. **Naming your club failed (untested live).** The server now saves the new name and abbreviation.
 21. **Error after naming your club (untested live).** The game asks for unassigned cards at `purchased/items`, not the path the server had; the same fix covers opening a store pack. Team of the Week data is now kept too.
-22. **Hub requests with no answer (untested live).** The event feed, your friends' club info and an empty transfer market search are answered, and the store no longer asks the server for pack artwork the game already has.
+22. **Hub requests with no answer (untested live).** The event feed, your friends' club info and an empty transfer market search are answered.
+23. **Store stuck on "updating catalogue" (untested live).** The game's store engine was asking EA's Origin about real-money products and gave up when nothing answered. The server now gives it your own copy of the store list with those products removed, read from your install; FIFA Points stay free.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
-2. **The store hangs on "updating catalogue".** The game's own store engine thinks it is offline and the store waits for it to be ready. Restarting the server was not the cause, as first suspected: a freshly launched game does the same.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
@@ -86,3 +86,4 @@
 18. **Architecture notes.** The new server modules and saved files, in `CLAUDE.md` and `AGENTS.md`.
 19. **Special cards.** FUT's card database holds only base cards, so special versions must be made by the server. In `re_notes/fut_client.md`.
 20. **Removed the rule against restarting the server under a running game.** It rested on the disproved theory.
+21. **Correction: pack artwork.** An earlier note said the store no longer asks the server for pack artwork. It still does, and the server has none yet, so packs may show without a picture.

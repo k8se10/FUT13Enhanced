@@ -2,16 +2,13 @@
 //! install (`dlc/dlc_CardsDLL/dlc/cards0.big`, opened read-only). Nothing of
 //! EA's is shipped or copied into the project.
 //!
-//! The archive is BIG4; the two entries used are a t3db database and its
-//! XML schema, both stored uncompressed. Python twin: `tools/re/t3db.py`.
+//! The two entries used are a t3db database and its XML schema, read by
+//! `big.rs`. Python twin: `tools/re/t3db.py`.
 
 use std::collections::HashMap;
-use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-const DEFAULT_GAME_DIR: &str = r"D:\FIFA 13\Game";
 const BIG_PATH: &str = "dlc/dlc_CardsDLL/dlc/cards0.big";
 const DB_ENTRY: &str = "data/db/cards_ng_db.db";
 const META_ENTRY: &str = "data/db/cards_ng_db-meta.xml";
@@ -69,7 +66,7 @@ static DB: OnceLock<Option<CardDb>> = OnceLock::new();
 
 /// Load the catalogue once. `Err` explains why FUT card content can't be served.
 pub fn init() -> Result<&'static CardDb, String> {
-    let dir = std::env::var_os("FIFA13_GAME_DIR").map(PathBuf::from).unwrap_or_else(|| DEFAULT_GAME_DIR.into());
+    let dir = crate::big::game_dir();
     let mut error = None;
     let db = DB.get_or_init(|| match load(dir.join(BIG_PATH)) {
         Ok(db) => Some(db),
@@ -86,36 +83,9 @@ pub fn db() -> Option<&'static CardDb> {
 }
 
 fn load(path: PathBuf) -> Result<CardDb, String> {
-    let fail = |e: std::io::Error| format!("{}: {e}", path.display());
-    let mut file = File::open(&path).map_err(fail)?;
-    let mut head = [0u8; 16];
-    file.read_exact(&mut head).map_err(fail)?;
-    if &head[..3] != b"BIG" {
-        return Err(format!("{}: not a BIG archive", path.display()));
-    }
-    let count = u32::from_be_bytes(head[8..12].try_into().unwrap()) as usize;
-    let mut table = Vec::new();
-    (&mut file).take(count as u64 * 128).read_to_end(&mut table).map_err(fail)?;
-
-    let mut slices = HashMap::new();
-    let mut pos = 0;
-    for _ in 0..count {
-        let rec = table.get(pos..pos + 8).ok_or("BIG table is truncated")?;
-        let off = u32::from_be_bytes(rec[..4].try_into().unwrap());
-        let size = u32::from_be_bytes(rec[4..].try_into().unwrap());
-        let len = table[pos + 8..].iter().position(|&b| b == 0).ok_or("BIG name unterminated")?;
-        let name = String::from_utf8_lossy(&table[pos + 8..pos + 8 + len]).into_owned();
-        slices.insert(name, (off, size));
-        pos += 8 + len + 1;
-    }
-    let mut entry = |name: &str| -> Result<Vec<u8>, String> {
-        let &(off, size) = slices.get(name).ok_or_else(|| format!("{name} not in the archive"))?;
-        let mut buf = vec![0u8; size as usize];
-        file.seek(SeekFrom::Start(off.into())).and_then(|_| file.read_exact(&mut buf)).map_err(|e| format!("{name}: {e}"))?;
-        Ok(buf)
-    };
-    let db = entry(DB_ENTRY)?;
-    let meta = entry(META_ENTRY)?;
+    let mut entries = crate::big::read(&path, &[DB_ENTRY, META_ENTRY])?;
+    let meta = entries.pop().unwrap_or_default();
+    let db = entries.pop().unwrap_or_default();
     parse(&db, &String::from_utf8_lossy(&meta))
 }
 
@@ -490,7 +460,7 @@ mod tests {
     /// Runs against the real install when there is one.
     #[test]
     fn reads_the_installed_card_database() {
-        let path = PathBuf::from(DEFAULT_GAME_DIR).join(BIG_PATH);
+        let path = crate::big::game_dir().join(BIG_PATH);
         if !path.exists() {
             return;
         }
