@@ -51,8 +51,33 @@ class Db:
         fields.sort(key=lambda f: f[2])
         return fields, rec_size, n_valid, pos, strlen
 
+    def huffman(self, tree, at):
+        """One compressed string: a length byte, then bits (MSB first) walked
+        through a tree of 4-byte nodes (child, leaf) x 2. UTF-8."""
+        length, out, node = self.d[at], bytearray(), 0
+        while len(out) < length:
+            at += 1
+            for b in range(7, -1, -1):
+                bit = self.d[at] >> b & 1
+                child, leaf = tree[node * 4 + 2 * bit], tree[node * 4 + 2 * bit + 1]
+                if child:
+                    node = child
+                else:
+                    out.append(leaf)
+                    node = 0
+                    if len(out) == length:
+                        break
+        return out.decode("utf-8", "replace")
+
     def rows(self, name):
         fields, rec_size, n_valid, pos, _ = self.header(name)
+        block = pos + n_valid * rec_size
+        compressed = [bit for _, ftype, bit, _, _ in fields if ftype in (13, 14)]
+        offsets = [
+            struct.unpack_from("<i", self.d, pos + r * rec_size + bit // 8)[0]
+            for r in range(n_valid) for bit in compressed
+        ]
+        tree = self.d[block: block + min((o for o in offsets if o >= 0), default=0)]
         for r in range(n_valid):
             rec = self.d[pos + r * rec_size: pos + (r + 1) * rec_size]
             bits = int.from_bytes(rec, "little")
@@ -65,7 +90,10 @@ class Db:
                     row[fname] = ((bits >> bit) & ((1 << depth) - 1)) + low
                 elif ftype == 4:
                     row[fname] = struct.unpack_from("<f", rec, bit // 8)[0]
-                else:  # compressed strings and others: not decoded
+                elif ftype == 13:
+                    off = struct.unpack_from("<i", rec, bit // 8)[0]
+                    row[fname] = self.huffman(tree, block + off) if off >= 0 else ""
+                else:  # other types: not decoded
                     row[fname] = None
             yield row
 

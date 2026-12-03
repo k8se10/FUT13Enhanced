@@ -28,6 +28,8 @@ const SQUAD_SLOTS: [i64; 23] =
 
 pub struct Player {
     pub id: i64,
+    /// Common name if the player has one, else surname.
+    pub name: String,
     pub nation: i64,
     pub rating: i64,
     pub position: i64,
@@ -145,8 +147,15 @@ fn bits(rec: &[u8], bit: usize, depth: usize) -> u64 {
     })
 }
 
-/// The integer columns `want` of every record of table `name`.
-fn rows<const N: usize>(db: &[u8], meta: &HashMap<String, Table>, name: &str, want: [&str; N]) -> Result<Vec<[i64; N]>, String> {
+struct Located<const N: usize> {
+    /// (bit offset, bit depth, range low) of each wanted column
+    columns: [(usize, usize, i64); N],
+    first: usize,
+    rec_size: usize,
+    valid: usize,
+}
+
+fn locate<const N: usize>(db: &[u8], meta: &HashMap<String, Table>, name: &str, want: [&str; N]) -> Result<Located<N>, String> {
     let count = le32(db, 16)?;
     let base = 24 + count * 8 + 4;
     for i in 0..count {
@@ -170,17 +179,75 @@ fn rows<const N: usize>(db: &[u8], meta: &HashMap<String, Table>, name: &str, wa
             return Err(format!("{name} has no column {}", want[missing]));
         }
         let first = at + 36 + n_fields * 16;
-        return (0..valid)
-            .map(|r| {
-                let rec = db.get(first + r * rec_size..first + (r + 1) * rec_size).ok_or("database truncated")?;
-                Ok(columns.map(|c| {
-                    let (bit, depth, low) = c.unwrap();
-                    bits(rec, bit, depth) as i64 + low
-                }))
-            })
-            .collect();
+        return Ok(Located { columns: columns.map(Option::unwrap), first, rec_size, valid });
     }
     Err(format!("table {name} not found"))
+}
+
+fn record<'a, const N: usize>(db: &'a [u8], t: &Located<N>, r: usize) -> Result<&'a [u8], String> {
+    db.get(t.first + r * t.rec_size..t.first + (r + 1) * t.rec_size).ok_or_else(|| "database truncated".into())
+}
+
+/// The integer columns `want` of every record of table `name`.
+fn rows<const N: usize>(db: &[u8], meta: &HashMap<String, Table>, name: &str, want: [&str; N]) -> Result<Vec<[i64; N]>, String> {
+    let t = locate(db, meta, name, want)?;
+    (0..t.valid)
+        .map(|r| {
+            let rec = record(db, &t, r)?;
+            Ok(t.columns.map(|(bit, depth, low)| bits(rec, bit, depth) as i64 + low))
+        })
+        .collect()
+}
+
+/// The compressed-string columns `want` of every record. A record holds an
+/// offset into the block after the records: a Huffman tree (4 bytes a node:
+/// child, leaf for each bit; the tree ends where the first string starts),
+/// then each string as a length byte and bits, most significant first.
+/// The decoded bytes are UTF-8.
+fn strings<const N: usize>(db: &[u8], meta: &HashMap<String, Table>, name: &str, want: [&str; N]) -> Result<Vec<[String; N]>, String> {
+    let t = locate(db, meta, name, want)?;
+    let block = t.first + t.valid * t.rec_size;
+    let mut offsets = Vec::with_capacity(t.valid);
+    for r in 0..t.valid {
+        let rec = record(db, &t, r)?;
+        offsets.push(t.columns.map(|(bit, _, _)| le32(rec, bit / 8).map_or(-1, |v| v as u32 as i32 as i64)));
+    }
+    let tree_len = offsets.iter().flatten().copied().filter(|&o| o >= 0).min().unwrap_or(0) as usize;
+    let tree = db.get(block..block + tree_len).ok_or("string block truncated")?;
+    let decode = |off: i64| -> Result<String, String> {
+        if off < 0 {
+            return Ok(String::new());
+        }
+        let mut at = block + off as usize;
+        let len = *db.get(at).ok_or("string truncated")? as usize;
+        let mut out = Vec::with_capacity(len);
+        let mut node = 0usize;
+        while out.len() < len {
+            at += 1;
+            let byte = *db.get(at).ok_or("string truncated")?;
+            for b in (0..8).rev() {
+                let pair = node * 4 + 2 * usize::from(byte >> b & 1);
+                let &[child, leaf] = tree.get(pair..pair + 2).ok_or("bad string tree")? else { unreachable!() };
+                if child == 0 {
+                    out.push(leaf);
+                    node = 0;
+                    if out.len() == len {
+                        break;
+                    }
+                } else {
+                    node = usize::from(child);
+                }
+            }
+        }
+        Ok(String::from_utf8_lossy(&out).into_owned())
+    };
+    offsets.into_iter().map(|row| {
+        let mut out: [String; N] = std::array::from_fn(|_| String::new());
+        for (slot, off) in out.iter_mut().zip(row) {
+            *slot = decode(off)?;
+        }
+        Ok(out)
+    }).collect()
 }
 
 fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
@@ -191,10 +258,15 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
     let ids = |table: &str| -> Result<Vec<i64>, String> {
         Ok(rows(db, &meta, table, ["carddbid"])?.into_iter().map(|[id]| id).collect())
     };
+    let names = strings(db, &meta, "fcc_playercards", ["lastname", "commonname"])?;
     let out = CardDb {
         players: rows(db, &meta, "fcc_playercards", ["carddbid", "nation", "rating", "preferredposition"])?
             .into_iter()
-            .map(|[id, nation, rating, position]| Player { id, nation, rating, position })
+            .zip(names)
+            .map(|([id, nation, rating, position], [last, common])| {
+                let name = if common.is_empty() { last } else { common };
+                Player { id, name, nation, rating, position }
+            })
             .collect(),
         managers: rows(db, &meta, "managercards", ["carddbid", "nation"])?.into_iter().map(|[id, n]| (id, n)).collect(),
         balls: ids("fcc_balls")?,
@@ -264,6 +336,23 @@ impl CardDb {
         CaptainPack { squad, captain: captain.id, manager, actives }
     }
 
+    /// `loc/PC/icebreaker.<LANG>.xml`, parsed by CardsDLL 0x10155E60 /
+    /// 0x10155D10: `message_set target="fut-locstrings"` holding
+    /// `locstring id=...` elements. The captain names are the server's.
+    pub fn icebreaker_strings(&self) -> String {
+        let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        let entries: String = CAPTAIN_NATIONS
+            .iter()
+            .enumerate()
+            .map(|(i, &nation)| {
+                let captain = self.captain_pack(nation).captain;
+                let name = self.players.iter().find(|p| p.id == captain).map_or("Captain", |p| &p.name);
+                format!("<locstring id=\"FUT_IB_CAPTAINNAME_{i}\">{}</locstring>", escape(name))
+            })
+            .collect();
+        loc_file(&entries)
+    }
+
     /// `packs/icebreaker/icebreakerpacklist.json`, parsed by CardsDLL
     /// 0x10159F40 / 0x10159AB0. Card ids resolve as `id & 0xFFFFFF` in the
     /// client's own database (0x1005660E). Array lengths are the parser's
@@ -297,13 +386,18 @@ impl CardDb {
     }
 }
 
+/// A FUT server text file around `entries`.
+pub fn loc_file(entries: &str) -> String {
+    format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><message_set target=\"fut-locstrings\">{entries}</message_set>")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn fake() -> CardDb {
         let players = (1..=200)
-            .map(|id| Player { id, nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize] })
+            .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize] })
             .collect();
         CardDb { players, managers: vec![(1000001, 14)], balls: vec![8120001], kits: vec![6300000, 6300001], badges: vec![6000000], stadiums: vec![6200000] }
     }
@@ -319,6 +413,8 @@ mod tests {
             assert_eq!(ids.len(), 23);
             assert!(!ids.contains(&0) && ids.contains(&p.captain));
         }
+        let xml = db.icebreaker_strings();
+        assert!(xml.contains("<locstring id=\"FUT_IB_CAPTAINNAME_4\">P&amp;"));
         let json = db.icebreaker_pack_list();
         assert_eq!(json.matches("\"formation\":\"f442\"").count(), 5);
     }
@@ -341,6 +437,8 @@ mod tests {
         assert_eq!(db.players.len(), 11048);
         let argentina = db.captain_pack(52);
         assert_eq!(argentina.captain, 158023);
+        assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_2\">Messi<"));
+        assert!(db.icebreaker_strings().contains("FUT_IB_CAPTAINNAME_0\">Ribéry<"));
         assert!(!argentina.squad.contains(&0));
     }
 }

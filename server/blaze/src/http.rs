@@ -213,8 +213,32 @@ fn fut_match_reset() -> Reply {
 /// is a list of `{actionType}`; `INTRO_DONE` or `CHARITY_MATCH_PLAYED`
 /// sets the flag at +0x20. A new player has done neither, so the list is
 /// truthfully empty (the parser checks for end-of-list first, 0x100BFD23).
-fn fut_user_actions() -> Reply {
-    Reply { ctype: "application/json", headers: vec![], body: "{\"actions\":[]}".to_string() }
+fn fut_user_actions(done: &[String]) -> Reply {
+    let list: Vec<String> = done.iter().map(|a| format!("{{\"actionType\":\"{a}\"}}")).collect();
+    Reply { ctype: "application/json", headers: vec![], body: format!("{{\"actions\":[{}]}}", list.join(",")) }
+}
+
+/// User actions the game has reported, one per line, kept across sessions.
+const ACTIONS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_actions.txt");
+
+fn stored_actions(path: &str) -> Vec<String> {
+    std::fs::read_to_string(path).map(|s| s.lines().map(str::to_string).collect()).unwrap_or_default()
+}
+
+/// Record an action once. Only the client's own `A-Z0-9_` names are kept.
+fn record_action(path: &str, name: &str) -> std::io::Result<()> {
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') {
+        return Ok(());
+    }
+    let mut all = stored_actions(path);
+    if !all.iter().any(|a| a == name) {
+        all.push(name.to_string());
+        if let Some(dir) = std::path::Path::new(path).parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(path, all.join("\n") + "\n")?;
+    }
+    Ok(())
 }
 
 /// Route a request path (query string ignored) to its reply.
@@ -244,7 +268,26 @@ fn route(path: &str) -> Option<Reply> {
         return Some(Reply { ctype: "application/json", headers: vec![], body });
     }
     if path == "/futweb/ut/game/fifa13/user/action" {
-        return Some(fut_user_actions());
+        return Some(fut_user_actions(&stored_actions(ACTIONS_FILE)));
+    }
+    // `user/action/<NAME>` (0x10052F50): its reply class has no parser.
+    if let Some(name) = path.strip_prefix("/futweb/ut/game/fifa13/user/action/") {
+        if let Err(e) = record_action(ACTIONS_FILE, name) {
+            eprintln!("could not save user action {name}: {e}");
+        }
+        return Some(fut_ok());
+    }
+    if let Some(file) = path.strip_prefix("/content/fut/loc/PC/") {
+        // Text files, any language. No leaderboard categories are offered
+        // yet, so that file has no strings to define.
+        let body = if file.starts_with("icebreaker.") {
+            crate::cards::db()?.icebreaker_strings()
+        } else if file.starts_with("leaderboards.") {
+            crate::cards::loc_file("")
+        } else {
+            return None;
+        };
+        return Some(Reply { ctype: "text/xml", headers: vec![], body });
     }
     if path == "/futweb/ut/game/fifa13/settings" {
         return Some(fut_settings());
@@ -435,7 +478,15 @@ mod tests {
         assert!(q.body.contains("\"question\":1") && q.body.contains("\"attempts\":5"));
         assert_eq!(route("/futweb/ut/game/fifa13/phishing/validate?deviceId=1&answer=x").unwrap().body, "{}");
         assert!(route("/futweb/ut/delete/auth").is_some());
-        assert_eq!(route("/futweb/ut/game/fifa13/user/action?actionType=").unwrap().body, "{\"actions\":[]}");
+        assert_eq!(fut_user_actions(&[]).body, "{\"actions\":[]}");
+        let file = std::env::temp_dir().join(format!("fut13-actions-{}.txt", std::process::id()));
+        let file = file.to_str().unwrap();
+        record_action(file, "INTRO_DONE").unwrap();
+        record_action(file, "INTRO_DONE").unwrap();
+        record_action(file, "bad name\n").unwrap();
+        assert_eq!(stored_actions(file), ["INTRO_DONE"]);
+        assert_eq!(fut_user_actions(&stored_actions(file)).body, "{\"actions\":[{\"actionType\":\"INTRO_DONE\"}]}");
+        std::fs::remove_file(file).unwrap();
         let h = route("/futweb/ut/game/fifa13/user/historical").unwrap().body;
         assert!(h.contains("\"isReturningUser\":false") && h.contains("\"clubName\":\"FUT13 FC\""));
         assert_eq!(route("/futweb/ut/game/fifa13/match/reset").unwrap().body, "{\"reset\":false}");
