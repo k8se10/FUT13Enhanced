@@ -125,11 +125,12 @@ fn entry(
     )
 }
 
-/// The ids a request names, in its path or in `tradeId=` / `idList=`.
+/// The ids a request names, in its path or in `tradeIds=` (the card detail
+/// screen, 0x100C3B43), `tradeId=` or `idList=`.
 fn ids(call: &str, query: &str) -> Vec<i64> {
     let named = query
         .split('&')
-        .filter_map(|p| p.strip_prefix("tradeId=").or_else(|| p.strip_prefix("idList=")))
+        .filter_map(|p| ["tradeIds=", "tradeId=", "idList="].iter().find_map(|key| p.strip_prefix(key)))
         .flat_map(|v| v.split(','));
     call.split('/').chain(named).filter_map(|v| v.parse().ok()).collect()
 }
@@ -391,6 +392,10 @@ impl Club {
                         None => market::find(db, id, now).and_then(|l| self.market_entry(db, &l, now)),
                     })
                     .collect();
+                // An empty list crashes the game (live, 2026-12-03).
+                if entries.is_empty() {
+                    return refuse(NO_TRADE.0, NO_TRADE.1);
+                }
                 json(format!("{{\"credits\":{},\"auctionInfo\":[{}]}}", self.coins, entries.join(",")))
             }
             _ if call == "trade" || call.starts_with("trade/") => {
@@ -423,12 +428,14 @@ impl Club {
     }
 
     /// The hub's `tradePile` and `watchlist` counts.
-    pub(super) fn market_summary(&self, now: u64) -> String {
+    pub(super) fn market_summary(&self, db: &CardDb, now: u64) -> String {
         let selling = self.sales.iter().filter(|s| s.active(now)).count();
+        // The Transfer Market tile's live auction count.
+        let live = market::live(db, now) + selling;
         let sold = self.sales.iter().filter(|s| s.sold != 0).count();
         let of = |state: i64| self.watches.iter().filter(|w| w.state == state).count();
         format!(
-            "\"auctionCount\":{selling},\"tradePile\":{{\"count\":{},\"selling\":{selling},\"sold\":{sold},\"notification\":{sold}}},\"watchlist\":{{\"count\":{},\"winning\":{},\"outbid\":{},\"notification\":{}}}",
+            "\"auctionCount\":{live},\"tradePile\":{{\"count\":{},\"selling\":{selling},\"sold\":{sold},\"notification\":{sold}}},\"watchlist\":{{\"count\":{},\"winning\":{},\"outbid\":{},\"notification\":{}}}",
             self.sales.len(),
             self.watches.len(),
             of(LEADING),
@@ -459,6 +466,19 @@ mod tests {
             let (more, _) = market::search(db, &market::Search::parse("start=500&num=1"), NOW);
             more[0].clone()
         })
+    }
+
+    #[test]
+    fn the_card_detail_request_finds_its_listing() {
+        let db = fake();
+        let mut club = club(&db);
+        let l = first_listing(&db);
+        // The path and query the game sent before it crashed on an empty list.
+        let query = format!("tradeIds={}", l.trade_id);
+        let reply = club.market(&db, "GET", "trade", &query, "", NOW).unwrap();
+        assert!(reply.body.contains(&format!("\"tradeId\":{}", l.trade_id)), "{}", reply.body);
+        let unknown = club.market(&db, "GET", "trade", "tradeIds=99", "", NOW).unwrap();
+        assert!(unknown.headers[0].1.starts_with("478"));
     }
 
     #[test]
@@ -530,7 +550,7 @@ mod tests {
         club.settle(&db, NOW + 3_601);
         assert_eq!(club.coins, 100_000 + value - value * 5 / 100);
         assert!(club.card(item).is_none() && club.card(dear).is_some());
-        assert!(club.market_summary(NOW + 3_601).contains("\"sold\":1"));
+        assert!(club.market_summary(&db, NOW + 3_601).contains("\"sold\":1"));
         // Clearing sold items keeps the unsold one listed as expired.
         assert!(club.market_delete("trade", "", NOW + 3_601));
         assert_eq!(club.sales.len(), 1);

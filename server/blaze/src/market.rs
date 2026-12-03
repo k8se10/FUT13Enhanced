@@ -185,6 +185,11 @@ pub fn others_bid(l: &Listing, now: u64) -> i64 {
     round_price(l.starting_bid + raised).max(l.starting_bid)
 }
 
+/// How many auctions are running.
+pub fn live(db: &CardDb, now: u64) -> usize {
+    search(db, &Search::default(), now).1
+}
+
 /// What a search asks for (`?type=&start=&num=` and filters, 0x100C1780).
 #[derive(Default)]
 pub struct Search<'a> {

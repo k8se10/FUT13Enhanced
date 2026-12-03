@@ -14,6 +14,7 @@ use crate::cards::{CardDb, Player, SQUAD_SLOTS};
 use crate::handlers::PERSONA_ID;
 use crate::http::Reply;
 use crate::json::{self, Value};
+use crate::market;
 use crate::matches::{self, Outcome};
 use crate::shop;
 use std::path::Path;
@@ -771,7 +772,7 @@ impl Club {
             "{{\"squad\":{},\"clubPlayers\":{},{},\"offlineSeason\":{season},\"onlineSeason\":{season},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
             self.in_club().count(),
-            self.market_summary(now()),
+            self.market_summary(db, now()),
         )
     }
 }
@@ -946,6 +947,8 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
     }
     match call {
         "user" => json(club.user_info(db)),
+        // `FutGetUTStatsServerCallServerResponse` (parser 0x100425F0).
+        "utStats" => json(format!("{{\"auctionCount\":{},\"platform\":\"pc\"}}", market::live(db, now()))),
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
         "hub" => json(club.hub(db)),
         "squad/list" => json(club.squad_list(db)),

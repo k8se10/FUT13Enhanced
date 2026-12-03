@@ -519,3 +519,11 @@ tradeId?}]}` (`0x100CA0D0`); view `trade?idList=a,b` or `trade/<id>`; remove
 461 / 470 / 478. The exact path and method of the bid and of the deletes have
 not been seen on the wire yet, so the server accepts any shape that carries
 them.
+
+### Seen live (2026-12-03)
+
+- Selecting a search result asks `GET trade?tradeIds=<id>` (`0x1017668C`,
+  `0x100C3B43`). An empty `auctionInfo` crashed the game (null read at
+  `CardsDLL+0x7D09D`).
+- The hub's `auctionCount` is the Transfer Market tile's live auction number
+  (UI property `auctionCount`, `0x100700F0`).
