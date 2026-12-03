@@ -4,9 +4,9 @@
 //! request is captured. See re_notes/blaze_protocol.md for the confirmed
 //! request/response record.
 //!
-//! Reply layouts follow the Blaze 3 shapes used by other titles of the same
-//! SDK era. Each one is marked in blaze_protocol.md as assumed until FIFA 13
-//! is seen accepting it live.
+//! Field sets come from FIFA 13's own TDF member tables, extracted from a
+//! memory dump with tools/re/classmap.py (tools/re/classmap.txt). Class
+//! names are given in each function's doc comment.
 
 use crate::packet::Packet;
 use crate::tdf::{self, Writer};
@@ -20,9 +20,11 @@ pub const C_STATS: u16 = 0x0007;
 pub const C_UTIL: u16 = 0x0009;
 pub const C_USERSESSIONS: u16 = 0x7802;
 
-// UserSessions notification ids (Blaze 3)
+// UserSessions notification ids, confirmed from FIFA 13's own
+// notification-name switch at 0x011EA920 (decrypted image, 2026-12-03).
 const N_USER_EXTENDED_DATA_UPDATE: u16 = 0x0001;
 const N_USER_ADDED: u16 = 0x0002;
+const N_USER_AUTHENTICATED: u16 = 0x0008;
 
 /// The single local account. Fixed ids keep saves and logs stable.
 pub const ACCOUNT_ID: i64 = 1_000_001;
@@ -160,13 +162,13 @@ fn fetch_client_config(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
+/// PersonaDetails: DSNM LAST:i32 PID:i64 PLAT:enum STAS:enum XREF:u64
 fn persona_fields(w: &mut Writer) {
     w.str("DSNM", PERSONA_NAME)
         .int("LAST", now())
         .int("PID", PERSONA_ID)
         .int("STAS", 0)
-        .int("XREF", 0)
-        .int("XTYP", 0);
+        .int("XREF", 0);
 }
 
 /// Authentication::login (TYPE=1 is an Origin auth token): accept any token,
@@ -242,8 +244,27 @@ fn session_data(w: &mut Writer) {
     w.struct_end();
 }
 
-/// After loginPersona, the real server announces the user's session:
-/// UserSessions UserAdded, then UserSessionExtendedDataUpdate.
+/// UserAuthenticated (8) payload, UserSessionLoginInfo:
+/// ALOC:i32 BUID:u64 DSNM FRST:bool KEY LAST:i32 LLOG:i64 MAIL PID:i64
+/// PLAT:enum UID:i64 XREF:u64
+fn user_authenticated() -> Packet {
+    let mut w = Writer::new();
+    w.int("ALOC", 1701729619)
+        .int("BUID", PERSONA_ID)
+        .str("DSNM", PERSONA_NAME)
+        .int("FRST", 0)
+        .str("KEY", SESSION_KEY)
+        .int("LAST", now())
+        .int("LLOG", now())
+        .str("MAIL", ACCOUNT_EMAIL)
+        .int("PID", PERSONA_ID)
+        .int("UID", ACCOUNT_ID)
+        .int("XREF", 0);
+    Packet::notify(C_USERSESSIONS, N_USER_AUTHENTICATED, w.finish())
+}
+
+/// After loginPersona the server announces the user's session:
+/// UserAuthenticated (8), UserAdded (2), then UserSessionExtendedDataUpdate (1).
 fn session_notifications() -> Vec<Packet> {
     let mut added = Writer::new();
     session_data(&mut added);
@@ -255,13 +276,15 @@ fn session_notifications() -> Vec<Packet> {
         .int("EXID", 0)
         .int("ID", PERSONA_ID)
         .str("NAME", PERSONA_NAME)
+        .int("ORIG", 0)
         .struct_end();
 
     let mut ext = Writer::new();
     session_data(&mut ext);
-    ext.int("USID", PERSONA_ID);
+    ext.int("SUBS", 0).int("USID", PERSONA_ID);
 
     vec![
+        user_authenticated(),
         Packet::notify(C_USERSESSIONS, N_USER_ADDED, added.finish()),
         Packet::notify(C_USERSESSIONS, N_USER_EXTENDED_DATA_UPDATE, ext.finish()),
     ]
@@ -313,8 +336,6 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_AUTH, 0x64) => "listPersonas",
         (C_AUTH, 0x6E) => "loginPersona",
         (C_AUTH, 0x98) => "originLogin",
-        (C_USERSESSIONS, 0x01) => "UserSessionExtendedDataUpdate",
-        (C_USERSESSIONS, 0x02) => "UserAdded",
         (C_USERSESSIONS, 0x08) => "updateHardwareFlags",
         (C_USERSESSIONS, 0x14) => "updateNetworkInfo",
         _ => return format!("{comp}::0x{command:04x}"),
@@ -341,6 +362,7 @@ mod tests {
             login(&req(C_AUTH, 0x28)).body,
             create_persona(&req(C_AUTH, 0x50)).body,
             login_persona(&req(C_AUTH, 0x6E)).body,
+            user_authenticated().body,
         ];
         bodies.extend(session_notifications().into_iter().map(|p| p.body));
         for b in bodies {
@@ -348,4 +370,20 @@ mod tests {
             assert!(!s.contains("!!"), "{s}");
         }
     }
+}
+
+/// Readable names for notifications (separate id space from commands).
+/// UserSessions ids confirmed from FIFA 13's own switch at 0x011EA920.
+pub fn notify_name(component: u16, command: u16) -> String {
+    let n = match (component, command) {
+        (C_USERSESSIONS, 0x01) => "UserSessions::UserSessionExtendedDataUpdate",
+        (C_USERSESSIONS, 0x02) => "UserSessions::UserAdded",
+        (C_USERSESSIONS, 0x03) => "UserSessions::UserRemoved",
+        (C_USERSESSIONS, 0x04) => "UserSessions::UserSessionDisconnected",
+        (C_USERSESSIONS, 0x05) => "UserSessions::UserUpdated",
+        (C_USERSESSIONS, 0x08) => "UserSessions::UserAuthenticated",
+        (C_USERSESSIONS, 0x09) => "UserSessions::UserUnauthenticated",
+        _ => return format!("Notify 0x{component:04x}::0x{command:04x}"),
+    };
+    n.to_string()
 }

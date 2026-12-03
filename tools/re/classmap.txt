@@ -1,0 +1,871 @@
+AcceptCustomLegalDocRequest @ 0305E3DC [1] TURI:string
+AcceptLegalDocsRequest @ 0305DEB0 [2] PRIV:string TSUI:string
+AcceptTosRequest @ 0305DEA0 [1] TURI:string
+AccountInfo @ 03CCB540 [17] AMU:?0F ASRC:string CO:string DOB:string DTCR:string GOPT:t10 LATH:string LN:string MAIL:string PML:string RC:t03 STAS:t03 STAT:t03 TOSV:string TPOT:t10 UDU:?0F UID:t16
+AddQueuedPlayerToGameRequest @ 030606E8 [2] GID:t17 PID:u64
+AddRequest @ 0305F994 [4] COMM:string GRP:string OWNR:string SNET:struct
+AddResponse @ 0305FA40 [1] RID:int?15
+AddSurveyAnswerArgs @ 02F70E40 [4] ANUM:t14 QNUM:t14 SUID:t14 USID:t16
+AddSurveyLocaleArgs @ 02F70D1C [2] LOID:t14 SUID:t14
+AddressRemapEntry @ 03062EA4 [5] DPRT:t13 MASK:int?15 SID:int?15 SIP:int?15 SPRT:t13
+AdvanceGameStateRequest @ 03CCC8F0 [2] GID:t17 GSTA:t03
+AnswerListItem @ 02F70EEC [2] ANID:t14 TEXT:string
+Attribute @ 03062490 [2] NAME:string VALU:string
+AvailablePlayer @ 030622D8 [2] PLID:int?15 POST:int?15
+AvoidGamesRuleCriteria @ 03061358 [1] GIDL:list
+AvoidPlayersRuleCriteria @ 03061364 [6] ALST:list ASTS:list PLST:list PSET:t0C REQP:?0F TROW:map
+AwardSettings @ 0305F5D0 [5] AWCS:int?15 AWID:int?15 AWNA:string AWUR:string LAMP:map
+BanPlayerMasterRequest @ 03060820 [4] ALST:list CNTX:t13 GID:t17 PLST:list
+BanPlayerRequest @ 030607C0 [3] CNTX:t13 GID:t17 PLST:list
+BanUnbanMemberRequest @ 0305F178 [2] CLID:t17 UID:u64
+BannedListRequest @ 03060810 [1] GID:t17
+BannedListResponse @ 03060744 [3] BANM:list GID:t17 TARG:list
+BannedUserList @ 030639DC [2] BLST:list RMID:t17
+CACertificateRequest @ 03CCBEE0 [2] NAME:string PLAT:t03
+CACertificateResponse @ 03063280 [2] CERT:list UPDT:int?15
+CacheDelete @ 030628C0 [4] CAT:string CID:t16 CTYP:t0B ETYP:t0B
+CacheRowUpdate @ 03062868 [7] CAT:string CID:t16 CTYP:t0B ETYP:t0B HIDE:?0F TAGS:list UPDT:list
+CancelMatchmakingRequest @ 03061270 [4] MSID:t17 RNME:string THLS:list WGHT:int?15
+Catalog @ 0305F614 [4] CCTP:string CCUY:string CGID:string LAMP:map
+Category @ 0305F668 [7] CGID:string CTYP:string DLOC:int?15 LAMP:map PCNT:int?15 SLST:list TCTE:?0F
+CategoryAttributes @ 03063A88 [2] ATTR:map CTID:t17
+CategoryListResponse @ 0306260C [1] LIST:list
+CategorySummary @ 03062788 [13] AMSA:int?15 COTY:string DAFO:string ENTY:string ID:t13 MASA:int?15 MAXA:t13 MBMA:t13 NAME:string RATE:?0F SECU:u8/bool TAGS:?0F USAG:?0F
+CenteredLeaderboardStatsRequest @ 03064288 [10] BOTT:u8/bool CENT:t1B COUN:t14 KSUM:map LBID:t14 NAME:string POFF:t14 PRID:t14 TIME:t14 USET:t0C
+Challenge @ 02F7F650 [4] OEID:t1B OENM:string PCID:t17 STTM:int?15
+ChangeClubStringsRequest @ 0305F0E8 [4] CDSC:string CLID:t17 CNAM:string NUQN:string
+ChangeTeamIdRequest @ 03060A08 [3] GID:t17 NTID:t13 TIDX:t13
+CheckAgeReqRequest @ 0305E1E0 [6] BDAY:t14 BMON:t14 BYR:t14 CTRY:string SPAM:t11 UAGE:?0F
+CheckAgeReqResponse @ 0305E214 [2] SPAM:t11 UAGE:?0F
+CheckBanRequest @ 03061ED0 [2] LGID:int?15 USER:u64
+CheckBanResponse @ 03061EF0 [3] LGID:int?15 STAT:int?15 USER:u64
+CheckEmailRequest @ 0305E22C [2] MAIL:string NLST:list
+CheckEntryCriteriaRequest @ 03063890 [1] RMID:t17
+CheckEntryCriteriaResponse @ 030638AC [2] FCRI:string PASS:?0F
+CheckLeagueStateRequest @ 030620E4 [1] LGID:int?15
+CheckLegalDocRequest @ 0305E3EC [2] TURI:string UIOP:t09
+CheckLegalDocResponse @ 0305E35C [7] ACPT:?0F MAXS:t13 MIND:t13 MINL:t13 MINS:t13 MINU:t13 VDCH:string
+CheckOnlineStatusRequest @ 030601B0 [1] BUID:u64
+CheckoutProduct @ 0305F940 [2] PDID:string PDRN:int?15
+CheckoutProducts @ 0305F95C [2] PDLS:list WLNM:string
+CidrBlock @ 0305F978 [2] IP:string PLEN:int?15
+ClearBannedUsersRequest @ 030639F8 [1] RMID:t17
+ClientData @ 03CCD430 [4] IITO:u8/bool LANG:int?15 SVCN:string TYPE:t03
+ClientInfo @ 03CCBBE0 [10] BSDK:string BTIM:string CLNT:string CPFT:t03 CSKU:string CVER:string DSDK:string ENV:string LOC:int?15 MAC:string
+ClientMessage @ 030629D8 [4] ATTR:map FLAG:t07 STAT:int?15 TAG:int?15
+ClientMetrics @ 03CCD508 [7] UBFL:t07 UDEV:string UFLG:t13 ULRC:t14 UNAT:t13 USTA:t03 UWAN:int?15
+Club @ 0305EA60 [6] CLID:t17 CLIN:struct CLST:struct CLTG:list DMID:int?15 NAME:string
+ClubAward @ 0305EB80 [10] AWID:int?15 AWIU:string CAWI:int?15 IMCS:t14 LUDT:int?15 NLOS:int?15 NLUP:int?15 NTIE:int?15 NWIN:int?15 OPID:t17
+ClubDomain @ 03CCA238 [12] AMRP:u8/bool DMID:int?15 DNAM:string DUED:u8/bool DXGM:t13 DXIA:t13 DXIV:t13 DXMB:int?15 DXMS:t13 DXNW:t13 JITV:t0D TVAL:t0D
+ClubGameSummary @ 0305EBC0 [5] NLOS:int?15 NLUP:int?15 NTIE:int?15 NWIN:int?15 OPID:t17
+ClubInfo @ 0305E9D0 [11] AWCN:int?15 CIMC:int?15 CRTI:int?15 GMCN:int?15 LATI:int?15 LGTM:int?15 LSGR:string LSOP:t17 MSCO:map OPNM:string RVCN:int?15
+ClubLocalizedNews @ 03CCAAC8 [8] CLID:t17 NTXT:string NWCC:u64 NWFL:t07 NWID:t0C NWTY:t03 PERS:string TMST:int?15
+ClubMember @ 03CCAB38 [7] BLID:u64 CMTP:t03 MBOS:t03 META:map MSTM:int?15 PERS:string SSTE:t03
+ClubMembership @ 0305EAE0 [4] CLID:t17 DMID:int?15 MBER:struct NAME:string
+ClubMemberships @ 0305E9C4 [1] CMSL:list
+ClubMessage @ 03CCADE8 [9] CLID:t17 CLNM:string INID:int?15 INVT:t03 RECV:u64 RPRS:string SEND:u64 SPRS:string TIME:int?15
+ClubNews @ 03CCA990 [8] CLID:t17 NPRL:string NSIS:string NTXT:string NWCC:u64 NWTY:t03 PERS:string TMST:int?15
+ClubRecord @ 03CCA918 [8] BLID:u64 LUDT:int?15 PERS:string RCDC:string RCID:int?15 RCNM:string STAT:string STYP:t03
+ClubRival @ 0305EB18 [7] CLID:t17 COP1:t17 COP2:t17 COP3:t17 CRTI:int?15 LATI:int?15 META:string
+ClubSettings @ 03CCAC60 [23] ARPT:t03 BNID:int?15 CASF:t07 CLAF:t07 CLCS:struct CLD2:string CLDS:string CLMD:string CLMT:t03 CLRG:int?15 CLT2:t03 HSPW:?0F JONA:t03 LANG:string LOID:int?15 LUPD:t14 NUQN:string PLVL:int?15 PSWD:string PTNA:t03 SLVL:int?15 SPCA:t03 TMID:int?15
+ClubTickerMessage @ 0305F014 [3] TIMD:string TITX:string TSTM:int?15
+ClubsCensusData @ 0305F200 [8] CBD:map MBD:map OCD:map OCM:int?15 OMD:map TCM:int?15 TNC:int?15 TOC:int?15
+ClubsComponentInfo @ 0305EC00 [4] CLCN:int?15 CLDM:map MBCN:int?15 MBDM:map
+ClubsComponentSettings @ 0305E958 [9] AWST:list CLDS:t13 DMNS:list MXEV:t13 MXRV:t13 PUHR:t13 REST:list SOVR:t14 STRT:t14
+CommonGameReport @ 0304B7E0 [2] RVLM:u8/bool WNPK:t13
+CommonPlayerReport @ 0304B7F8 [21] CASS:t13 CGLC:t13 CORN:t13 CPSA:t13 CPSM:t13 CRAT:?02 CSAV:t13 CSHO:t13 CTKA:t13 CTKM:t13 FOUL:t13 GOAL:t13 INTC:t13 OFFS:t13 OWGL:t13 PKGL:t13 PSCT:t13 RDCD:t13 SHGL:t13 UNSC:t13 YWCD:t13
+ConfigLists @ 0305DB3C [1] LSDT:list
+ConfirmationRequest @ 03CCA394 [2] INFO:struct STST:t03
+ConfirmationResponse @ 03062508 [1] INFO:struct
+ConsoleAssociateAccountRequest @ 0305E0F8 [8] BDAY:t14 BMON:t14 BYR:t14 MORP:string PASS:string PERS:string TICK:t08 XREF:t17
+ConsoleCreateAccountRequest @ 0305E0A0 [5] CREQ:struct PERS:string PLOC:t13 TICK:t08 XREF:t17
+ConsoleCreateAccountResponse @ 03CCAD9C [2] RSLT:t03 SESS:struct
+ConsoleLoginResponse @ 0305DFC0 [6] AGUP:?0F ANON:?0F NTOS:?0F SESS:struct SPAM:?0F UNDR:?0F
+ConsumecodeRequest @ 0305DE58 [6] CDKY:?0F GNAM:string KEY:string PID:string PNID:?0F TURI:string
+ConsumecodeResponse @ 03CCB220 [9] EXRF:string KEY:string MCNT:t16 MFLG:t10 MLMT:t16 PRID:string PRMN:string STAT:t03 UID:t16
+ContentDeleteBroadcast @ 030628F0 [2] DELE:list MSET:struct
+ContentInfo @ 03CCA5F0 [27] ATTR:list BOID:t0C CCAT:string CDAT:t14 CID:t16 COID:t1B DESC:string DFMT:string EDAT:t14 EID:t1B ENAM:string GPID:t0C GURL:string HIDE:u8/bool NAME:string PERM:t03 RATE:int?15 RCNT:int?15 SIZE:t14 STTS:t03 SUBL:map TAGS:list UCNT:t14 UDAT:t14 URAT:int?15 UURL:string XID:string
+ContentInfos @ 03062580 [1] LKRS:list
+ContentReferenceRequest @ 03062520 [6] CCAT:string CID:t16 INFO:struct LKRS:list MSIZ:t14 TCNT:int?15
+ContentUpdateBroadcast @ 0306285C [1] UPDT:list
+CountMessagesForClubsRequest @ 03CCA43C [2] CIDL:list MSTY:t03
+CountMessagesForClubsResponse @ 0305F29C [1] MCMP:map
+CountMessagesRequest @ 03CCD468 [2] CLID:t17 MSTY:t03
+CountMessagesResponse @ 0305F06C [1] CUNT:int?15
+CreateAccountParameters @ 0305DC30 [14] BDAY:t14 BMON:t14 BYR:t14 CTRY:string LANG:string MAIL:string OPT1:t11 OPT3:t11 PASS:string PNAM:string PRIV:string PRNT:string PROF:struct TSUI:string
+CreateAccountResponse @ 0305DCF8 [2] PNAM:string UID:t16
+CreateCategoryRequest @ 030636E0 [12] ATTR:map CAPA:int?15 CMET:map CNAM:string CRIT:map DESC:string DNAM:string GMET:map JOIN:?0F PASS:string VNAM:string VWID:t17
+CreateCategoryResponse @ 03063788 [1] CDAT:struct
+CreateClubRequest @ 0305ECD8 [7] CLTG:list CNAM:string CSET:struct DMID:int?15 MOSC:int?15 MOSL:list RQST:struct
+CreateClubResponse @ 0305EE28 [3] CLID:t17 DIVN:int?15 SRNK:int?15
+CreateContentInfoRequest @ 03CCA458 [9] ATTR:list CCAT:string COID:t1B DESC:string EDAT:t14 NAME:string PERM:t03 SUBL:list TAGS:list
+CreateContentInfoResponse @ 030624CC [1] INFO:struct
+CreateGameRequest @ 03CCCA80 [31] ADMN:list ATTR:map BTPL:t0C CRIT:map GCTR:string GENT:t03 GNAM:string GSET:t07 GTYP:string GURL:string HNET:list IGNO:?0F MATR:map NRES:?0F NTOP:t03 PATT:map PCAP:list PGID:string PGSC:t08 PMAX:t13 PRES:t03 QCAP:t13 RGID:t17 SEAT:list SIDL:list SLOT:t03 TCAP:t13 TIDS:list TIDX:t13 VOIP:t03 VSTR:string
+CreateGameResponse @ 03060670 [1] GID:t17
+CreateGameStatus @ 0306111C [3] EVST:t07 MMSN:int?15 NOMP:int?15
+CreateLeagueRequest @ 03CCB9A8 [21] ABBR:string DESC:string DNF:t14 GAMS:t11 LFLG:t07 LOGO:t13 MAXM:t13 META:t08 NAME:string OPTS:list PASS:string PLON:t11 PTYP:t03 REP:t14 RNDS:t11 ROST:string SCHD:t03 SMET:t11 TEAM:int?15 TRPH:int?15 TTYP:t03
+CreateLeagueResponse @ 03061AB4 [1] LGID:int?15
+CreatePersonaRequest @ 0305E008 [3] ORIG:u8/bool PASS:string PNAM:string
+CreatePlaygroupRequest @ 03062C70 [2] JOIN:?0F PGRP:struct
+CreateRoomRequest @ 030637B8 [6] ATTR:map CRIT:map CTID:t17 PASS:string RCAP:t14 RNAM:string
+CreateRoomResponse @ 03063810 [1] CDAT:struct
+CreateSubContentInfoRequest @ 030624D8 [3] CCAT:string CID:t16 SUBL:list
+Cup @ 03CC7A74 [4] CID:int?15 EDIV:int?15 SDIV:int?15 TRUL:t03
+CupInfo @ 03CC7AA8 [10] CET:t16 CID:int?15 CST:t16 NCT:t16 QDIV:int?15 SID:int?15 STAT:t03 TELG:?0F TID:t14 TSTA:t03
+CustClubSettings @ 0305E91C [5] COP1:int?15 COP2:int?15 COP3:int?15 COP4:int?15 COP5:int?15
+CustomEvent @ 030618D4 [2] EVED:?06 EVTN:string
+DNFRulePrefs @ 03060FB0 [3] DNF:t16 MDNF:t16 XDNF:t16
+DNFRuleStatus @ 03060FC0 [2] MDNF:t16 XDNF:t16
+DatalessSetupContext @ 03CCC9B8 [1] DCTX:t03
+DateRange @ 030625CC [2] END:int?15 STRT:int?15
+DdpInfo @ 02F7EFF8 [6] ETIM:int?15 IURL:string OFID:t17 STIM:int?15 TITL:string TNIU:string
+DecrementUseCount @ 0305E2EC [3] UCTC:int?15 UCTR:int?15 VALU:?0F
+DecrementUseCountRequest @ 0305E310 [5] DEUC:int?15 ETAG:string GNAM:string PJID:string PRID:string
+DeleteContentRequest @ 030625B0 [4] CCAT:string CIDS:list END:int?15 STRT:int?15
+DeleteLeagueRequest @ 03061B70 [2] LGID:int?15 ONLN:t11
+DeleteUserSettingsRequest @ 03064C28 [2] KEY:string UID:u64
+DemoteToMemberRequest @ 0305EC90 [2] BLID:u64 CLID:t17
+DestroyGameListRequest @ 03060378 [1] GLID:t17
+DestroyGameRequest @ 03CCC938 [2] GID:t17 REAS:t03
+DestroyGameResponse @ 03060690 [4] GID:t17 JLEA:?0F JREQ:struct SIDL:list
+DestroyPlaygroupRequest @ 03062CE8 [1] PGID:t17
+DeviceProfileInfo @ 03CCB640 [4] DPID:t16 DPIT:t03 DPPT:t03 DTCR:string
+DisableUserAuditLoggingRequest @ 030600A4 [1] ULST:list
+DisbandClubRequest @ 0305F1B0 [1] CLID:t17
+DraftProfile @ 03062308 [3] PLRS:list RDPF:list STRT:t13
+EjectHostRequest @ 03060680 [1] GID:t17
+EnableUserAuditLoggingRequest @ 03060098 [1] ULST:list
+EndOfSeasonRolloverData @ 03CC7B38 [3] NPID:t14 OPID:t14 PTYP:t03
+EntitiesLookupByIdsRequest @ 0305FBC0 [2] EID:list TYPE:t0B
+EntitiesLookupByIdsResponse @ 0305FBB4 [1] NAME:list
+Entitlement @ 03CCD338 [16] DEVI:string GDAY:string GNAM:string ID:t17 ISCO:?0F PID:t16 PJID:string PRCA:t03 PRID:string STAT:t03 STRC:t03 TAG:string TDAY:string TYPE:t03 UCNT:int?15 VER:int?15
+Entitlements @ 0305E23C [1] NLST:list
+EntityCount @ 03063F3C [1] CNT:t14
+EntityLookupByIdRequest @ 0305FBA0 [2] EID:t1B TYPE:t0B
+EntityLookupByIdResponse @ 0305FB90 [1] NAME:string
+EntityLookupRequest @ 0305FB70 [2] NAME:string TYPE:string
+EntityLookupResponse @ 0305FB68 [1] OID:t0C
+EntityStatAggregates @ 03CCC09C [2] AGGR:list TYPE:t03
+EntityStats @ 03063C84 [4] EID:t1B ETYP:t0B POFF:t14 STAT:list
+Entry @ 0305F9D0 [5] COMM:string GRP:string OWNR:string RID:int?15 SNET:struct
+EntryCriteriaError @ 0305FBD4 [1] FCRT:string
+ExampleError @ 0305FB58 [2] MSG:string OID:t0C
+ExampleRequest @ 0305FB0C [4] NMAP:map NUM:t14 SMAP:map TEXT:string
+ExampleResponse @ 03CCBC7C [5] ENUM:t03 LIST:list MAP:map MSG:string UPRE:t03
+ExpressLoginRequest @ 0305DF08 [3] MAIL:string PASS:string PNAM:string
+FeatureGate @ 03C96CF8 [5] BITF:int?15 ENDD:t16 FEID:string GRNT:t03 STRT:t16
+FetchClientConfigRequest @ 03064868 [5] CFID:string LANG:int?15 LSID:list SMAP:map UTXT:string
+FetchConfigResponse @ 030647AC [2] CONF:map TNID:t17
+FetchContentRequest @ 030619D8 [1] COID:t0C
+FetchContentResponse @ 030618EC [2] ANVP:map EURL:string
+FetchExtendedDataRequest @ 030601A0 [1] BUID:u64
+FetchGatesResponse @ 02F70A64 [1] LIST:list
+FetchLastLocaleUsedAndAuthErrorRequest @ 03060010 [4] ID:u64 LAHE:string LLUD:string UID:u64
+FetchLastLocaleUsedAndAuthErrorResponse @ 03060020 [3] LAHE:string LLUD:string UID:u64
+FetchMessageRequest @ 03CCAE78 [11] FLAG:t07 MGID:t17 PIDX:int?15 PSIZ:int?15 SMSK:int?15 SORT:t03 SRCE:t0C STAT:int?15 TARG:t0C TYPE:int?15 TYPL:list
+FetchMessageResponse @ 03062BB8 [2] MCNT:int?15 MSLT:list
+FetchSettingsGroupsResponse @ 02F70C4C [1] LGRP:list
+FetchSettingsResponse @ 02F70C34 [2] LSIN:list LSST:list
+FetchUserFirstLastAuthTimeRequest @ 03060040 [1] UID:u64
+FetchUserFirstLastAuthTimeResponse @ 03060050 [2] UFAT:t16 ULAT:t16
+FieldValidateErrorList @ 0305DBB4 [1] LIST:list
+FieldValidationError @ 03CCB0E8 [2] ERR:t03 FLD:t03
+FifaClubsClubReport @ 0304B798 [6] CCLS:t13 CGLA:t13 CGLF:t13 CMST:struct SPDT:struct TMRT:t13
+FifaClubsGameReport @ 0304B740 [7] CCMM:string CMGR:struct CMOM:t13 CMPR:struct CSHA:t13 CSHD:t13 CSHG:t13
+FifaClubsPlayerReport @ 0304B75C [5] CMOM:t13 CMPR:struct CSHA:t13 CSHD:t13 CSHG:t13
+FilePetitionRequest @ 03061968 [7] ANVP:map COID:t0C COTY:string PTDE:string SUBJ:string TMZO:string TRGT:list
+FilePetitionResponse @ 030619C8 [1] GUID:string
+FilterUserTextResponse @ 03064C00 [1] TLST:list
+FilteredLeaderboardStatsRequest @ 03064300 [10] FILT:?0F IDLS:list KSUM:map LBID:t14 LIMT:int?15 NAME:string POFF:t14 PRID:t14 TIME:t14 USET:t0C
+FilteredUserText @ 03CCC1B0 [2] DIRT:t03 UTXT:string
+FindClubs2Request @ 0305ED0C [3] MOSC:int?15 MOSL:list RQST:struct
+FindClubsAsyncResponse @ 0305ED80 [3] CONT:int?15 CTCT:int?15 SQID:int?15
+FindClubsAsyncResult @ 0305EDA4 [2] CLUB:struct SQID:int?15
+FindClubsRequest @ 03CCA7A0 [29] ACEF:t07 ACMS:t07 ADID:?0F ATID:?0F CFLI:list CLTG:list CLTI:?0F CLTO:t03 CNAM:string CODR:t03 CREG:int?15 DMID:int?15 JOAC:t03 LANG:string LGTM:int?15 MAMC:int?15 MIMC:int?15 MMSC:map MXRC:int?15 NUQN:string ODMD:t03 OFRC:int?15 PEAC:t03 PSWD:t03 SEAL:int?15 SKCT:?0F SKMD:t11 TMID:int?15 UFLI:list
+FindClubsResponse @ 0305ED68 [2] CLST:list CTCT:int?15
+FindGameStatus @ 03060E84 [10] GNUM:int?15 PCAP:t13 PCNT:t13 PMIN:t13 SDIF:t13 THLD:string TID:t13 TLST:list TMAX:t13 TMIN:t13
+FindLeaguesAsyncNotification @ 03061B58 [2] LEAG:struct SQID:int?15
+FindLeaguesAsyncResponse @ 03061B40 [2] CONT:int?15 SQID:int?15
+FindLeaguesRequest @ 03061BC8 [16] ABBR:string DNF:t14 DRFT:t14 GAME:t14 JOIN:t14 LGNM:string MAXM:t14 MAXR:int?15 META:t11 OPTS:list POFF:t14 PSTA:t14 REP:t14 TEAM:t14 TRAD:t14 UNIQ:t14
+FindLeaguesResponse @ 03061B34 [1] LLST:list
+FolderDescriptor @ 03064054 [4] FLDS:string FLID:int?15 FLNM:string SDES:string
+FullLoginResponse @ 0305DF68 [7] AGUP:?0F ANON:?0F NTOS:?0F PCTK:string SESS:struct SPAM:?0F UNDR:?0F
+GameAttributeCensusData @ 03060D48 [4] ATTN:string ATTV:string NOFG:int?15 NOFP:int?15
+GameBrowserDataList @ 030603EC [1] GDAT:list
+GameBrowserGameData @ 03CCC7A0 [24] ADMN:list ATTR:map CAP:list CRIT:map GID:t17 GNAM:string GSET:t07 GSTA:t03 GURL:string HNET:list HOST:u64 NTOP:t03 PCNT:list PRES:t03 PSAS:string PSID:string QCAP:t13 QCNT:t13 ROST:list SID:t17 TCAP:t13 TINF:list VOIP:t03 VSTR:string
+GameBrowserMatchData @ 030603AC [1] FIT:int?15
+GameBrowserPlayerData @ 03CCCA18 [7] EXID:t17 LOC:int?15 NAME:string PATT:map PID:u64 STAT:t03 TIDX:t13
+GameBrowserTeamInfo @ 030602E0 [2] TID:t13 TSZE:t13
+GameEvent @ 03061898 [2] DATA:?06 GMET:int?15
+GameEvents @ 030618AC [2] GMES:list PROC:string
+GameHistoryReport @ 03061460 [8] FGRE:string FLAG:t17 GHID:t17 GRID:t17 GTYP:string ONLI:u8/bool TIME:t16 TRM:map
+GameManagerCensusData @ 03060D80 [6] AGN:int?15 GACD:list JPN:int?15 LSN:int?15 MMSN:int?15 NOMM:int?15
+GameNameRuleCriteria @ 03061324 [1] SUBS:string
+GameReport @ 0304B9AC [9] CCMM:string CMEM:int?15 CMOM:t13 CMPR:struct CSHA:t13 CSHD:t13 CSHG:t13 OGAM:int?15 POST:int?15
+GameReportColumn @ 03061648 [10] CKEY:struct DTYP:t14 ETYP:t0B FRMT:string KIND:string LDSC:string META:string SDSC:string UNKV:string VALU:list
+GameReportColumnInfo @ 03061798 [9] CKEY:struct DTYP:t14 ETYP:t0B FRMT:string KIND:string LDSC:string META:string SDSC:string UNKV:string
+GameReportColumnInfoResponse @ 03061818 [2] CIL:list VALU:list
+GameReportColumnKey @ 03061434 [3] AIDX:t13 ANAM:string TABN:string
+GameReportColumnValues @ 03061824 [1] VALU:list
+GameReportFilter @ 030614E0 [6] AIDX:t13 ANAM:string ETYP:t0B EXPR:string HVAR:u8/bool TABN:string
+GameReportQueriesList @ 03061584 [1] QUER:list
+GameReportQuery @ 03061530 [5] COLS:list FILT:list GTYP:string MGRR:int?15 QNAM:string
+GameReportType @ 0306162C [2] GTNA:string HIST:list
+GameReportView @ 030616E0 [5] FILT:list INFO:struct LGRC:list MAXG:int?15 RTYP:string
+GameReportViewInfo @ 030615E0 [4] DESC:string GTYP:string META:string VNAM:string
+GameReportViewInfosList @ 03061620 [1] INFO:list
+GameReportsList @ 030615C4 [2] GMRS:list VNAM:string
+GameResult @ 03062190 [7] GMID:int?15 PLRS:list SCRS:list SIM:t11 SIZE:int?15 TIME:int?15 WLTS:int?15
+GameSessionUpdatedNotification @ 03060C40 [3] GID:t17 XNNC:t08 XSES:t08
+GameSizeRulePrefs @ 03060F00 [5] ISSG:t11 PCAP:t13 PCNT:t13 PMIN:t13 THLD:string
+GameSizeRuleStatus @ 03060F40 [2] PMAX:int?15 PMIN:int?15
+GenericEvent @ 030618C8 [1] EVET:map
+GenericResponse @ 03C96CE8 [1] ENUM:t03
+GenericRuleConfig @ 03CCCC40 [6] ANME:string ATYP:t03 POSV:list RNME:string THLS:list WGHT:int?15
+GenericRulePrefs @ 03060E10 [3] NAME:string THLD:string VALU:list
+GenericRuleStatus @ 03060E3C [2] NAME:string VALU:list
+GeoLocationData @ 0305FED0 [8] CNTY:string CTY:string ID:u64 LAT:t14 LON:t14 OPT:?0F OVER:?0F ST:string
+GeoLocationRuleCriteria @ 03061308 [1] THLD:string
+GeoLocationRuleStatus @ 03061318 [2] DIST:int?15 SUBS:string
+GetAllTournamentsResponse @ 02F7F220 [1] TRNS:list
+GetAuthTokenResponse @ 0305DEF8 [4] AUTH:string MAIL:string PASS:string PNAM:string
+GetAvailablePlayersRequest @ 030622CC [3] LGID:int?15 PLID:int?15 POST:int?15
+GetAvailablePlayersResponse @ 030622F0 [2] MSLR:map RDPF:list
+GetCatalogsResponse @ 0305F650 [1] CLNM:map
+GetCategories @ 0305F6C4 [3] CLNM:string LOC:string PDRL:list
+GetCategoriesResponse @ 0305F65C [1] CLNM:map
+GetCategoryAttributesRequest @ 03063A78 [1] CTID:t17
+GetClubAwardsRequest @ 0305EFB0 [3] CLID:t17 SOVR:t14 STRT:t14
+GetClubAwardsResponse @ 0305EF84 [3] AWRL:list CLID:t17 RCID:list
+GetClubBansRequest @ 0305F140 [1] CLID:t17
+GetClubBansResponse @ 0305F150 [1] BANS:map
+GetClubMembershipForUsersRequest @ 0305EEC8 [2] IDLT:list MMAP:map
+GetClubMembershipForUsersResponse @ 0305EED4 [1] MMAP:map
+GetClubRecordbookRequest @ 0305EF68 [2] CLID:t17 CLRL:list
+GetClubRecordbookResponse @ 0305EF78 [1] CLRL:list
+GetClubTickerMessagesForClubsRequest @ 0305F278 [2] CIDL:list TSTM:int?15
+GetClubTickerMessagesForClubsResponse @ 0305F290 [1] MOML:map
+GetClubTickerMessagesRequest @ 0305F040 [2] CLID:t17 TSTM:int?15
+GetClubTickerMessagesResponse @ 0305F060 [1] MSLI:list
+GetClubsComponentInfoResponse @ 0305F198 [2] CLIN:struct LPMP:map
+GetClubsRequest @ 03CCD210 [7] CLID:list CLTI:?0F CODR:t03 MXRC:int?15 ODMD:t03 OFRC:int?15 SKCT:?0F
+GetClubsResponse @ 0305EE50 [2] CLST:list CTCT:int?15
+GetContentInfoRequest @ 03CCCC98 [3] CCAT:string CID:t16 CVSF:t03
+GetContentInfoResponse @ 03062540 [4] INFO:struct LKRS:list MSIZ:t14 TCNT:int?15
+GetContentTopNRequest @ 03CCCCC8 [7] CCAT:string COUN:t14 FLTR:list LB:t03 STRT:t14 TAG:string VIEW:string
+GetContentTopNResponse @ 03062708 [2] LBRW:list SIZE:t14
+GetCupInfoRequest @ 03CC7A14 [2] MID:t1B MTYP:t03
+GetDateRangeRequest @ 03063EF0 [4] CAT:string POFF:t14 PRID:t14 PTYP:t14
+GetDigitalDownloadsArgs @ 02F7EFE8 [7] CUID:t14 ETIM:int?15 IURL:string OFID:t17 STIM:int?15 TITL:string TNIU:string
+GetDigitalDownloadsResponse @ 02F7F058 [1] DMAP:list
+GetDivisionResponse @ 0305EE38 [2] DIVN:int?15 SRNK:int?15
+GetDraftProfileRequest @ 03062344 [3] CNT:t13 LGID:int?15 STRT:t13
+GetEmailOptInSettingsRequest @ 03CCB200 [2] CTRY:string PTFM:t03
+GetEmailOptInSettingsResponse @ 0305DED0 [2] EAMC:int?15 PMC:int?15
+GetEntityCountRequest @ 03063F48 [5] CAT:string KSUM:map POFF:t14 PRID:t14 PTYP:t14
+GetEntityRankResponse @ 030643CC [1] ERKM:map
+GetFullGameDataRequest @ 03060388 [2] GIDL:list PIDL:list
+GetFullGameDataResponse @ 030603A0 [1] LGAM:list
+GetGameDataFromIdRequest @ 030603C4 [3] DNAM:string GLST:list PIDL:list
+GetGameListRequest @ 030602F8 [7] DNAM:string GLID:struct GVER:string IGNO:?0F LCAP:int?15 NOJM:?0F USID:t0C
+GetGameListResponse @ 03060350 [3] GLID:t17 MAXF:int?15 NGD:int?15
+GetGameListSyncResponse @ 03060430 [3] MAXF:int?15 NGD:int?15 UPDT:list
+GetGameReportColumnInfo @ 03061788 [1] NAME:string
+GetGameReportColumnValuesResponse @ 03061830 [2] ENID:list LGRC:list
+GetGameReportQuery @ 03061574 [2] QNAM:string QUER:list
+GetGameReportTypesResponse @ 030616D4 [1] GRTS:list
+GetGameReportViewInfo @ 030615D0 [1] VNAM:string
+GetGameReportViewRequest @ 03061720 [3] MAXR:int?15 NAME:string QVAR:list
+GetGameReportViewResponse @ 03061748 [2] ENID:list LGRC:list
+GetGameReports @ 03061590 [4] MGRR:int?15 QNAM:string QUER:struct QVAR:list
+GetInvitationsRequest @ 03CCAA20 [3] CLID:t17 INVT:t03 NSOT:t03
+GetInvitationsResponse @ 0305EEBC [3] CIST:list IDLT:list MMAP:map
+GetLeaderboardTreeRequest @ 030643BC [1] NAME:string
+GetLeagueRequest @ 03061B28 [2] LGID:int?15 LLST:list
+GetLeaguesByUserRequest @ 03061B7C [1] ONLN:t11
+GetLegalDocContentRequest @ 03CCB4B8 [5] CPFT:t03 CTRY:string FTCH:?0F LANG:string TEXT:t03
+GetLegalDocContentResponse @ 0305DDBC [3] LDVC:string TCOL:int?15 TCOT:string
+GetListForUserRequest @ 0305DAA0 [4] BID:u64 LID:struct MXRC:int?15 OFRC:int?15
+GetListsRequest @ 0305D9EC [3] ALST:list MXRC:int?15 OFRC:int?15
+GetMailSettingsRequest @ 030629B0 [1] UID:u64
+GetMailSettingsResponse @ 0306298C [3] MSET:struct OPTF:t07 UID:u64
+GetMatchmakingConfigResponse @ 0306113C [3] GLST:list PPSR:struct RLST:list
+GetMemberCountsRequest @ 02F7F2D8 [1] TNID:int?15
+GetMemberCountsResponse @ 02F7F2E4 [3] CONT:int?15 OCON:int?15 TNID:int?15
+GetMemberOnlineStatusRequest @ 0305F2A8 [2] CBID:t17 USID:list
+GetMemberOnlineStatusResponse @ 0305F2C8 [2] MOSM:map MSSS:map
+GetMemberRequest @ 03061B88 [2] LGID:int?15 MMBR:u64
+GetMemberStatusInClubRequest @ 0305F2E0 [2] CBID:t17 URID:list
+GetMemberStatusInClubResponse @ 0305F2D4 [1] MSSS:map
+GetMemberStatusRequest @ 02F7F43C [2] MODE:t14 TMID:t1B
+GetMembersAsyncResponse @ 0305EE80 [3] CONT:int?15 SQID:int?15 TCON:int?15
+GetMembersAsyncResult @ 0305EEA4 [2] MMBR:struct SQID:int?15
+GetMembersRequest @ 03CCAA50 [8] CLID:t17 FILM:t03 MXRC:int?15 OFRC:int?15 ORDM:t03 ORDT:t03 PERP:string SKCT:?0F
+GetMembersResponse @ 0305EE68 [2] CMLS:list TCON:int?15
+GetMessagesRequest @ 02F7EF68 [1] IDEN:t17
+GetMessagesResponse @ 02F7EF5C [2] DATA:list IDEN:t17
+GetMyTournamentDetailsRequest @ 02F7F308 [3] MODE:t14 TMID:t1B TNID:int?15
+GetMyTournamentDetailsResponse @ 02F7F330 [6] ACTI:?0F ATTR:string LEVL:int?15 TEAM:t14 TNID:int?15 TREE:list
+GetMyTournamentIdRequest @ 02F7F284 [2] MODE:t14 TMID:t1B
+GetMyTournamentIdResponse @ 02F7F29C [2] ACTI:?0F TNID:int?15
+GetNewsForClubsRequest @ 03CCABD0 [5] CIDL:list MCNT:int?15 NSOT:t03 OFST:int?15 TFIL:list
+GetNewsForClubsResponse @ 0305F260 [2] NLMP:map TLPG:t13
+GetNewsRequest @ 03CCBB80 [7] FRST:t13 LGID:int?15 LOC:int?15 NTYP:t03 NUM:t13 TYPE:t03 VAL:string
+GetNewsResponse @ 0305EE10 [2] NWLI:list TLPG:t13
+GetOriginPersonaRequest @ 0305E3FC [1] UIOP:t09
+GetPendingChallengesResponse @ 02F7F690 [3] CHLI:list PLES:int?15 PLTS:int?15
+GetPersonaResponse @ 0305E040 [2] PINF:struct UID:t16
+GetPetitionsForClubsRequest @ 03CCA4F4 [3] CIDL:list INVT:t03 NSOT:t03
+GetPetitionsForClubsResponse @ 0305F1A4 [1] LPMP:map
+GetPetitionsRequest @ 03CCABA0 [3] CLID:t17 INVT:t03 NSOT:t03
+GetPetitionsResponse @ 0305EF00 [2] CIST:list INID:int?15
+GetPlayoffSeriesRequest @ 03062368 [4] LGID:int?15 P1SC:t14 P2SC:t14 SIMG:t11
+GetPlayoffSeriesResponse @ 03062398 [2] LGID:int?15 RNDS:list
+GetProductAssociation @ 0305F840 [1] CSTR:string
+GetProductAssociationResponse @ 0305F850 [13] CCDT:string CMDT:string CPDN:string CPJN:string CSER:string CSFN:string CSN:string CST:string CSTA:string CURI:string PLST:list UID:t17 WLNM:string
+GetProducts @ 0305F7F8 [5] CGNM:string CLNM:string LOC:string PPSN:t13 PPSZ:t13
+GetProductsResponse @ 0305F6E4 [1] PDRL:list
+GetRecentGamesRequest @ 0306213C [7] CONT:int?15 LGID:int?15 LINE:int?15 PLID:int?15 POSI:int?15 RTNG:int?15 TEAM:int?15
+GetRecentGamesResponse @ 03062064 [1] RCGM:list
+GetRosterRequest @ 030622A0 [2] LGID:int?15 MMBR:u64
+GetStatDescsRequest @ 03063E48 [2] CAT:string STAT:list
+GetStatGroupRequest @ 03063DD8 [1] NAME:string
+GetStatsByGroupRequest @ 03063E78 [10] AGGR:t07 EID:list KSUM:map NAME:string PCTR:t14 POFF:t14 PRID:t14 PTYP:t14 TIME:t14 VID:int?15
+GetStatsRequest @ 03063D48 [8] CAT:string EID:list ETYP:t0B KSLS:map NAME:list POFF:t14 PRID:t14 PTYP:t14
+GetStatsResponse @ 03063DC0 [1] KSSV:map
+GetSuggestionsRequest @ 0305E43C [4] ATTS:list BASE:string NSUG:int?15 SUGG:list
+GetSurveyAnswerListArgs @ 02F70EE0 [1] QUID:t14
+GetSurveyAnswerListResponse @ 02F70F08 [2] LIST:list SUID:t14
+GetSurveyAnswerSummaryArgs @ 02F71008 [1] SUID:t14
+GetSurveyAnswerSummaryResponse @ 02F70FEC [2] QUES:list TITL:string
+GetSurveyArgs @ 02F71014 [1] SUID:t14
+GetSurveyAsWebOfferArgs @ 02F70F58 [3] LOC:string SUID:t14 USID:t16
+GetSurveyAsWebOfferResponse @ 02F70F48 [1] TEXT:string
+GetSurveyListArgs @ 02F70E84 [3] DOLO:t14 LOC:string USRF:t14
+GetSurveyListResponse @ 02F70E78 [1] LIST:list
+GetSurveyLocaleListArgs @ 02F70F14 [1] SUID:t14
+GetSurveyLocaleListResponse @ 02F70F3C [2] LIST:list TEXT:string
+GetSurveyQuestionListArgs @ 02F70EAC [1] SUID:t14
+GetSurveyQuestionListResponse @ 02F70ED4 [2] LIST:list QUID:t14
+GetSurveyResponse @ 02F71020 [7] DESC:string EDAT:t16 HIDE:t14 SDAT:t16 TITL:string TWOR:t14 TYMG:string
+GetSurveyThankYouMessageArgs @ 02F70F98 [2] LOC:string SUID:t14
+GetSurveyThankYouMessageResponse @ 02F70F88 [1] TYMG:string
+GetTelemetryServerRequest @ 03064A00 [3] CMAC:string SNAM:string STIM:int?15
+GetTelemetryServerResponse @ 03064938 [14] ADRS:string ANON:?0F DISA:string FILT:string LOC:int?15 MINR:?0F NOOK:string PORT:int?15 SDLY:int?15 SESS:string SKEY:string SPCT:int?15 STIM:string SVNM:string
+GetTickerServerResponse @ 0306490C [3] ADRS:string PORT:int?15 SKEY:string
+GetTournamentsRequest @ 02F7F208 [2] MODE:t14 TRNS:list
+GetTournamentsResponse @ 02F7F214 [1] TRNS:list
+GetTradesRequest @ 03061F50 [2] FORM:u64 LGID:int?15
+GetTradesResponse @ 03061FD0 [1] TRLI:list
+GetTrophiesRequest @ 02F7F2B4 [3] NUMT:int?15 TMID:t1B TROP:list
+GetTrophiesResponse @ 02F7F2CC [1] TROP:list
+GetUseCountRequest @ 0305E290 [9] BUID:u64 ETAG:string GNAM:string PJID:string PRID:string UCNT:int?15 UCTC:int?15 UCTR:int?15 VALU:?0F
+GetUserBansRequest @ 0305F168 [1] UID:u64
+GetUserBansResponse @ 0305F15C [2] BANS:map UID:u64
+GetUserOptionsRequest @ 03064C18 [1] UID:u64
+GetUserSetGameListSubscriptionRequest @ 03060348 [1] USID:t0C
+GetVotingIssueListResponse @ 02F710C4 [1] LIST:list
+GetWalletBalance @ 0305F910 [1] WLNM:string
+GrantEntitlement2Request @ 03CCB108 [16] BUID:u64 COUN:string DEID:string EXPI:string GDAY:string GNAM:string ISSE:?0F MALI:?0F PERS:?0F PJID:string PRCA:t03 PRID:string STAT:t03 STRE:t03 TAG:string TYPE:t03
+GrantEntitlement2Response @ 0305E3C4 [3] ENTI:struct ISGR:?0F TURI:string
+H2HCustomPlayerData @ 0304B918 [9] CTRL:t13 GLAG:t13 GSTS:t13 SHAG:t13 SHGL:t13 TEAM:int?15 TMRT:t13 TNAM:string WNPK:t13
+H2HGameReport @ 0304B9A0 [1] CMGR:struct
+H2HNotificationCustomGameData @ 0304B994 [1] PCDR:map
+H2HNotificationPlayerCustomData @ 0304B988 [2] GSPT:int?15 PCDR:map
+H2HPlayerReport @ 0304B8F4 [3] CMPR:struct HCPR:struct SPDT:struct
+HasEntitlementRequest @ 03CCB2E0 [9] BUID:u64 DEID:int?15 ETAG:string FLAG:t07 GNLS:list PID:t16 PJID:string PRID:string TYPE:t03
+HostBalanceRuleStatus @ 03CCC288 [3] BVAL:t03 THLD:string VALU:t03
+HostBalancingRulePrefs @ 03060FE0 [1] THLD:string
+HostInfo @ 03060618 [2] HPID:u64 HSLT:t11
+HostNameAddress @ 0305FC6C [2] NAME:string PORT:t13
+HostViabilityRulePrefs @ 03061008 [1] THLD:string
+HostViabilityRuleStatus @ 03CCCF60 [1] VVAL:t03
+IncrementUseCountRequest @ 03062648 [5] CCAT:string CID:t16 NAME:string OP:string VALU:string
+IndirectJoinGameSetupContext @ 03060730 [2] GRID:t0C RPVC:?0F
+IndirectMatchmakingSetupContext @ 03CCCE40 [7] FIT:int?15 GRID:t0C MAXF:int?15 MSID:t17 RPVC:?0F RSLT:t03 USID:t17
+InstanceRemoveInfo @ 03CCC0B8 [5] IID:t14 INAM:string SNAM:string SNMS:list TYPE:t03
+InvalidTradeError @ 03061FC4 [2] RESN:t14 TRLI:list
+Invitation @ 03061E70 [5] CRTM:int?15 INVT:struct LGID:int?15 MEMB:struct META:t08
+Invitations @ 03061CBC [1] INVS:list
+IpAddress @ 0305FC54 [2] IP:int?15 PORT:t13
+IpPairAddress @ 0305FC88 [4] EXIP:struct INIP:struct XDDR:t08 XUID:t17
+IsSubscriberResponse @ 02F70A90 [4] ISAR:?0F ISUB:?0F LIST:list NUMS:t14
+IsSubscriberResponseArgs @ 02F70AC0 [2] NPID:t16 USID:t16
+JoinClubRequest @ 0305EF18 [2] CLID:t17 PSWD:string
+JoinGameByGroupMasterRequest @ 030606A0 [3] JLEA:?0F JREQ:struct SIDL:list
+JoinGameByUserListRequest @ 03CCC720 [9] ATTR:map GENT:t03 GID:t17 GVER:string JMET:t03 PLST:list PNET:t09 SLOT:t03 TIDX:t13
+JoinGameRequest @ 03CCC420 [15] ATTR:map BTPL:t0C GENT:t03 GID:t17 GVER:string JMET:t03 PLST:list PNET:t09 SLEN:t14 SLID:t11 SLOT:t03 STRT:t14 TIDX:t13 USER:struct XSES:t08
+JoinGameResponse @ 03CCC4E0 [2] GID:t17 JGS:t03
+JoinLeagueRequest @ 03061AE0 [5] DNF:t14 LGID:int?15 MMBR:u64 PASS:string TEAM:int?15
+JoinOrPetitionClubRequest @ 0305EF38 [3] CLID:t17 PIJF:?0F PSWD:string
+JoinOrPetitionClubResponse @ 03CCAA10 [4] CJPS:t03 CLID:t17 INVT:t03 NSOT:t03
+JoinPlaygroupRequest @ 03062CF8 [4] PGID:t17 PNET:t09 UKEY:string USER:struct
+JoinPlaygroupResponse @ 03062D30 [2] INFO:struct PLST:list
+JoinRoomRequest @ 03063600 [6] CTID:t17 INID:u64 INVT:?0F PASS:string PVAL:string RMID:t17
+JoinRoomResponse @ 03063660 [2] CDAT:struct CRIT:string
+JoinTournamentRequest @ 02F7F22C [4] ATTR:string TEAM:t14 TMID:t1B TNID:int?15
+JoinTournamentResponse @ 02F7F260 [3] TDAT:struct TMID:t1B TNID:int?15
+KeyScopeChangeRequest @ 03064478 [5] EID:t1B ETP:t0B KSNM:string KSNV:t16 KSOV:t16
+KeyScopeItem @ 03063C08 [3] AGKY:t16 ENAG:?0F KSVL:map
+KeyScopedStatValues @ 03064378 [5] GRNM:string KEY:string LAST:?0F STS:struct VID:int?15
+KeyScopes @ 03063C30 [1] KSIT:map
+KickPlaygroupMemberRequest @ 03CCCDA0 [3] EID:u64 PGID:t17 REAS:t03
+KickUserMasterRequest @ 03063978 [4] BANU:?0F MBID:u64 RMID:t17 SSID:t17
+KickUserRequest @ 03063948 [3] BANU:?0F MBID:u64 RMID:t17
+LeaderboardEntityCountRequest @ 03064438 [5] KSUM:map LBID:t14 NAME:string POFF:t14 PRID:t14
+LeaderboardFilter @ 03062668 [3] NAME:string OP:string VALU:string
+LeaderboardFolderGroup @ 03064118 [7] FLDS:list META:string OWDS:string OWID:int?15 OWNM:string PRID:int?15 SDES:string
+LeaderboardFolderGroupRequest @ 0306417C [2] FLID:int?15 NAME:string
+LeaderboardGroupRequest @ 03064038 [2] LBID:t14 NAME:string
+LeaderboardGroupResponse @ 03064090 [10] ASCD:?0F BNAM:string DESC:string ETYP:t0B KSUM:map LBSZ:t14 LIST:list META:string NAME:string SNAM:string
+LeaderboardListRequest @ 03CCA4D4 [2] CCAT:string LB:t03
+LeaderboardListResponse @ 0306277C [1] LIST:list
+LeaderboardStatValues @ 03064204 [1] LDLS:list
+LeaderboardStatValuesRow @ 03064210 [9] ENAM:string ENID:t1B RANK:t14 RSTA:string RWFG:u8/bool RWOT:list RWST:t09 STAT:list UATT:t17
+LeaderboardStatsRequest @ 03064198 [9] COUN:t14 KSUM:map LBID:t14 NAME:string POFF:t14 PRID:t14 STRT:t14 TIME:t14 USET:t0C
+LeaderboardSummary @ 03062834 [3] SIZE:t14 TAGS:t14 VIEW:string
+LeaderboardTreeNode @ 030643D8 [7] CHDE:int?15 CHDS:int?15 LAST:?0F NAME:string NDID:int?15 RTNM:string SDES:string
+LeaderboardValuesRow @ 03062698 [6] ATTR:list CID:t16 EID:t1B ENAM:string RANK:t14 TAGS:list
+LeaderboardViewColumn @ 03062720 [6] DISP:t14 FRMT:string LDSC:string NAME:string SDSC:string TYPE:string
+LeaderboardViewRequest @ 03CCA364 [3] CCAT:string LB:t03 VIEW:string
+LeaderboardViewResponse @ 03CCCFA0 [9] CCAT:string CTYP:t0B DESC:string ETYP:t0B LB:t03 LIST:list SIZE:t14 TAGS:t14 VIEW:string
+League @ 03CCB800 [33] ABBR:string ACTV:int?15 CHMP:struct CREA:struct CRND:t11 CRTM:int?15 CURM:t13 DESC:string DNF:t12 GAMS:t11 ISGM:t11 LFLG:t07 LGID:int?15 LOGO:t13 MAXM:t13 META:t08 NAME:string ONLN:t11 OPTS:list PASS:string PLON:t11 PTYP:t03 REP:t12 RNDS:t11 ROST:string SCHD:t03 SEAS:t13 SMET:t11 STRK:t11 STTS:t03 TEMS:list TRPH:int?15 TTYP:t03
+LeagueUser @ 03061AC0 [2] BLID:u64 PERS:string
+LeaveGameByGroupMasterRequest @ 03060770 [3] CNTX:t13 GID:t17 SIDL:list
+LeavePlaygroupRequest @ 03062D90 [1] PGID:t17
+LeaveRoomRequest @ 030636B0 [1] RMID:t17
+LeaveRoomResponse @ 030636C0 [2] CTID:t17 RMID:t17
+LeaveTournamentRequest @ 02F7F26C [2] TMID:t1B TNID:int?15
+ListAllPermissionsRequest @ 03060070 [2] CTID:t13 PELM:map
+ListAllPermissionsResponse @ 0306007C [1] PELM:map
+ListBannedUserRequest @ 030639E8 [1] RMID:t17
+ListContentForTagRequest @ 03CCA310 [6] CAT:string CVSF:t03 MXRC:int?15 OFRC:int?15 TAG:list TGSO:t03
+ListContentForUsersRequest @ 03CCA3B0 [11] ATTR:list CCAT:string CVSF:t03 EID:list GPID:t0C MXRC:int?15 OFRC:int?15 OJID:t0C PERM:t03 REFF:t03 TAGS:list
+ListContentForUsersResponse @ 0306258C [3] LKRS:map MSIZ:t14 TCNT:int?15
+ListContentRequest @ 03CCA520 [11] ATTR:list CCAT:string CVSF:t03 EID:t1B GPID:t0C MXRC:int?15 OFRC:int?15 PEND:?0F PERM:t03 REFF:t03 TAGS:list
+ListContentResponse @ 0306254C [3] LKRS:list MSIZ:t14 TCNT:int?15
+ListData @ 0305DAD8 [8] ID:int?15 MUTA:u8/bool NAME:string OFFL:u8/bool PRID:int?15 ROLL:u8/bool SCRI:u8/bool SIZE:int?15
+ListEntitlementsRequest @ 0305E248 [6] BUID:u64 EPSN:t13 EPSZ:t13 FLAG:t07 GNLS:list ONLY:?0F
+ListGameData @ 03060A50 [2] GAME:struct PROS:list
+ListIdentification @ 0305D960 [2] LNM:string TYPE:int?15
+ListInfo @ 0305D97C [5] BOID:t0C FLGS:t07 LID:struct LMS:int?15 PRID:int?15
+ListMemberId @ 03CCD4C0 [5] BLID:u64 EXBB:t08 PLAT:t03 PNAM:string XREF:t17
+ListMemberInfo @ 0305D940 [2] LMID:struct TIME:t16
+ListMemberInfoUpdate @ 03CCBCC4 [6] LMID:struct LUPT:t03 SEID:t17 UPRE:t03 USID:u64 VWID:t17
+ListMembers @ 0305D9B0 [4] INFO:struct MEML:list OFRC:int?15 TOCT:int?15
+ListPersonaEntitlements2Request @ 03CCB360 [14] EGDA:string EPSN:t13 EPSZ:t13 ETAG:string ETDA:string GNLS:list PID:t16 PJID:string PRID:string RECU:?0F SGDA:string STAT:t03 STDA:string TYPE:t03
+ListPersonasResponse @ 0305E034 [1] PINF:list
+ListRequest @ 0305FAA0 [4] GRP:string OWNR:string RID:int?15 SNET:struct
+ListResponse @ 0305FAD8 [4] ENTS:list NMPA:map NUM:t14 TEXT:string
+ListRivalsRequest @ 0305EFF8 [5] CLID:t17 RIVL:list TIMD:string TITX:string TSTM:int?15
+ListRivalsResponse @ 0305F008 [4] RIVL:list TIMD:string TITX:string TSTM:int?15
+ListUserEntitlements2Request @ 03CCAFC8 [15] BUID:u64 EGDA:string EPSN:t13 EPSZ:t13 ETAG:string ETDA:string GNLS:list HAUP:?0F PJID:string PRID:string RECU:?0F SGDA:string STAT:t03 STDA:string TYPE:t03
+Lists @ 0305D9E0 [1] LMAP:list
+LocaleAttributesMap @ 0305F608 [1] LAMP:map
+LocaleListItem @ 02F70F20 [2] LOID:t14 TEXT:string
+LocalizeStringsRequest @ 03064878 [4] LANG:int?15 LSID:list SMAP:map UTXT:string
+LocalizeStringsResponse @ 03064890 [2] SMAP:map UTXT:string
+LogEventRequest @ 03CCCF70 [3] CBID:t17 LEKY:t03 LEPV:map
+LoginPersonaRequest @ 0305E060 [1] PNAM:string
+LoginRequest @ 03CCB0A8 [4] MAIL:string PASS:string TOKN:string TYPE:t03
+LoginResponse @ 0305DDE8 [8] ANON:?0F NTOS:?0F PCTK:string PLST:list SKEY:string SPAM:?0F UID:t16 UNDR:?0F
+LookupPlaygroupInfoList @ 03062E98 [1] PGPS:list
+LookupPlaygroupInfoRequest @ 03062D3C [1] PLST:list
+LookupRoomDataList @ 030639D0 [1] RMSL:list
+LookupRoomDataRequest @ 030639B8 [3] LOC:int?15 RMID:list RMSL:list
+LookupUserSessionIdRequest @ 0305FEA8 [1] UID:u64
+LookupUserSessionIdResponse @ 0305FEB8 [1] SID:list
+LookupUsersByPrefixRequest @ 0305FE58 [2] CAP:int?15 PREF:string
+LookupUsersRequest @ 03CCBFAC [2] LTYP:t03 ULST:list
+LookupUsersResponse @ 0305FE9C [1] ULST:list
+MachineLoadCapacity @ 03060268 [3] CAP:int?15 PSAS:string VSTR:string
+MailSettings @ 03CCA2D8 [2] EFPF:t03 OPTF:t07
+MatchmakingAsyncStatus @ 03061160 [16] CGS:struct CUST:struct CVAR:map DNFS:struct FGS:struct GEOS:struct GRDA:map GSRD:struct HBRD:struct HVRD:struct PSRS:struct RRDA:struct SKRS:map TSRS:struct UEDS:map VGRS:struct
+MatchmakingCriteriaData @ 03061038 [19] AGAM:struct APLR:struct CUST:struct CVAR:map DNF:struct GEO:struct GNAM:struct NAT:struct PPLR:struct PSR:struct RANK:struct RLST:list RSZR:struct SIZE:struct SKLZ:list TEAM:struct UED:map VIAB:struct VIRT:struct
+MatchmakingCriteriaError @ 03061260 [5] MSG:string MSID:t17 RNME:string THLS:list WGHT:int?15
+MatchmakingDedicatedServerOverrideRequest @ 03060A68 [2] GID:t17 PID:u64
+MatchmakingSetupContext @ 03CCC398 [5] FIT:int?15 MAXF:int?15 MSID:t17 RSLT:t03 USID:t17
+MemberAttributesSet @ 03063AC8 [4] ATTR:map EID:u64 RMID:t17 VWID:t17
+MemberInfo @ 03062070 [10] GREM:t11 ISDP:t11 ISGM:t11 ISON:t11 LGID:int?15 META:t08 MMBR:struct SMET:t11 STAT:struct TEAM:int?15
+MemberOnlineStatusClass @ 03CCD0D8 [2] MOST:t03 MSST:t03
+MemberStats @ 03062000 [8] GOLA:t14 GOLF:t14 LOSS:t14 NAME:string PNTS:t14 RANK:t14 TIES:t14 WINS:t14
+MigrateHostRequest @ 03060A30 [2] GID:t17 HOST:u64
+ModifyEntitlement2Request @ 03CCAF58 [7] BUID:u64 COUN:string EID:t16 EXPI:string STAT:t03 STRC:t03 VERS:int?15
+NameRemapEntry @ 03062FC8 [5] DPRT:t13 SID:int?15 SIP:string SITE:string SPRT:t13
+Nested @ 0305FAE4 [3] NMPA:map NUM:t14 TEXT:string
+NetworkInfo @ 0305FD70 [3] ADDR:t09 NLMP:map NQOS:struct
+NetworkQosData @ 03CCC1F0 [3] DBPS:int?15 NATT:t03 UBPS:int?15
+NewsItem @ 03CCBAE0 [7] CREA:struct FMT:t03 NEWS:string NTYP:t03 NWID:int?15 PARM:list TIME:int?15
+NewsItemParam @ 03CCBBC0 [2] TYPE:t03 VAL:string
+NotifyAdminListChange @ 03CCC248 [4] ALST:u64 GID:t17 OPER:t03 UID:u64
+NotifyCreateDynamicDedicatedServerGame @ 030602C4 [4] GREQ:struct MID:string TID:t13 TSZE:t13
+NotifyDestroyPlaygroup @ 03CCCC20 [2] PGID:t17 REAS:t03
+NotifyGameAttribChange @ 03060B40 [2] ATTR:map GID:t17
+NotifyGameCapacityChange @ 03060B78 [3] CAP:list GID:t17 TCAP:t13
+NotifyGameCreated @ 03060C20 [1] GID:t17
+NotifyGameListUpdate @ 030603F8 [4] DONE:t11 GLID:t17 REMV:list UPDT:list
+NotifyGameNameChange @ 03060CD8 [2] GID:t17 GNAM:string
+NotifyGamePlayerStateChange @ 03CCD1E0 [3] GID:t17 PID:u64 STAT:t03
+NotifyGamePlayerTeamChange @ 03060C60 [3] GID:t17 PID:u64 TIDX:t13
+NotifyGameRecreateRequested @ 03060C30 [1] GID:t17
+NotifyGameRemoved @ 03CCC378 [2] GID:t17 REAS:t03
+NotifyGameReportingIdChange @ 03060C00 [2] GID:t17 GRID:t17
+NotifyGameReset @ 03060AB4 [2] DATA:struct GID:t17
+NotifyGameSettingsChange @ 03060B60 [2] ATTR:t07 GID:t17
+NotifyGameSetup @ 03060A88 [4] GAME:struct PROS:list QUEU:list REAS:t09
+NotifyGameStateChange @ 03CCC998 [2] GID:t17 GSTA:t03
+NotifyGameTeamIdChange @ 03060C90 [4] GID:t17 NTID:t13 OTID:t13 TIDX:t13
+NotifyHostMigrationFinished @ 03060B20 [1] GID:t17
+NotifyHostMigrationStart @ 03CCC958 [4] GID:t17 HOST:u64 PMIG:t03 SLOT:t11
+NotifyJoinControlsChange @ 03CCBD70 [2] OPEN:t03 PGID:t17
+NotifyJoinPlaygroup @ 03062D48 [3] INFO:struct MLST:list USER:u64
+NotifyLeaderChange @ 03062DA0 [3] HSID:t11 LID:u64 PGID:t17
+NotifyMatchmakingAsyncStatus @ 03061220 [3] ASIL:list MSID:t17 USID:t17
+NotifyMatchmakingFailed @ 03CCC338 [4] MAXF:int?15 MSID:t17 RSLT:t03 USID:t17
+NotifyMemberAttributesSet @ 03062E68 [4] ATTR:map EID:u64 PGID:t17 PGPS:list
+NotifyMemberJoinedPlaygroup @ 03062D70 [2] MEMB:struct PGID:t17
+NotifyMemberPermissionsChange @ 03062DD0 [3] LID:u64 PERM:t07 PGID:t17
+NotifyMemberRemoveFromPlaygroup @ 03CCBDB0 [3] MLST:u64 PGID:t17 REAS:t03
+NotifyPlatformHostInitialized @ 03060B00 [2] GID:t17 PHST:t11
+NotifyPlayerAttribChange @ 03060BA8 [3] ATTR:map GID:t17 PID:u64
+NotifyPlayerCustomDataChange @ 03060BD8 [3] CDAT:t08 GID:t17 PID:u64
+NotifyPlayerJoinCompleted @ 03060AE0 [2] GID:t17 PID:u64
+NotifyPlayerJoining @ 03060AC0 [1] GID:t17
+NotifyPlayerRemoved @ 03CCC2D8 [4] CNTX:t13 GID:t17 PID:u64 REAS:t03
+NotifyPlaygroupAttributesSet @ 03062E18 [2] ATTR:map PGID:t17
+NotifyPresenceModeChanged @ 03CCC318 [2] GID:t17 PRES:t03
+NotifyProcessQueue @ 03060CC8 [1] GID:t17
+NotifyQueueChanged @ 03060CF8 [2] GID:t17 PIDL:list
+NotifySelectedAsHost @ 03060B30 [1] GID:t17
+NotifyServerCensusData @ 0305E8E8 [1] TDFL:list
+NotifyServerCensusDataItem @ 0305E8E0 [2] TDF:?06 TDFL:list
+NotifyUserAdded @ 03060178 [2] DATA:struct USER:struct
+NotifyUserRemoved @ 03060190 [1] BUID:u64
+NotifyXboxSessionInfo @ 03062EE0 [4] PGID:t17 PRES:u8/bool XNNC:t08 XSES:t08
+NumOfMatchmakingResponse @ 03060DBC [1] NOMM:int?15
+NumOfPlayerSessionsResponse @ 03060DC8 [2] NOMM:int?15 VALU:list
+OSDKClubClubReport @ 02F71400 [20] CCCR:?06 CCID:t17 CCPT:int?15 CCRG:int?15 CDIC:int?15 CHOM:u8/bool CHPT:int?15 CLOS:int?15 CRLT:int?15 CSCR:int?15 CSEA:int?15 CSKL:int?15 CSKP:int?15 CTEM:int?15 CTID:int?15 CTIE:int?15 CWDF:int?15 CWIN:int?15 PIAM:map PPAM:map
+OSDKClubGameReport @ 02F713B8 [6] CCGR:?06 CGCH:int?15 CGID:int?15 CGKY:string CGMM:int?15 CGTY:int?15
+OSDKClubPlayerReport @ 02F71358 [8] CCPR:?06 CPCH:int?15 CPCP:int?15 CPGM:int?15 CPHP:int?15 CPID:t17 CPMI:int?15 CPPO:int?15
+OSDKClubReport @ 02F71344 [2] CBID:map CCPT:?06
+OSDKGameReport @ 02F71620 [12] ARID:t17 CGRT:?06 CTID:int?15 GRID:t17 GTIM:int?15 ISIM:?0F LGID:int?15 RANK:?0F ROID:int?15 SEID:int?15 STUS:int?15 TYPE:string
+OSDKNotifyReport @ 02F716F0 [1] CDRN:?06
+OSDKPlayerReport @ 02F714F0 [24] CDNF:int?15 CPRT:?06 CSCO:int?15 CTRY:t13 FHRN:int?15 GRLT:int?15 HOME:u8/bool LOSS:int?15 NAME:string OPCT:int?15 OPPR:struct PEID:t17 PNID:t17 PPNA:string PTAG:int?15 RELT:int?15 SCOR:int?15 SERG:t13 SKIL:int?15 SKPT:int?15 TEAM:int?15 TIES:int?15 WDNF:int?15 WINS:int?15
+OSDKPrivatePlayerReport @ 02F714D8 [2] PIAM:map PPAM:map
+OSDKReport @ 02F716C0 [5] CGRT:?06 GAMR:struct IFPR:?06 PLYR:map TAMR:?06
+OnlineStatus @ 030601C0 [3] BUID:?0F CVAR:?06 ULST:list
+OptInRequest @ 0305E3B4 [1] NAME:string
+OptInValue @ 0305E304 [1] VALU:?0F
+OriginLoginRequest @ 03CCB438 [2] AUTH:string TYPE:t03
+OsdkTickerError @ 02F7EF98 [1] MSG:string
+PS3LoginRequest @ 0305E198 [2] PASS:string TCKT:t08
+PasswordForgotRequest @ 03CCCF30 [3] MAIL:string PLAT:t03 XREF:t17
+PasswordRulesInfo @ 0305E368 [6] MAXS:t13 MIND:t13 MINL:t13 MINS:t13 MINU:t13 VDCH:string
+PeriodIds @ 030644C0 [14] DBUF:t14 DHOU:t14 DLY:t14 DRET:t14 MBUF:t14 MDAY:t14 MHOU:t14 MLY:t14 MRET:t14 WBUF:t14 WDAY:t14 WHOU:t14 WLY:t14 WRET:t14
+PersonaDetails @ 03CCB458 [6] DSNM:string LAST:int?15 PID:t16 PLAT:t03 STAS:t03 XREF:t17
+PersonaInfo @ 03CCCD30 [7] DSNM:string DTCR:string LADT:int?15 NSNM:string PID:t16 STAS:t03 STRC:t03
+PersonaNameSuggestionsResponse @ 0305E464 [1] SUGG:list
+PersonaRequest @ 0305E090 [1] PID:t16
+PingResponse @ 03064A20 [1] STIM:int?15
+PingSiteRulePrefs @ 03060E00 [1] THLD:string
+PingSiteRuleStatus @ 03060DD4 [1] VALU:list
+Player @ 03062154 [5] LINE:int?15 PLID:int?15 POSI:int?15 RTNG:int?15 TEAM:int?15
+PlayerConnectionStatus @ 03CCC910 [3] FLGS:t07 PID:u64 STAT:t03
+PlayerReport @ 0304B9C8 [7] CMOM:t13 CMPR:struct CSHA:t13 CSHD:t13 CSHG:t13 OGAM:int?15 POST:int?15
+PlaygroupCensusData @ 03062F40 [2] PGN:int?15 PIPN:int?15
+PlaygroupInfo @ 03CCBDE0 [17] ATTR:map ENBV:?0F HNET:t09 HSID:t11 JOIN:t03 MLIM:t13 NAME:string NTOP:t03 OWNR:u64 PGID:t17 PRES:t03 UKEY:string UPRS:u8/bool UUID:string VOIP:t03 XNNC:t08 XSES:t08
+PlaygroupMemberInfo @ 03062C30 [6] ATTR:map JTIM:int?15 PERM:t07 PNET:t09 SID:t11 USER:struct
+PlayoffGameScore @ 03062374 [3] P1SC:t14 P2SC:t14 SIMG:t11
+PlayoffSeries @ 03CCB738 [14] FORF:t11 MAXG:t11 MUID:int?15 P1FS:t11 P1ID:struct P1TM:int?15 P2FS:t11 P2ID:struct P2TM:int?15 PLYD:t11 PTYP:t03 RND:t11 SCRS:list WINR:t11
+PositionPref @ 030622FC [1] RDPF:list
+PostAuthResponse @ 03064B1C [4] PSS:struct TELE:struct TICK:struct UROP:struct
+PostEntitlementRequest @ 03CCCEC8 [7] DEID:int?15 GNAM:string PERS:?0F PJID:string PRID:string STAT:t03 TAG:string
+PostNewsRequest @ 0305EDC8 [2] CLID:t17 NWLI:struct
+PreAuthRequest @ 03064A2C [3] CDAT:struct CINF:struct FCCR:struct
+PreAuthResponse @ 03064A50 [13] ASRC:string CIDS:list CONF:struct EEFA:u8/bool ESRC:string INST:string MINR:u8/bool NASP:string PILD:string PLAT:string QOSS:struct RSRC:string SVER:string
+PredefinedPingSiteRuleConfig @ 030612A8 [2] PDRC:struct POSV:list
+PredefinedRuleConfig @ 03061280 [3] RNME:string THLS:list WGHT:int?15
+PreferredPlayersRuleCriteria @ 0306137C [4] PLST:list PSET:t0C REQP:?0F TROW:map
+PricePoint @ 0305F6F0 [5] PCTP:string PCUY:string PP:string PPLC:string PPT:string
+PricePoints @ 0305F740 [2] PPL:list TCTE:?0F
+ProcessInvitationRequest @ 0305EDBC [1] INID:int?15
+ProcessPetitionRequest @ 0305EF0C [1] INID:int?15
+ProcessTradeRequest @ 03CCCEA0 [3] LGID:int?15 STAT:t03 TDID:int?15
+Product @ 0305F758 [8] DLOC:int?15 FID:string PATT:map PID:string PLFM:string PNAM:string PPP:struct PTPE:string
+ProductAssociation @ 0305F7CC [3] CCAT:string CPRD:string SPDF:?0F
+PromoteToGMRequest @ 0305EC70 [2] BLID:u64 CLID:t17
+ProposeTradeRequest @ 03061F18 [4] FORP:int?15 LATP:int?15 LATT:u64 LGID:int?15
+PssConfig @ 030648B8 [7] ADRS:string CSIG:t08 OIDS:list PJID:string PORT:int?15 RPRT:t07 TIID:int?15
+PublishClubTickerMessageRequest @ 0305F098 [5] CLID:t17 CTMS:struct EXUI:u64 INUI:u64 PRMS:string
+PurchaseGameRequest @ 03CC7B8C [2] MID:t1B MTYP:t03
+PurgeMessageRequest @ 03062AC8 [6] FLAG:t07 MGID:t17 SMSK:int?15 SRCE:t0C STAT:int?15 TYPE:int?15
+PurgeMessageResponse @ 03062BD0 [1] MCNT:int?15
+QosConfigInfo @ 0305FD34 [4] BWPS:struct LNP:t13 LTPS:map SVID:int?15
+QosPingSiteInfo @ 0305FD08 [3] PSA:string PSP:t13 SNA:string
+QuestionListItem @ 02F70EB8 [2] QUID:t14 TEXT:string
+RankRuleStatus @ 03060E78 [1] RVAL:t11
+RankedGameRulePrefs @ 03CCD0B8 [2] THLD:string VALU:t03
+RecordSettings @ 0305E900 [2] RCID:int?15 RCNA:string
+RegionCounts @ 0305E8F4 [3] CNOU:map RCID:int?15 RCNA:string
+RegisterArgs @ 02F7EEB0 [7] FILT:struct IDEN:t17 LANG:string PLAT:string REGN:string TITL:string USER:string
+RegisterDynamicDedicatedServerCreatorRequest @ 03060294 [2] LMAP:map MLST:list
+RegisterDynamicDedicatedServerCreatorResponse @ 030602A0 [1] MLST:list
+RegisterResponse @ 02F7EF20 [1] MSGS:int?15
+RemoveCategoryRequest @ 03063860 [1] CTID:t17
+RemoveMemberRequest @ 0305EC50 [2] BLID:u64 CLID:t17
+RemoveOwnerGroupRequest @ 03062930 [2] CCAT:string CID:t16
+RemovePlayerFromBannedListMasterRequest @ 03060858 [3] GID:t17 NID:t16 PID:u64
+RemovePlayerFromBannedListRequest @ 030607F0 [2] GID:t17 PID:u64
+RemovePlayerMasterRequest @ 03CCC9C8 [5] CNTX:t13 GID:t17 NID:t16 PID:u64 REAS:t03
+RemovePlayerMasterResponse @ 030607A0 [2] GID:t17 GPLY:struct
+RemovePlayerRequest @ 03CCC500 [5] BTPL:t0C CNTX:t13 GID:t17 PID:u64 REAS:t03
+RemoveQuestionAnswerArgs @ 02F70DFC [2] ANID:t14 QUID:t14
+RemoveRequest @ 0305FA4C [1] RID:int?15
+RemoveRoomRequest @ 03063840 [2] CTID:t17 RMID:t17
+RemoveSurveyLocaleArgs @ 02F70D34 [2] LOID:t14 SUID:t14
+RemoveSurveyQuestionArgs @ 02F70D98 [2] QUID:t14 SUID:t14
+ReplayGameRequest @ 030608C0 [1] GID:t17
+ReplicatedGameData @ 03CCC548 [35] ADMN:list ATTR:map CAP:list CRIT:map GID:t17 GNAM:string GPVH:t17 GSET:t07 GSID:t17 GSTA:t03 GTYP:string GURL:string HNET:list HSES:t17 IGNO:?0F MATR:map MCAP:t13 NQOS:struct NRES:?0F NTOP:t03 PGID:string PGSR:t08 PHST:struct PRES:t03 PSAS:string QCAP:t13 SEED:int?15 TCAP:t13 THST:struct TIDS:list UUID:string VOIP:t03 VSTR:string XNNC:t08 XSES:t08
+ReplicatedGamePlayer @ 03CCD270 [15] BLOB:t08 EXID:t17 GID:t17 LOC:int?15 NAME:string PATT:map PID:u64 PNET:t09 SID:t11 SLOT:t03 STAT:t03 TIDX:t13 TIME:t16 UGID:t0C UID:t17
+ReplicatedInetFilterReplicationReason @ 03CCC218 [1] RSN:t03
+ReportMatchResultRequest @ 02F7F3C8 [9] TNID:int?15 UOID:t1B UOME:string UOSC:int?15 UOTE:t14 UTID:t1B UTME:string UTSC:int?15 UTTE:t14
+ResetAllTournamentMembersRequest @ 02F7F3AC [11] ASAC:?0F ATID:int?15 TNID:int?15 UOID:t1B UOME:string UOSC:int?15 UOTE:t14 UTID:t1B UTME:string UTSC:int?15 UTTE:t14
+ResetClubRecordsRequest @ 0305EF90 [2] CLID:t17 RCID:list
+ResetCupStatusRequest @ 03CC7A58 [2] MID:t1B MTYP:t03
+ResetDedicatedServerSetupContext @ 030606DC [3] ERR:int?15 GID:t17 PID:u64
+ResetLeagueRequest @ 03061CB0 [1] LGID:int?15
+ResetPlaygroupSessionRequest @ 03062CA8 [2] PGID:t17 PRES:u8/bool
+ResetPlaygroupSessionResponse @ 03062CC8 [2] PGID:t17 PRES:u8/bool
+ResetTournamentRequest @ 02F7F37C [4] MODE:t14 SACT:?0F TMID:t1B TNID:int?15
+ResetUserGeoIPDataRequest @ 030600B0 [1] ID:u64
+ResultNotification @ 03061908 [7] DATA:?06 EROR:t14 FNL:?0F GHID:t17 GRID:t17 METR:string VALU:t16
+ResumeSessionRequest @ 03060000 [1] SKEY:string
+RetrievePlaygroupIdRequest @ 03062F10 [1] PGKY:string
+RetrievePlaygroupIdResponse @ 03062F20 [1] PGID:t17
+ReturnDedicatedServerToPoolRequest @ 030608D0 [1] GID:t17
+RoomAttributes @ 03063B18 [3] ATTR:map POPA:map POPM:map
+RoomAttributesSet @ 03063AA8 [2] ATTR:map RMID:t17
+RoomCategoryData @ 030632F8 [17] CAPA:int?15 CMET:map CRIT:map CTID:t17 DESC:string DISP:string DISR:string EMAX:int?15 EPCT:t13 FLAG:t07 GMET:map LOCL:string NAME:string NEXP:t13 PASS:string UCRT:?0F VWID:t17
+RoomCategoryRemoved @ 03063B08 [1] CTID:t17
+RoomCategoryReplicationContext @ 03CCBD20 [3] SEID:t17 UPRE:t03 USID:u64
+RoomData @ 030633E8 [18] AREM:?0F ATTR:map BLST:list CAP:t14 CNAM:string CRET:u64 CRIT:map CRTM:int?15 CTID:t17 ENUM:int?15 HNAM:string HOST:u64 NAME:string POPU:int?15 PSWD:string PVAL:string RMID:t17 UCRT:?0F
+RoomHostTransfered @ 03063B98 [2] MBID:u64 RMID:t17
+RoomMemberData @ 030634F0 [3] ATTR:map BZID:u64 RMID:t17
+RoomMemberKicked @ 03063B78 [2] MBID:u64 RMID:t17
+RoomMemberRemoved @ 03063B58 [2] MBID:u64 RMID:t17
+RoomMemberReplicationContext @ 03CCBD50 [2] UPRE:t03 USID:u64
+RoomRemoved @ 03063B48 [1] RMID:t17
+RoomReplicationContext @ 03CCBCE0 [4] SEID:t17 UPRE:t03 USID:u64 VWID:t17
+RoomViewData @ 03063298 [7] DISP:string GMET:map META:map MXRM:int?15 NAME:string USRM:int?15 VWID:t17
+RoomViewRemoved @ 03063AF8 [1] VWID:t17
+RoomViewReplicationContext @ 03CCBCB4 [1] UPRE:t03
+RoomsPopulationUpdate @ 03063B24 [2] POPA:map POPM:map
+Roster @ 030621E4 [5] CONT:int?15 CRC:int?15 LGID:int?15 MMBR:struct PLYR:list
+RosterSizeRulePrefs @ 03060F58 [2] PCAP:t13 PMIN:t13
+RunDraftRequest @ 030622C0 [1] LGID:int?15
+ScheduledCategory @ 03063918 [2] SCHS:struct SOID:int?15
+ScheduledCategorySpec @ 030638E8 [4] CATS:struct DURA:int?15 RECU:int?15 STAR:int?15
+ScheduledCategorySpecs @ 0306393C [1] CMAP:map
+ScheduledObjectHandle @ 03063930 [1] SOID:int?15
+ScopeValues @ 03063B3C [2] KSVL:map RMID:t17
+SeasonConfiguration @ 03CC7C28 [5] LGID:int?15 MTYP:t03 SID:int?15 SPRT:t03 TID:t14
+SeasonConfigurationServer @ 03CC7BA8 [9] CDUR:t16 CUPL:list LGID:int?15 MTYP:t03 SDIV:t14 SID:int?15 SPRT:t03 STMD:t03 TID:t14
+SeasonRolloverState @ 03CCAB90 [1] SSTE:t03
+SeasonTime @ 0305EFC0 [2] SOVR:t14 STRT:t14
+SeasonalPlayData @ 0304BA1C [4] CDIV:t13 DUPD:u8/bool WNCT:t13 WNLT:u8/bool
+SelectCategoryUpdatesRequest @ 030635F0 [1] VWID:t17
+SelectCategoryUpdatesResponse @ 030635E0 [1] VWID:t17
+SelectPseudoRoomUpdatesRequest @ 030638C8 [2] CTID:t17 PVAL:string
+SelectViewUpdatesRequest @ 0306328C [1] UPDT:int?15
+SendGlobalMessageRequest @ 03062A24 [5] ATTR:map FLAG:t07 STAT:int?15 TAG:int?15 TYPE:int?15
+SendGlobalMessageResponse @ 03062B8C [1] MIDS:list
+SendInvitationRequest @ 0305EC30 [2] BLID:u64 CLID:t17
+SendMailRequest @ 03CCD488 [4] IDS:list MNAP:map MTPL:string SEOP:t03
+SendMailToSelfRequest @ 03062970 [2] MNAP:map MTPL:string
+SendMessageResponse @ 03062B98 [2] MGID:t17 MIDS:list
+SendPetitionRequest @ 0305EEE0 [2] CLID:t17 PSWD:string
+SendSourceMessageRequest @ 03062B78 [2] PYLD:struct SRCE:t0C
+ServerAddressInfo @ 03CCBEC8 [2] ADDR:t09 TYPE:t03
+ServerEndpointInfo @ 03CCBF38 [8] ADRS:list BIND:t03 CCON:int?15 CHAN:string DEC:string ENC:string MCON:int?15 PROT:string
+ServerInfoData @ 03063030 [20] AMAP:list BTGT:string BTIM:string CGVS:string CVER:list DEPO:string INST:list IVER:list LOCN:string MSTR:struct NAME:string NASP:string NMAP:list PLAT:string SNMS:list SVID:int?15 VERS:string XDNS:int?15 XMST:list XSLV:list
+ServerInstance @ 03CCCDD0 [8] CLTP:list CWD:string ENDP:list ID:int?15 LOAD:t14 NAME:string SVC:?0F TYPE:t03
+ServerInstanceError @ 03063024 [1] MSGS:list
+ServerInstanceInfo @ 03063170 [7] ADDR:t09 AMAP:list CERT:list MSGS:list NMAP:list SECU:?0F XDNS:int?15
+ServerInstanceRequest @ 03CCBFC8 [14] BSDK:string BTIM:string CLNT:string CLTP:t03 CPLT:t03 CSKU:string CVER:string DSDK:string ENV:string FPID:t09 LOC:int?15 NAME:string PLAT:string PROF:string
+ServerListRequest @ 030631C0 [5] CNT:int?15 ENV:string NAME:string PLAT:string PROF:string
+ServerListResponse @ 03063144 [1] LIST:list
+ServerMessage @ 03062A80 [3] FLAG:t07 MGID:t17 NAME:string
+ServiceNameInfo @ 03CCC228 [2] NASP:string PLAT:t03
+ServiceRemoveInfo @ 0306320C [2] NAME:string STIL:map
+SessionInfo @ 0305DBC0 [7] BUID:u64 FRST:?0F KEY:string LLOG:t16 MAIL:string PDTL:struct UID:t16
+SetActiveCupIdRequest @ 03CC7A30 [3] CPID:int?15 MID:t1B MTYP:t03
+SetAnswerArgs @ 02F70DBC [2] ANID:t14 ANTE:string
+SetAnswerResponse @ 02F70DB0 [1] ANID:t14
+SetClubTickerMessagesSubscriptionRequest @ 0305F078 [2] CLID:t17 ISSU:?0F
+SetConnectionStateRequest @ 03064C0C [2] ACTV:?0F UID:u64
+SetDefaultRosterRequest @ 03061E10 [4] LGID:int?15 ROST:string TEAM:int?15 USER:u64
+SetDraftProfileRequest @ 0306232C [2] LGID:int?15 PROF:struct
+SetGameAttributesRequest @ 03060920 [2] ATTR:map GID:t17
+SetGameSettingsRequest @ 03060908 [2] GID:t17 GSET:t07
+SetJoinControlsRequest @ 03CCBD90 [2] OPEN:t03 PGID:t17
+SetLocaleArgs @ 02F70D00 [2] LOC:string LOID:t14
+SetLocaleResponse @ 02F70C7C [1] LOID:t14
+SetMailOptInFlagsRequest @ 03062998 [2] OPTF:t07 UID:u64
+SetMailPrefRequest @ 03CCA2F0 [2] EFPF:t03 UID:u64
+SetMemberAttributesRequest @ 03062E38 [3] ATTR:map EID:u64 PGID:t17
+SetMetadataRequest @ 03CCADB8 [3] CLID:t17 MDTY:t03 METD:string
+SetNetworkQosRequest @ 03060454 [1] NQOS:struct
+SetNewsItemHiddenRequest @ 0305EDE8 [5] BLID:t0C CLID:t17 ISHD:?0F NWLI:list TLPG:t13
+SetOptionRequest @ 03061D70 [4] GMID:u64 LGID:int?15 OPID:int?15 VALU:int?15
+SetOwnerGroupRequest @ 03062908 [3] CCAT:string CID:t16 GPID:t0C
+SetPlayerAttributesRequest @ 03060940 [3] ATTR:map GID:t17 PID:u64
+SetPlayerCapacityRequest @ 030608E0 [3] GID:t17 PCAP:list TCAP:t13
+SetPlayerCustomDataRequest @ 03060970 [3] CDAT:t08 GID:t17 PID:u64
+SetPlayerTeamRequest @ 03060998 [3] GID:t17 PID:u64 TIDX:t13
+SetPlaygroupAttributesRequest @ 03062DF8 [2] ATTR:map PGID:t17
+SetPresenceModeRequest @ 03CCD560 [2] GID:t17 PRES:t03
+SetQuestionAnswerArgs @ 02F70DD8 [3] ANID:t14 ANOR:t14 QUID:t14
+SetQuestionArgs @ 02F70D58 [2] QUID:t14 QUTE:string
+SetQuestionResponse @ 02F70D4C [1] QUID:t14
+SetRoomAttributesRequest @ 03063A28 [2] ATTR:map RMID:t17
+SetSurveyArgs @ 02F70C88 [8] DESC:string EDAT:t16 HIDE:t14 SDAT:t16 SUID:t14 TITL:string TWOR:t14 TYMG:string
+SetSurveyQuestionArgs @ 02F70D74 [3] QUID:t14 QUOR:t14 SUID:t14
+SetSurveyResponse @ 02F70C70 [1] SUID:t14
+SetUserInfoAttributeRequest @ 03060238 [3] ATTV:t17 MASK:t17 ULST:list
+SettingGroup @ 02F70C0C [3] ID:string LSET:list LVWS:list
+SettingInteger @ 02F70B50 [7] DEF:t14 HLAB:string ID:string LABL:string LOCF:t07 MPVL:map TOGG:t07
+SettingString @ 02F70B00 [6] DEF:string HLAB:string ID:string LABL:string LOCF:t07 TOGG:t07
+SettingView @ 02F70BF0 [2] ID:string LVDS:list
+SettingViewData @ 02F70BA8 [5] DEFS:string HLAB:string ID:string TOGG:t07 VAL:string
+ShowContentRequest @ 030619E0 [2] COID:t0C SHOW:?0F
+SilentLoginRequest @ 03CCB2B0 [3] AUTH:string PID:t16 TYPE:t03
+SkillGameReport @ 0304BA58 [4] CTRY:string PLID:u64 SCOR:int?15 SKLG:t13
+SkillRulePrefs @ 03CCC3E0 [4] SKDS:t16 SKRN:string SVOR:t03 THLD:string
+SkillRuleStatus @ 03060F80 [3] NAME:string SKMN:t16 SKMX:t16
+SlaveInfo @ 03CCBF00 [4] INST:struct NAME:string SNMS:list TYPE:t03
+SlaveMessage @ 03062A5C [3] MESG:struct SSID:list TUID:list
+SoloCustomPlayerData @ 0304BA90 [8] GLAG:t13 LOSS:t13 RSLT:t13 SHAG:t13 SHGL:t13 TEAM:int?15 TIES:t13 WINS:t13
+SoloGameReport @ 0304BA4C [5] CMGR:struct CTRY:string PLID:u64 SCOR:int?15 SKLG:t13
+SoloPlayerReport @ 0304BAF0 [2] CMPR:struct SCPR:struct
+StartMatchmakingRequest @ 03CCD0F8 [19] ATTR:map BTPL:t0C CRIT:struct DUR:int?15 ECRI:map GENT:t03 GNAM:string GSET:t07 GVER:string IGNO:?0F MODE:t07 NTOP:t03 PATT:map PLST:list PMAX:t13 PNET:t09 QCAP:t13 SIDL:list VOIP:t03
+StartMatchmakingResponse @ 03061250 [1] MSID:t17
+StatCategoryList @ 03063C3C [5] CATS:list DESC:string KSUM:map META:string NAME:string
+StatCategorySummary @ 03CCC120 [6] CTYP:t03 DESC:string ETYP:t0B KEYS:list NAME:string PTYP:list
+StatDescSummary @ 03063CB0 [10] CATG:string DFLT:string DRVD:?0F FRMT:string KIND:string LDSC:string META:string NAME:string SDSC:string TYPE:t14
+StatDescs @ 03063E64 [2] ETYP:t0B STAT:list
+StatGroupList @ 03063DCC [2] GRPS:list NAME:string
+StatGroupResponse @ 03063DE8 [7] CNAM:string DESC:string ETYP:t0B KSUM:map META:string NAME:string STAT:list
+StatGroupSummary @ 03063C48 [4] DESC:string KSUM:map META:string NAME:string
+StatRowUpdate @ 03063FC0 [5] CAT:string EID:t1B KSUM:map PTYP:list UPDT:list
+StatUpdate @ 03063F88 [3] NAME:string TYPE:t14 VALU:string
+StatValues @ 03063DA8 [2] AGGR:list STAT:list
+StressLoginRequest @ 0305DF38 [3] MAIL:string NUID:t17 PNAM:string
+SubContentInfo @ 03CCA5B0 [4] GURL:string STTS:t03 UURL:string XID:string
+SubmitGameReportRequest @ 03CCBABC [3] FNSH:t03 PRVT:?06 RPRT:struct
+SubmitScoresRequest @ 03062220 [10] LGID:int?15 SCR0:int?15 SCR1:int?15 SIMU:t11 USR0:u64 USR1:u64 WLT0:int?15 WLT1:int?15 WTP0:int?15 WTP1:int?15
+SubmitStatisticsRequest @ 030620F0 [6] CATE:string ENTS:list LGID:int?15 NENT:t14 NSTA:t14 STAT:list
+SubscriptionPurchasedArgs @ 02F70AE0 [2] CREA:t16 TERM:t16
+SubscriptionTimeSpan @ 02F70A70 [2] ENDD:t16 STRT:t16
+SunsetData @ 03063228 [4] DDAT:string DMSG:string WDAT:string WMSG:string
+SunsetListResponse @ 0306321C [1] STIL:map
+SurveyAnswerCount @ 02F70FB4 [6] ATEX:string COUN:int?15 LANS:list QTEX:string QUES:list TITL:string
+SurveyListItem @ 02F70E14 [3] DESC:string SUID:t14 TITL:string
+SurveyQuestionSummary @ 02F70FD0 [4] LANS:list QTEX:string QUES:list TITL:string
+SuspendUserPingRequest @ 03CCA2C8 [1] TVAL:t0D
+SwapPlayerTeamData @ 030609C8 [2] PID:u64 TIDX:t13
+SwapPlayersTeamRequest @ 030609E8 [2] GID:t17 LGAM:list
+SynchronizeMonthsRemainingArgs @ 02F70A08 [1] CRED:t14
+TableData @ 03061760 [3] COLS:list PKEY:list TABN:string
+TableRow @ 0306139C [1] TROW:map
+TableRows @ 03061428 [1] RLIS:list
+Tag @ 030624B0 [2] TAG:string TGID:t14
+TeamSizeRulePrefs @ 03060E90 [9] PCAP:t13 PCNT:t13 PMIN:t13 SDIF:t13 THLD:string TID:t13 TLST:list TMAX:t13 TMIN:t13
+TeamSizeRuleStatus @ 03060EE8 [2] TMAX:t13 TMIN:t13
+TickerDataReplicationReason @ 03C9721C [1] RSN:t03
+TickerFilter @ 02F7EE90 [0] 
+TickerMessage @ 03C97230 [6] DATA:list FILT:int?15 IDEN:int?15 LOCL:string PROV:string TYPE:t03
+ToggleRoomNotificationsRequest @ 030638A0 [3] ENBL:?0F FCRI:string PASS:?0F
+TopNContentValuesRow @ 030626F0 [2] INFO:struct RANK:t14
+TouchMessageRequest @ 03062B10 [9] FLAG:t07 MGID:t17 SMSK:int?15 SRCE:t0C STAT:int?15 TARG:t0C TMSK:int?15 TSTA:int?15 TYPE:int?15
+TouchMessageResponse @ 03062BDC [1] MCNT:int?15
+TournamentData @ 02F7F068 [9] DESC:string MODE:t14 NAME:string NMEM:int?15 NOMM:int?15 RNDS:int?15 TMET:string TNAM:string TNID:int?15
+TournamentNode @ 02F7F148 [14] ATT1:string ATT2:string MET1:string MET2:string NAM1:string NAM2:string NOID:int?15 SCO1:int?15 SCO2:int?15 TEA1:t14 TEA2:t14 TMI1:t1B TMI2:t1B TNID:int?15
+TournamentTrophyData @ 02F7F0E8 [7] CONT:int?15 META:string TIME:int?15 TLOC:string TMID:t1B TNAM:string TNID:int?15
+Trade @ 03061F70 [7] CRTM:int?15 FORM:struct FORP:int?15 LATP:int?15 LATT:struct LGID:int?15 TDID:int?15
+TransferOwnershipRequest @ 03CCAC10 [3] BLID:u64 CLID:t17 OOSN:t03
+TransferRoomHostRequest @ 03063870 [2] BZID:u64 RMID:t17
+UEDRuleCriteria @ 030613A8 [4] CVAL:t16 NAME:string OVAL:t16 THLD:string
+UEDRuleStatus @ 030613E8 [5] AMAX:t16 AMIN:t16 MUED:t16 NAME:string RLIS:list
+UnbanUserRequest @ 03063A08 [2] RMID:t17 USID:u64
+UnregisterDynamicDedicatedServerCreatorRequest @ 030602AC [1] MLST:list
+UnregisterDynamicDedicatedServerCreatorResponse @ 030602B8 [1] MLST:list
+UpdateAccountRequest @ 0305DD18 [9] CPWD:string CTRY:string DOB:string LANG:string MAIL:string OPT1:t10 OPT3:t10 PASS:string PRNT:string
+UpdateAccountResponse @ 0305DDA0 [2] INFO:struct PCTK:string
+UpdateAdminListRequest @ 030608A0 [2] GID:t17 PID:u64
+UpdateClubSettingsRequest @ 0305ED30 [3] CLID:t17 CLST:struct CLTG:list
+UpdateContentInfoRequest @ 03CCD018 [10] ATTR:list CCAT:string CID:t16 COID:t1B DESC:string EDAT:t14 NAME:string PERM:t03 SIZE:int?15 TAGS:list
+UpdateContentInfoResponse @ 03062514 [1] INFO:struct
+UpdateFiltersRequest @ 02F7EF78 [3] FILT:struct IDEN:t17 MSG:string
+UpdateGameHostMigrationStatusRequest @ 03CCC2B8 [2] GID:t17 MTYP:t03
+UpdateGameNameRequest @ 03060DE0 [3] GID:t17 GNAM:string THLD:string
+UpdateGameSessionRequest @ 03060650 [3] GID:t17 XNNC:t08 XSES:t08
+UpdateHardwareFlagsRequest @ 030600C0 [1] HWFG:t07
+UpdateLeagueSettingsRequest @ 03061CC8 [8] ABBR:string DESC:string LFLG:t07 LGID:int?15 LOGO:t13 OPTS:list PASS:string TRPH:int?15
+UpdateListMembersRequest @ 0305DA38 [6] BID:u64 BIDL:list LID:struct MUTA:u8/bool VALA:u8/bool VALD:u8/bool
+UpdateListMembersResponse @ 0305DA88 [2] LMID:list REM:list
+UpdateListWithMembersRequest @ 0305DB48 [2] BIDL:list LID:struct
+UpdateListsRequest @ 0305DA10 [3] BID:u64 LIDS:list MUTA:u8/bool
+UpdateMailSettingsRequest @ 030628FC [1] MSET:struct
+UpdateMemberMetadataRequest @ 0305EFD8 [2] CLID:t17 META:map
+UpdateMemberOnlineStatusRequest @ 03CCAC40 [2] CLID:t17 STAT:t03
+UpdateMeshConnectionRequest @ 03060750 [2] GID:t17 TARG:list
+UpdateMetricRequest @ 03061948 [2] METR:string VALU:t16
+UpdatePersonaRequest @ 0305E070 [2] DSNM:string PID:t16
+UpdatePingSiteLatencyRequest @ 0305FD64 [1] NLMP:map
+UpdatePlaygroupSessionRequest @ 03062C88 [3] PGID:t17 XNNC:t08 XSES:t08
+UpdateRatingRequest @ 03062618 [3] CCAT:string CID:t16 RATE:int?15
+UpdateRequest @ 0305FA58 [5] COMM:string GRP:string OWNR:string RID:int?15 SNET:struct
+UpdateStatsRequest @ 03063FB4 [1] UPDT:list
+UpdateTournamentResultRequest @ 03CC7B60 [3] MID:t1B MTYP:t03 TMRS:t03
+UpdateUserSessionAttributeRequest @ 030601E0 [4] ATID:t17 OPER:?0F UREA:int?15 VALU:t17
+UpdateUserSessionClientDataRequest @ 030601CC [2] CVAR:?06 ULST:list
+UpgradeAccountRequest @ 0305E404 [4] MAIL:string OPT1:t10 OPT3:t10 PASS:string
+UseCount @ 0305E2E0 [4] UCNT:int?15 UCTC:int?15 UCTR:int?15 VALU:?0F
+UserData @ 03060218 [3] EDAT:struct FLGS:t07 USER:struct
+UserDataResponse @ 030601D4 [1] ULST:list
+UserDetails @ 0305DB98 [2] MAIL:string PLST:list
+UserIdentification @ 0305FDD8 [7] AID:t16 ALOC:int?15 EXBB:t08 EXID:t17 ID:u64 NAME:string ORIG:t17
+UserManagerCensusData @ 0305FEC4 [1] CPCM:map
+UserOptions @ 03CCC1D0 [2] TMOP:t03 UID:u64
+UserProfileInfo @ 03CCAEF8 [6] CITY:string CTRY:string GNDR:t03 STAT:string STRT:string ZIP:string
+UserSessionDisconnectReason @ 03CCD0A8 [3] SDR:t03 THLD:string VALU:t03
+UserSessionExtendedData @ 030600C8 [11] ADDR:t09 BPS:string CMAP:map CTY:string CVAR:?06 DMAP:map HWFG:t07 PSLM:list QDAT:struct UATT:t17 ULST:list
+UserSessionExtendedDataUpdate @ 03060150 [3] DATA:struct SUBS:?0F USID:u64
+UserSessionLoginInfo @ 03CCB680 [12] ALOC:int?15 BUID:u64 DSNM:string FRST:?0F KEY:string LAST:int?15 LLOG:t16 MAIL:string PID:t16 PLAT:t03 UID:t16 XREF:t17
+UserSessionLogoutInfo @ 03CCC100 [2] BID:u64 LOTP:t03
+UserSettingsLoadAllRequest @ 03064BC8 [1] UID:u64
+UserSettingsLoadAllResponse @ 03064B6C [1] SMAP:map
+UserSettingsLoadRequest @ 03064B78 [2] KEY:string UID:u64
+UserSettingsResponse @ 03064B4C [3] DATA:string KEY:string SMAP:map
+UserSettingsSaveRequest @ 03064B98 [3] DATA:string KEY:string UID:u64
+UserStatus @ 0305FE40 [2] FLGS:t07 ID:u64
+UserStringList @ 030648AC [1] UTXT:list
+UserText @ 0306489C [1] UTXT:string
+ValidateSessionKeyRequest @ 0305E1D0 [1] SKEY:string
+ViewSpecs @ 030637AC [1] VMAP:map
+VirtualGameRulePrefs @ 03CCC298 [2] THLD:string VALU:t03
+VirtualGameRuleStatus @ 0306134C [1] VVAL:t11
+VoteArgs @ 02F71140 [2] ANID:int?15 ISSU:int?15
+VoteCastNotificationType @ 02F71164 [3] ANID:int?15 COUN:t14 ISSU:int?15
+VotingAnswer @ 02F71090 [4] ANID:int?15 MYAN:int?15 TEXT:string WGHT:int?15
+VotingIssue @ 02F710D0 [9] ANSW:list CHVT:?0F COUN:int?15 ENDS:int?15 ISSU:int?15 MYAN:int?15 STRT:int?15 TEXT:string WGHT:int?15
+VotingIssueDeleteRequest @ 02F71158 [1] ISID:int?15
+WalletBalance @ 0305F920 [2] WBAL:string WLCR:string
+WiiULoginRequest @ 0305E1B0 [2] PASS:string TOKN:string
+WipeContentRequest @ 030625E4 [4] CCAT:string CIDS:list DTRG:struct LIST:list
+WipeStatsRequest @ 0305F300 [2] CLID:t17 WIPS:string
+X509MatchCriteria @ 03063268 [2] BITS:t14 ENTR:map
+XboxClientAddress @ 0305FCA0 [2] XDDR:t08 XUID:t17
+XboxId @ 03063150 [2] GTAG:string XUID:t17
+XboxLoginRequest @ 0305E168 [3] GTAG:string PASS:string XUID:t17
+XboxServerAddress @ 0305FCB8 [3] PORT:t13 SITE:string SVID:int?15

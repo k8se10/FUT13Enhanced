@@ -36,3 +36,8 @@ LOC 1701729619 ("enUS")  NAME "fifa-2013-pc"  PLAT "Windows"  PROF "standardSecu
 7. Waits ~30s (one ping), then `Authentication::logout` (0x0001/0x0046) and starts over from step 3 → "can't connect".
 
 **Round 4 replies** (assumed Blaze 3 layouts, not yet confirmed): a full preAuth (CIDS, CONF, QOSS, ...), ping `STIM`, an empty fetchClientConfig `CONF` map, login with `PLST` (one persona `FUT13Player`, id 1000001) + `SKEY`/`UID`, a createPersona `PDTL`, loginPersona session info, then the `UserSessions` notifications `UserAdded` (0x02) + `UserSessionExtendedDataUpdate` (0x01).
+
+## UserSessions notification ids (confirmed 2026-12-03)
+From the notification-name switch at `0x011EA920` (decrypted image): 1 UserSessionExtendedDataUpdate, 2 UserAdded, 3 UserRemoved, 4 UserSessionDisconnected, 5 UserUpdated, 8 **UserAuthenticated**, 9 UserUnauthenticated.
+
+**Round 6 reply after loginPersona:** UserAuthenticated (8, `UserSessionLoginInfo`) → UserAdded (2) → UserSessionExtendedDataUpdate (1). Field sets come from `tools/re/classmap.txt`.

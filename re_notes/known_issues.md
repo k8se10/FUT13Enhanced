@@ -33,3 +33,9 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 - Live result: login reply accepted (no more blank-name createPersona). loginPersona is sent with our persona, then the same ~30s stall → logout. No `postAuth` is ever sent, so the client never considers login complete.
 - Static analysis of the TDF member tables (`re_notes/tdf_member_tables.md`): our login and session reply layouts match the game's classes. FIFA 13's SDK has a **`UserAuthenticated`** notification (payload `UserSessionLoginInfo`) that we don't send, which is the leading suspect.
 - `.text` is encrypted on disk, so notification ids and the login state machine aren't readable statically. Set up `tools/re/dump_on_stall.py` (full-memory minidump about 5s after loginPersona, no debugger) and `tools/udp_listener.py` (UDP 17502, to see whether QoS probes are involved). **Waiting on a live test.**
+
+### 2026-12-03 — Round 6: memory-dump analysis
+- A stall-time dump (787 MB) showed `.text` decrypted in memory. UDP 17502 got no traffic, so QoS isn't the stall.
+- Confirmed UserSessions notification ids from the game's own code. **UserAuthenticated = 8**, and we never sent it.
+- `tools/re/classmap.py` maps all 871 TDF class names to their exact fields, so reply layouts no longer rely on other games' shapes.
+- Server now sends UserAuthenticated (exact `UserSessionLoginInfo` fields) before UserAdded and ExtendedDataUpdate. PersonaDetails fixed (no XTYP). **Waiting on a live test.** The dump watcher is re-armed in case it still stalls.

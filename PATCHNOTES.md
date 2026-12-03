@@ -15,6 +15,8 @@
 8. **Blaze server.** `server/blaze` (Rust) has a redirector on 42127 that points the game at a main Blaze server on 10041, a TDF codec tested against the real capture, and full decoded logging. Unknown commands get an empty reply and are logged, so the login sequence can be mapped step by step.
 9. **Login replies.** Real replies for preAuth, ping, fetchClientConfig, login, createPersona and loginPersona. One local account and persona (`FUT13Player`), plus UserSessions notifications after persona login. A test checks that every reply decodes cleanly. See issue #1.
 10. **RE tooling.** `tools/re/`: a tag scanner, a PE dump helper, a TDF member-table extractor (1073 classes), and a stall-time memory dumper for offline analysis. Plus `tools/udp_listener.py` for QoS probes. See issue #1.
+11. **Memory-dump RE.** `tools/re/mdmp.py` (minidump reader), `classmap.py` (all 871 TDF class names mapped to their exact fields, from the decrypted in-memory image) and `disasm.py` (capstone). See issue #1.
+12. **UserAuthenticated notification.** The server now sends UserSessions notification 8 with the exact `UserSessionLoginInfo` fields after persona login. The id was confirmed from the game's code. PersonaDetails fields corrected.
 
 ### Documentation
 1. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.

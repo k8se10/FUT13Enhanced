@@ -95,7 +95,11 @@ impl Packet {
         };
         format!(
             "{kind} {} (comp=0x{:04x} cmd=0x{:04x}) id={} err=0x{:04x} flags=0x{:04x} len={}",
-            crate::handlers::name_of(self.component, self.command),
+            if self.ptype & 0xF000 == TYPE_NOTIFY {
+                crate::handlers::notify_name(self.component, self.command)
+            } else {
+                crate::handlers::name_of(self.component, self.command)
+            },
             self.component,
             self.command,
             self.id,
