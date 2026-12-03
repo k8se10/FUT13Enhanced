@@ -53,3 +53,7 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
 
 ### 2026-12-03 — Round 1
 - Implemented postAuth, getTelemetryServer, persistent user settings (missing key → `UTIL_USS_RECORD_NOT_FOUND` 0x00C80009, from the game's error-name function), localizeStrings (own text + readable fallback), getAccount/updateAccount/getEmailOptInSettings/hasEntitlement. Seeded `FirstTimeFlag="0"` so onboarding is skipped. **Waiting on a live test.**
+
+### 2026-12-03 — Round 2
+- **Live:** `FirstTimeFlag` now loads (no onboarding, no id-text menus), and `AchievementCache` gets `UTIL_USS_RECORD_NOT_FOUND`. The game **still crashes** about 0.16s later. So that reply was not the cause; the crash follows it in time only.
+- Enabled Windows Error Reporting LocalDumps for `fifa13.exe` (`tools/wer_localdumps.ps1`, full dumps to `dumps/crash/`) to get the faulting address. Suspects: the empty Stats replies (getKeyScopesMap / getStatGroupList / getPeriodIds) and the unidentified FIFA component `0x08c9`. **Waiting on a crash dump.**
