@@ -13,6 +13,7 @@
 
 mod handlers;
 mod packet;
+mod settings;
 mod store;
 mod strings;
 mod tdf;

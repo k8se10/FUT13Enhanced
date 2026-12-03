@@ -24,10 +24,6 @@ pub const C_ROOMS: u16 = 0x0015;
 /// 1 fetchSettings, 2 fetchSettingsGroups.
 pub const C_OSDKSETTINGS: u16 = 0x08C9;
 
-/// Settings groups the game looks up by id (strings in fifa13.exe). Missing
-/// O_SG_TCKR crashed the game at 0x0110D683 (null group, no check), issue #2.
-const SETTINGS_GROUPS: &[&str] =
-    &["O_SG_LCKR", "O_SG_NRAD", "O_SG_QMSG", "O_SG_SYSS", "O_SG_TCKR", "O_SG_USER"];
 pub const C_USERSESSIONS: u16 = 0x7802;
 
 /// UTIL_USS_RECORD_NOT_FOUND = 0x00C80009 (from the game's error-name
@@ -83,6 +79,8 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         (C_AUTH, 0x0021) => vec![p.response(Vec::new())], // hasEntitlement: empty = has it
         (C_OSDKSETTINGS, 0x0001) => vec![p.response(Vec::new())], // fetchSettings: no int/string settings yet
         (C_OSDKSETTINGS, 0x0002) => vec![fetch_settings_groups(p)],
+        (0x0019, 0x0006) => vec![get_lists(p)],
+        (C_STATS, 0x0014) => vec![get_period_ids(p)],
         (C_AUTH, 0x0046) => {
             s.logged_in = false;
             vec![p.response(Vec::new())]
@@ -380,18 +378,66 @@ fn get_email_opt_in_settings(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
-/// OSDKSettings::fetchSettingsGroups -> FetchSettingsGroupsResponse
-/// { LGRP list<SettingGroup{ID LSET LVWS}> }. Groups are sent with ID only:
-/// LSET's element type isn't confirmed, and the crash site null-checks
-/// individual settings, just not the group.
+/// OSDKSettings::fetchSettingsGroups -> every group with every view and
+/// every view-data id (see settings.rs; null lookups crash the client).
 fn fetch_settings_groups(p: &Packet) -> Packet {
     let mut w = Writer::new();
-    w.buf.extend_from_slice(&tdf::encode_tag("LGRP"));
+    crate::settings::write_groups(&mut w);
+    p.response(w.finish())
+}
+
+/// Stats::getPeriodIds -> PeriodIds: current daily/weekly/monthly period
+/// numbers (days/weeks/months since the Unix epoch), rollover at hour 0 /
+/// day 1, plus retention counts.
+fn get_period_ids(p: &Packet) -> Packet {
+    let days = now() / 86_400;
+    let weeks = days / 7;
+    let months = days * 12 / 365;
+    let mut w = Writer::new();
+    w.int("DBUF", 0)
+        .int("DHOU", 0)
+        .int("DLY", days)
+        .int("DRET", 30)
+        .int("MBUF", 0)
+        .int("MDAY", 1)
+        .int("MHOU", 0)
+        .int("MLY", months)
+        .int("MRET", 12)
+        .int("WBUF", 0)
+        .int("WDAY", 1)
+        .int("WHOU", 0)
+        .int("WLY", weeks)
+        .int("WRET", 8);
+    p.response(w.finish())
+}
+
+/// AssociationLists::getLists (0x19/0x06) -> Lists { LMAP list<ListMembers> }.
+/// The game asks for its friends list (type 1) and the OSDK preferred/avoid
+/// player lists; each is returned by identity with no members.
+fn get_lists(p: &Packet) -> Packet {
+    let lists: &[(&str, i64)] = &[("", 1), ("OSDKPreferredPlayerList", 0), ("OSDKAvoidPlayerList", 0)];
+    let mut w = Writer::new();
+    w.buf.extend_from_slice(&tdf::encode_tag("LMAP"));
     w.buf.push(tdf::T_LIST);
     w.buf.push(tdf::T_STRUCT);
-    w.varint(SETTINGS_GROUPS.len() as i64);
-    for id in SETTINGS_GROUPS {
-        w.str("ID", id).struct_end();
+    w.varint(lists.len() as i64);
+    for (name, ty) in lists {
+        // ListMembers { INFO ListInfo{BOID FLGS LID{LNM TYPE} LMS PRID} MEML OFRC TOCT }
+        w.struct_start("INFO")
+            .triple("BOID", 0, 0, 0)
+            .int("FLGS", 1)
+            .struct_start("LID")
+            .str("LNM", name)
+            .int("TYPE", *ty)
+            .struct_end()
+            .int("LMS", 100)
+            .int("PRID", 0)
+            .struct_end();
+        w.buf.extend_from_slice(&tdf::encode_tag("MEML"));
+        w.buf.push(tdf::T_LIST);
+        w.buf.push(tdf::T_STRUCT);
+        w.varint(0);
+        w.int("OFRC", 0).int("TOCT", 0).struct_end();
     }
     p.response(w.finish())
 }
@@ -517,6 +563,7 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_OSDKSETTINGS, 0x01) => "fetchSettings",
         (C_OSDKSETTINGS, 0x02) => "fetchSettingsGroups",
         (0x000F, 0x02) => "fetchMessages",
+        (0x0019, 0x06) => "getLists",
         (C_STATS, 0x03) => "getStatGroupList",
         (C_STATS, 0x0F) => "getKeyScopesMap",
         (C_STATS, 0x14) => "getPeriodIds",
@@ -562,6 +609,8 @@ mod tests {
             update_account(&req(C_AUTH, 0x14)).body,
             get_email_opt_in_settings(&req(C_AUTH, 0xF2)).body,
             fetch_settings_groups(&req(C_OSDKSETTINGS, 2)).body,
+            get_lists(&req(0x0019, 6)).body,
+            get_period_ids(&req(C_STATS, 0x14)).body,
             user_authenticated().body,
         ];
         bodies.extend(session_notifications().into_iter().map(|p| p.body));
