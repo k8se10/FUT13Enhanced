@@ -53,13 +53,50 @@ pub const FUT_BOOT_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </FutCfg>
 "#;
 
-/// (path, content type, body) for every file served.
-fn route(path: &str) -> Option<(&'static str, &'static str)> {
-    let path = path.split('?').next().unwrap_or(path);
-    match path {
-        "/fut/futBoot.xml" => Some(("text/xml", FUT_BOOT_XML)),
-        _ => None,
+/// One HTTP reply: content type, extra headers, body.
+pub struct Reply {
+    pub ctype: &'static str,
+    pub headers: Vec<(&'static str, String)>,
+    pub body: String,
+}
+
+/// EA SPORTS World login headers. The game reads only the response headers
+/// (up to 0x300 bytes, 'htxt', 0x006DC617) and parses them at 0x006F8330
+/// (`/v2/authentication`) or 0x006F8660 (`/extension`, the renewal):
+/// - `EASW-Token`: required; non-empty means success (LOGIN_SUCCESS), copied
+///   to spwd+0xB0 (max 0x400).
+/// - `EASW-Session`: spwd+0x4B0, max 0x44 incl. terminator. FUT sends it as
+///   `identification.EASW-Session` in its own login (CardsDLL 0x10068D22).
+/// - `EASW-Nucleus-Persona`: int64 persona id (max 0x20 chars).
+/// - `EASW-Userid`: user id (max 0x18 chars).
+/// Each value ends at the CR of its header line.
+pub const EASW_TOKEN: &str = "fut13-local-easw-token-0001";
+pub const EASW_SESSION: &str = "fut13-local-easw-session-0001";
+
+fn easw_login() -> Reply {
+    Reply {
+        ctype: "text/xml",
+        headers: vec![
+            ("EASW-Token", EASW_TOKEN.to_string()),
+            ("EASW-Session", EASW_SESSION.to_string()),
+            ("EASW-Nucleus-Persona", crate::handlers::PERSONA_ID.to_string()),
+            ("EASW-Userid", crate::handlers::ACCOUNT_ID.to_string()),
+        ],
+        body: String::new(),
     }
+}
+
+/// Route a request path (query string ignored) to its reply.
+fn route(path: &str) -> Option<Reply> {
+    let path = path.split('?').next().unwrap_or(path);
+    if path == "/fut/futBoot.xml" {
+        return Some(Reply { ctype: "text/xml", headers: vec![], body: FUT_BOOT_XML.to_string() });
+    }
+    // "%s/v2/authentication%s" (0x006DC4F7): a suffix may follow.
+    if path.starts_with("/easw/auth/v2/authentication") || path == "/easw/auth/extension" {
+        return Some(easw_login());
+    }
+    None
 }
 
 pub async fn run(log: Arc<Logger>) {
@@ -147,21 +184,30 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
         let path = parts.next().unwrap_or("");
         let keep_alive = !head.to_ascii_lowercase().contains("connection: close");
 
-        let (status, ctype, payload): (&str, &str, &str) = match route(path) {
-            Some((ctype, body)) => ("200 OK", ctype, body),
+        let (status, reply) = match route(path) {
+            Some(r) => ("200 OK", r),
             None => {
                 log.log(&format!("[{name}] UNHANDLED HTTP {method} {path}, sending 404"));
-                ("404 Not Found", "text/plain", "")
+                ("404 Not Found", Reply { ctype: "text/plain", headers: vec![], body: String::new() })
             }
         };
         let send_body = method != "HEAD";
+        let mut extra = String::new();
+        for (k, v) in &reply.headers {
+            extra.push_str(&format!("{k}: {v}\r\n"));
+        }
         let resp = format!(
-            "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: {}\r\n\r\n{}",
-            payload.len(),
+            "HTTP/1.1 {status}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{extra}Connection: {}\r\n\r\n{}",
+            reply.ctype,
+            reply.body.len(),
             if keep_alive { "keep-alive" } else { "close" },
-            if send_body { payload } else { "" }
+            if send_body { reply.body.as_str() } else { "" }
         );
-        log.log(&format!("[{name}] >>> HTTP {status} {path} ({} bytes)\n{}", payload.len(), if send_body { payload } else { "" }));
+        log.log(&format!(
+            "[{name}] >>> HTTP {status} {path} ({} bytes)\n{extra}{}",
+            reply.body.len(),
+            if send_body { reply.body.as_str() } else { "" }
+        ));
         if let Err(e) = stream.write_all(resp.as_bytes()).await {
             log.log(&format!("[{name}] write error: {e}"));
             return;
@@ -184,7 +230,8 @@ mod tests {
 
     #[test]
     fn fut_boot_routes_and_holds_gate_values() {
-        let (ctype, body) = route("/fut/futBoot.xml?x=1").unwrap();
+        let r = route("/fut/futBoot.xml?x=1").unwrap();
+        let (ctype, body) = (r.ctype, r.body.as_str());
         assert_eq!(ctype, "text/xml");
         // minorVersion must match the installed fut_version ("1") and
         // futSubVersion must equal minorVersion for +0x120 to be set.
@@ -196,5 +243,20 @@ mod tests {
         // only when futSubVersion == the already-parsed minorVersion).
         assert!(body.find("<minorVersion>").unwrap() < body.find("<revision>").unwrap());
         assert!(route("/nope").is_none());
+    }
+
+    #[test]
+    fn easw_login_headers_fit_the_parser() {
+        for p in ["/easw/auth/v2/authentication", "/easw/auth/v2/authenticationNucleusPersona", "/easw/auth/extension"] {
+            let r = route(p).unwrap();
+            let get = |k: &str| r.headers.iter().find(|(n, _)| *n == k).map(|(_, v)| v.clone()).unwrap();
+            assert!(!get("EASW-Token").is_empty() && get("EASW-Token").len() < 0x400);
+            assert!(get("EASW-Session").len() < 0x44);
+            assert!(get("EASW-Nucleus-Persona").parse::<i64>().is_ok());
+            assert!(get("EASW-Userid").len() < 0x18);
+            // the whole header block must fit the 0x300-byte 'htxt' buffer
+            let block: usize = r.headers.iter().map(|(k, v)| k.len() + v.len() + 4).sum::<usize>() + 120;
+            assert!(block < 0x300);
+        }
     }
 }

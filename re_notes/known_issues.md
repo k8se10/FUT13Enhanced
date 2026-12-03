@@ -243,3 +243,21 @@ Mapping each bit to its popup is the next step.
   - Every HTTP request is logged; unknown paths get 404 and are logged `UNHANDLED HTTP`.
   - The raw listener now covers only 44125/443.
   - **Waiting on a live test.**
+
+#### 2026-12-03 — Round 4: past the gate; FUT's web login needs an EA SPORTS World session
+- **Live:** new popup, "We are sorry but there has been an error connecting to FIFA 13 Ultimate Team. You will be returned to the FIFA 13 Main Menu." The game fetched `futBoot.xml` (200) and passed the entry gate. No further Blaze or HTTP request followed, and there were no DNS lookups.
+- **FUT's own code** is in the installed DLC `dlc\dlc_CardsDLL\dlc\CardsDLLzf.dll` (not encrypted; mapped to `dumps/cards/` by `tools/re/cards.py`):
+  - **Web API:** base `FUT_RS4_BASE_URL` (default `http://easw.easports.com:8099/`, not redirected), with per-module/call overrides `FUT/MODULE_BASEURL_%s`, `FUT_RS4_APIURL_%s`, `FUT/SINGLE_BASEURL_%s` and `FUT_RS4_URL_%s` (`0x10052910`). Paths are `ut/auth`, `ut/%s/user`, `ut/%s/item` and so on; the call table at `0x10188068` has 84 calls (Authentication, Login, CreateUser, GetUserInfo, ...).
+  - **Login body** (`0x10068A00`): isReadOnly, priorityLevel, `sku=395A0001`, `nucleusPersonaPlatform=pc`, clientVersion, nuc, nucleusPersonaId, nucleusPersonaDisplayName, locale, `method=cas`, deviceId, macAddress, and `identification{EASW-Session, EASW-Token}`.
+  - The session and token come from the game's EA SPORTS World client (subsystem `'spwd'`, vtable `0x2F7AAE0`, `vtbl[0x40]`/`[0x44]`). Both return null unless `spwd+0xBF38 != 0`. With no session, FUT jumps past the request (`0x10068D1A`), sends nothing and shows the error.
+- **EASW login** (`0x006DC250`):
+  - Request: POST `<OSDK_EASW_AUTH_URL>/v2/authentication…` with `email`, `password`, `namespace=cem_ea_id`, `display_name`, `authType=ENGINE`, `skuid`, `locale`, and header `EASW-Version: 2.0.5.0`.
+  - Completion (`0x006DC5A0`) reads only the response **headers** (0x300 bytes) into parser `0x006F8330` (`spwd+0x30`).
+  - **Success** = a non-empty `EASW-Token` header. The parser then stores `EASW-Session` (max 0x44) and `EASW-Nucleus-Persona`, posts `LOGIN_SUCCESS`, and sets `spwd+0xBF38=1`.
+  - Renewal: `<AUTH_URL>/extension`, same headers, parser `0x006F8660`.
+- **Why it never ran:** before building the request, `0x006B8680` checks the game locale against `OSDK_EASW_ALLOWED_LOCALES`, a comma-separated list of 4-character patterns where `*` matches any character. The built-in default `"----"` matches nothing, so the login bails out. The enable state `spwd+0xBF34` was already 2 in the stall dump, so that guard isn't the problem.
+- **Fix:**
+  - Every config map now has `OSDK_EASW_ALLOWED_LOCALES=****` and `FUT_RS4_BASE_URL=http://127.0.0.1/futweb/`.
+  - `http.rs` answers `/easw/auth/v2/authentication*` and `/easw/auth/extension` with 200 and `EASW-Token`, `EASW-Session`, `EASW-Nucleus-Persona` (the persona id) and `EASW-Userid` headers.
+  - FUT web calls (`/futweb/ut/...`) are logged as UNHANDLED 404 for now. Their request format is the next step, captured from the game's own request.
+  - **Waiting on a live test.** This may also clear the EAS "unavailable" error, since EAS FC is the same EASW service.

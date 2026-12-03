@@ -189,9 +189,20 @@ fn ping(p: &Packet) -> Packet {
 /// unavailable" (issue #3). Served by http.rs.
 ///
 /// OSDK_EASW_*: EA SPORTS World URLs, read at 0x00708600 (64-byte buffers).
-/// Not requested yet; distinct paths so the HTTP log shows which one is.
+/// OSDK_EASW_ALLOWED_LOCALES (read at 0x006B86C8): comma-separated 4-char
+/// locale patterns, '*' = any char. The built-in default "----" matches no
+/// locale, so the EASW login (`<AUTH_URL>/v2/authentication`, 0x006DC250)
+/// never ran, the EASW session stayed empty (spwd+0xBF38 = 0) and FUT's web
+/// login (CardsDLL 0x10068A00, needs EASW-Session) sent nothing (issue #3
+/// round 4). Served by http.rs.
+///
+/// FUT_RS4_BASE_URL: base of FUT's own web API (CardsDLL 0x10052910; calls
+/// are `<base>ut/auth`, `<base>ut/<id>/user`, ...). Default
+/// `http://easw.easports.com:8099/` is not redirected; point it here.
 const CLIENT_URLS: &[(&str, &str)] = &[
     ("FUTBOOTCFGFILE_URL", "http://127.0.0.1/fut/futBoot.xml"),
+    ("FUT_RS4_BASE_URL", "http://127.0.0.1/futweb/"),
+    ("OSDK_EASW_ALLOWED_LOCALES", "****"),
     ("OSDK_EASW_AUTH_URL", "http://127.0.0.1/easw/auth"),
     ("OSDK_EASW_REQ_URL", "http://127.0.0.1/easw/req"),
     ("OSDK_EASW_MEDIA_URL", "http://127.0.0.1/easw/media"),

@@ -19,6 +19,7 @@
 8. **No online content owned.** The server answered the entitlement check with an empty list, so the game saw no online access or content. It now grants `ONLINE_ACCESS` plus the FUT, EAS and adidas content tags, in the form FIFA 13's own check accepts. **Not yet confirmed live.** See issue #3.
 9. **FUT config download had no server address.** FUT downloads a boot config file (`futBoot.xml`) before opening. Its address comes from the server config (`FUTBOOTCFGFILE_URL`), which we never sent, so the download failed at once and FUT reported "servers unavailable". The server now sends that address, and its new HTTP responder serves the file with values that pass the game's checks. **Not yet confirmed live.** (An earlier attempt pointed the EA SPORTS World URLs at this machine; that wasn't the path FUT uses.) See issue #3 round 3.
 10. **Unsaved user settings.** Settings that were never saved now return the real "record not found" error instead of an empty reply. This did not fix the post-login crash; that's fix 2 above. See issue #2.
+11. **FUT "error connecting" after the entry check.** FUT signs in to its web service with an EA SPORTS World session. The game never started that sign-in, because its allowed-locale list defaulted to one that matches no locale. The server now allows every locale, answers the EA SPORTS World sign-in, and points FUT's web service at this machine. **Not yet confirmed live.** See issue #3 round 4.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -41,6 +42,7 @@
 15. **Crash dump analysis.** `tools/re/mdmp.py` reads exception, thread and stack streams. The game's own `FIFACrashDump_*.dmp` files were analysed and cross-checked: same fault, registers and call stack in all three.
 16. **Config audit tooling.** `tools/re/configdefaults.py` lists the config/option keys the game reads with their built-in defaults. Config reads always carry a default, so empty config maps can't crash the game. See issue #2 round 5.
 17. **HTTP responder.** The Blaze server also listens on port 80 for files the game downloads by URL. It logs every request in full and answers unknown paths with a logged 404. See issue #3.
+18. **FUT DLL analysis helper.** `tools/re/cards.py` maps the installed FUT DLL (`CardsDLLzf.dll`) for string-reference and disassembly lookups. See issue #3 round 4.
 
 ### Documentation
 1. **No-empty-replies rule.** `CLAUDE.md` §6: every known command gets a fully populated reply, because the client doesn't null-check server data.
