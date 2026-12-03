@@ -121,3 +121,10 @@ is a variable TDF of unknown type, and no symptom has pointed at it.
 **Division counts:** groups `SPDivisionCount`, `SPClubsDivisionCount`,
 `SPFIWCDivisionCount`, `SPBundesDivisionCount`; one `EntityStats` per division
 (`EID` 1 upwards, `STAT` = [count]). Reader `0x010EDAC0`.
+
+## Season screen downloaders (function `0x01117890`)
+
+Served: the four `*SeasonalPlay` groups and four `*DivisionCount` groups.
+Not served (not seen requested; they are logged if they are):
+`NormalStatsDownloader`, `FriendlyStatsDownloader`, `FriendStatsDownloader`,
+`FIWCSkillPts`, `BundesSkillPts`, `VProPosStats`, `VProStatAccom`.

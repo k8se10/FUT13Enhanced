@@ -225,3 +225,8 @@ special versions. Specials must therefore be **defined by this project's
 server**: a `resourceId` with a non-zero version (bits 24-27), carrying its own
 `rating` and `attributeList`. Which `rareflag` values draw which card design is
 not traced yet.
+
+Next places to look for the store: the category loader `0x1015AD20`, the
+category list builder `0x1002A800` (vtable slot at `0x10161B38`), and the store
+screen `storefront.big` (`GetCategoryForPackID`, `GetCategoryIDByEnum`,
+`CATEGORY_ID`, `CHILD_CATEGORY`, `IS_MYPACKS_CATEGORY`).
