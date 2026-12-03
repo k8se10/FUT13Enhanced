@@ -145,6 +145,28 @@ cancel state.
 `seasonEndResult`, `teamOfTournamentWinner`, `userData`. The server decides
 all rewards.
 
+## Screens and the game functions they use
+
+CardsDLL registers 362 functions for its screens (each registration is
+`mov [slot], handler` then `mov [slot+4], name`). `tools/re/futscreens.py`
+lists which ones each screen package in the player's `cards0.big` refers to.
+A name appearing in a screen doesn't prove it is called on opening.
+
+| Screen | Functions referred to |
+|---|---|
+| `futcreateclub` | CreateUser, GetFUT1TeamName, GetRandomClubName, IsUserIBPackRewarded, RecordTelemetryData, SetShortTeamName, SetTeamName, UpdateCaptainSelection |
+| `fcc_login2` | CardsDownloaded, GetCurrentSquadID, GetEmptyCardId, GetIdentityData, GetSquadList, GetSquads, LoadActiveSquad, SaveSquad, ShowPOW, ShowPOWOverlay, StoreCurrentKicktakersOnServer |
+| `gamehub` | AddFUTMatchmaking, CardsGetLastUserReliability, DeleteUserRemaining, FutSearch, GetCardIDsForPileDirSort, GetChallengeData, GetEventData, GetFriendsList, GetMyFutTeamId, GetOfflineTournamentInfo, GetOpponentSquadLineup, GetPlayerStatus, GetQuestsList, GetSquads, GetTOTWData, GetTradeSearchResults, GetUserData, GetViewData, GotoSecurityQuestion, HandleEvent, InitializeAdaptor, MyPacksCount, RequestChallengeData, RetrieveHubDynamicData, RetrieveManagerData, SendManagerQuestPowEvents, ServiceCreateSession, SetPlayAFriend, SetPlayAFriendPractice, SkipDeleteUserCountCheck, TerminateAdaptor, WatchListResultsRequest |
+| `futhubmenu` | AddFUTMatchmaking, InitializeAdaptor, ServiceCreateSession, SetPlayAFriend, SetPlayAFriendPractice, TerminateAdaptor |
+| `futsquads` | AddPlayerToSquad, CancelMatch, CheckTeamEligibility, CreateMatch, GetActiveTournamentId, GetCurrentSquadChemistry, GetCurrentSquadID, GetCurrentSquadManagerId, GetCurrentSquadName, GetCurrentSquadRating, GetCustomTeam, GetCustomTeamManagerID, GetEmptyCardId, GetEventData, GetFifaToFutPositionMapping, GetFormation, GetMyFutTeamId, GetNumCardsWithXOrLessAttribute, GetNumCardsWithXOrLessGamesLeft, GetOfflineActiveTournamentId, GetOfflineTournamentInfo, GetPlayerCardInfo, GetQuestsList, GetSearchResults, GetSpecialCardInfo, GetSquadLineup, GetTeamChemistry, GetTournamentInfo, GetTutorialList, GetUserCardIDs, GetUserData, HandleEvent, IsTeamComplete, IsUserIBPackRewarded, RecordTelemetryData, RetrieveManagerData, SaveSquad, SearchForCollectedCards, SendManagerQuestPowEvents, SetCurrentSquadChemistry, SetFormation, SetNewManager, SwapPlayers |
+| `futsquadselect` | CheckIfStringIsProfane, CopySquad, CreateSquadWithName, DeleteSquad, GetCurrentSquadID, GetSquadList, GetSquads, RenameSquad, SelectSquadById |
+| `futsquadwizard` | ConstructSquad, GetCategoriesForCollection, GetCurrentSquadID, GetFormation, GetIdentityData, GetLeagueIDsForCategoryInCollection, GetMyFutTeamId, GetUserData, SaveSquad, SetFormation |
+| `futclub` | ChangeCardActiveState, GetCardCategory, GetCardInfoForUncollectedLeagueLogoOrBadge, GetCardOptions, GetCategoriesForCollection, GetCustomTeam, GetEventData, GetFaceCardIdForCategoryInCollection, GetLeagueIDsForCategoryInCollection, GetListOfMyClubs, GetManagerCardInfo, GetOfflineSeasonInfo, GetOfflineTournamentInfo, GetPlayerCardInfo, GetQuestsList, GetSearchResults, GetSpecialCardInfo, GetStaffCardInfo, GetStaffGroupsInCollection, GetStatistics, GetStatisticsForNewCardsScreen, HandleEvent, IsCardInSquad, IsCollectionAvailable, IsFutCustomTeam, IsManagerInSquad, LoadActiveSquad, LoadSeasons, RequestStatistics, RequestStatisticsForNewCardsScreen, RetrieveManagerData, SearchForCollectedCards, SendManagerQuestPowEvents |
+| `storefront` | ConsumeUserCode, ExitStore, GetCategoryForPackID, GetCategoryIDByEnum, GetCoinsBalance, GetDockData, GetFaceCardIdForCategoryInCollection, IsPackAvailable, LaunchSeasonTicket, PurchasePack, SeasonTicketPurchaseResultCallback, UpdatePackQuantities, UpdateTimeRemaining, ValidateCoinPurchase, ValidatePointsPurchase, ValidateSales |
+| `newitemsscreen` | CardsSearchForOwnTrades, GetCardDuplicate, GetCardIDsForPile, GetCardOptions, GetConsumablePileSize, GetCurrentSquadID, GetCurrentSquadManagerId, GetCustomTeam, GetEmptyCardId, GetEventData, GetMaxPileSize, GetPurchasedItems, GetQuestsList, GetSearchResults, GetSpecialCardInfo, GetSquadLineup, GetSquads, GetStatisticsForNewCardsScreen, GetTradePileResults, GetUserCardInfo, HandleEvent, IsCardInSquad, LoadActiveSquad, RecordTelemetryData, RequestStatisticsForNewCardsScreen, RetrieveManagerData, SaveSquad, SearchForCollectedCards, SendAuctionPowEvents, SendManagerQuestPowEvents, SetNewManager |
+
+`futmain` (the shell that holds the others) refers to 103; run the tool for it.
+
 ## Rule tables in the card database
 
 Read from the player's install at runtime; don't copy them into the project.
