@@ -30,6 +30,29 @@ const GROUPS: &[&str] = &[
     "BundesSeasonalPlay",
 ];
 
+/// How many players are in each division. The reader (0x010EDAC0) takes one
+/// entity per division, id 1 upwards, with the stat "count", and stores it at
+/// `id - 1` in a 20-place array, checking only the upper end: an id below 1
+/// must never be sent.
+const COUNT_GROUPS: &[&str] = &[
+    "SPDivisionCount",
+    "SPClubsDivisionCount",
+    "SPFIWCDivisionCount",
+    "SPBundesDivisionCount",
+];
+const COUNT_STATS: &[(&str, i64)] = &[("count", 100)];
+
+/// The stats of a group, or None for a group this module doesn't know.
+fn group_stats(name: &str) -> Option<&'static [(&'static str, i64)]> {
+    if GROUPS.contains(&name) {
+        Some(STATS)
+    } else if COUNT_GROUPS.contains(&name) {
+        Some(COUNT_STATS)
+    } else {
+        None
+    }
+}
+
 /// Season stats and a new player's value for each. Divisions are numbered
 /// from the bottom (1) upwards; no season has been played yet.
 const STATS: &[(&str, i64)] = &[
@@ -141,8 +164,8 @@ pub fn rules() -> Vec<(String, String)> {
 /// (DESC KSUM META NAME) for the groups this module serves.
 pub fn stat_group_list(p: &Packet) -> Packet {
     let mut w = Writer::new();
-    w.struct_list_start("GRPS", GROUPS.len());
-    for name in GROUPS {
+    w.struct_list_start("GRPS", GROUPS.len() + COUNT_GROUPS.len());
+    for name in GROUPS.iter().chain(COUNT_GROUPS) {
         w.str("DESC", name)
             .empty_map("KSUM", tdf::T_STR, tdf::T_INT)
             .str("META", "")
@@ -156,17 +179,15 @@ pub fn stat_group_list(p: &Packet) -> Packet {
 /// None for a group this module doesn't know.
 pub fn stat_group(p: &Packet) -> Option<Packet> {
     let name = tdf::find_str(&p.body, "NAME")?;
-    if !GROUPS.contains(&name.as_str()) {
-        return None;
-    }
+    let stats = group_stats(&name)?;
     let mut w = Writer::new();
     w.str("CNAM", &name)
         .str("DESC", &name)
         .pair("ETYP", USER_COMPONENT, USER_TYPE)
         .str("META", "")
         .str("NAME", &name)
-        .struct_list_start("STAT", STATS.len());
-    for (stat, _) in STATS {
+        .struct_list_start("STAT", stats.len());
+    for (stat, _) in stats {
         // StatDescSummary: TYPE 0 = integer.
         w.str("CATG", &name)
             .str("DFLT", "0")
@@ -187,10 +208,12 @@ pub fn stat_group(p: &Packet) -> Option<Packet> {
 /// asked entity in a GetStatsAsyncNotification (KeyScopedStatValues).
 pub fn stats_async(p: &Packet) -> Option<Vec<Packet>> {
     let name = tdf::find_str(&p.body, "NAME")?;
-    if !GROUPS.contains(&name.as_str()) {
-        return None;
-    }
-    let entities = tdf::find_int_list(&p.body, "EID");
+    let stats = group_stats(&name)?;
+    let entities: Vec<i64> = if COUNT_GROUPS.contains(&name.as_str()) {
+        (1..=DIVISIONS.len() as i64).collect()
+    } else {
+        tdf::find_int_list(&p.body, "EID").into_iter().map(|id| if id == 0 { PERSONA_ID } else { id }).collect()
+    };
     let view = tdf::find_int(&p.body, "VID").unwrap_or(0);
 
     let mut w = Writer::new();
@@ -199,9 +222,9 @@ pub fn stats_async(p: &Packet) -> Option<Vec<Packet>> {
     for id in &entities {
         // EntityStats: values in the order of the group's STAT list. Only
         // the local player has any; others get the new-player values too.
-        let values: Vec<String> = STATS.iter().map(|(_, v)| v.to_string()).collect();
+        let values: Vec<String> = stats.iter().map(|(_, v)| v.to_string()).collect();
         let values: Vec<&str> = values.iter().map(String::as_str).collect();
-        w.int("EID", if *id == 0 { PERSONA_ID } else { *id })
+        w.int("EID", *id)
             .pair("ETYP", USER_COMPONENT, USER_TYPE)
             .int("POFF", 0)
             .str_list("STAT", &values)
@@ -265,6 +288,21 @@ mod tests {
         assert!(text.contains("VID (int) = 3"), "{text}");
         assert!(text.contains(NO_SCOPE), "{text}");
         assert!(text.contains(&format!("list<str>[{}]", STATS.len())), "{text}");
+    }
+
+    #[test]
+    fn division_counts_use_ids_from_one() {
+        for name in COUNT_GROUPS {
+            assert!(stat_group(&group_request(name)).is_some());
+            let mut w = Writer::new();
+            w.int_list_of("EID", &[0]).str("NAME", name).int("VID", 4);
+            let out = stats_async(&req(0x0010, w.finish())).unwrap();
+            let text = tdf::pretty(&out[1].body);
+            assert!(text.contains(&format!("list<struct>[{}]", DIVISIONS.len())), "{text}");
+            assert!(text.contains("EID (int) = 1
+") && !text.contains("EID (int) = 0
+"), "{text}");
+        }
     }
 
     #[test]

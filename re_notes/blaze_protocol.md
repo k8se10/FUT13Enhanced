@@ -117,3 +117,7 @@ the client looks up aren't traced; `findClubs` sends `DMID` 0).
 **GameReporting `ResultNotification` is id `0x72`** (name function
 `0x011FCD80`), fields `DATA EROR FNL GHID GRID METR VALU`. Not sent: `DATA`
 is a variable TDF of unknown type, and no symptom has pointed at it.
+
+**Division counts:** groups `SPDivisionCount`, `SPClubsDivisionCount`,
+`SPFIWCDivisionCount`, `SPBundesDivisionCount`; one `EntityStats` per division
+(`EID` 1 upwards, `STAT` = [count]). Reader `0x010EDAC0`.

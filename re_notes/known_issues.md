@@ -435,7 +435,12 @@ game looks up, the values follow in the notification with new-player numbers,
 the two Clubs lookups answer "no club", and the `FIFA_H2H_SEASONALPLAY` config
 returns ten divisions. The points per division are this project's own.
 
-Still open: `SPDivisionCount` (how many players are in each division) hasn't
-been traced; it should show in the log if the game asks. Nothing saves season
-results yet.
+### 2026-12-03 — Round 2 (static)
+`SPDivisionCount` traced and served (also the Clubs, FIWC and Bundesliga
+variants). The reader (`0x010EDAC0`) takes one entity per division, ids from 1,
+stat `count`, and stores it at `id - 1` in a 20-place array with only an upper
+bound check, so an id below 1 is never sent. The count (100 per division) is a
+placeholder number: there are no other players.
+
+Still open: nothing saves season results.
 
