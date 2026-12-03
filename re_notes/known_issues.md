@@ -2,12 +2,13 @@
 
 | # | Title | Status |
 |---|---|---|
-| 1 | FUT mode cannot connect: EA servers are offline | Investigating |
+| 1 | FUT mode cannot connect: EA servers are offline | Partially Resolved |
+| 2 | Crash after login + menus show raw SDB_* string ids | Investigating |
 
 ---
 
 ## Issue #1 — FUT mode cannot connect: EA servers are offline
-**Status:** Investigating
+**Status:** Partially Resolved: login now completes (round 7). Post-login issues are tracked in issue #2.
 
 EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze server and the FUT web backend.
 
@@ -39,3 +40,16 @@ EA shut down FIFA 13's online services. FUT needs the Blaze redirector, a Blaze 
 - Confirmed UserSessions notification ids from the game's own code. **UserAuthenticated = 8**, and we never sent it.
 - `tools/re/classmap.py` maps all 871 TDF class names to their exact fields, so reply layouts no longer rely on other games' shapes.
 - Server now sends UserAuthenticated (exact `UserSessionLoginInfo` fields) before UserAdded and ExtendedDataUpdate. PersonaDetails fixed (no XTYP). **Waiting on a live test.** The dump watcher is re-armed in case it still stalls.
+
+### 2026-12-03 — Round 7: login completes
+- **Confirmed live:** with UserAuthenticated (8), the game finishes login, sends `postAuth`, and runs about 35 post-login requests. Issue #1's login stall is fixed. What follows is issue #2.
+
+---
+
+## Issue #2 — Crash after login + menus show raw SDB_* string ids
+**Status:** Investigating
+
+Every post-login request got an empty reply. An empty `FirstTimeFlag` setting started EA account onboarding, whose menu text comes from `localizeStrings`; that reply was empty too, so raw ids showed. The game crashed about 0.2s after `userSettingsLoad(AchievementCache)`. No Windows crash dump was found. Full sequence in `re_notes/blaze_protocol.md`.
+
+### 2026-12-03 — Round 1
+- Implemented postAuth, getTelemetryServer, persistent user settings (missing key → `UTIL_USS_RECORD_NOT_FOUND` 0x00C80009, from the game's error-name function), localizeStrings (own text + readable fallback), getAccount/updateAccount/getEmailOptInSettings/hasEntitlement. Seeded `FirstTimeFlag="0"` so onboarding is skipped. **Waiting on a live test.**

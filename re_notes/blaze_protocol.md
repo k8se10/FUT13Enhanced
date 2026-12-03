@@ -41,3 +41,21 @@ LOC 1701729619 ("enUS")  NAME "fifa-2013-pc"  PLAT "Windows"  PROF "standardSecu
 From the notification-name switch at `0x011EA920` (decrypted image): 1 UserSessionExtendedDataUpdate, 2 UserAdded, 3 UserRemoved, 4 UserSessionDisconnected, 5 UserUpdated, 8 **UserAuthenticated**, 9 UserUnauthenticated.
 
 **Round 6 reply after loginPersona:** UserAuthenticated (8, `UserSessionLoginInfo`) → UserAdded (2) → UserSessionExtendedDataUpdate (1). Field sets come from `tools/re/classmap.txt`.
+
+## Post-login sequence (captured 2026-12-03, round 6 — login completes)
+After UserAuthenticated (8), the game sends: `Util::postAuth` → `UserSessions::updateNetworkInfo` → `Util::getTelemetryServer` → `UserSessions::updateHardwareFlags` → `Rooms(0x0015)::selectViewUpdates(UPDT=1)` → `Messaging::fetchMessages` ×3 → `CensusData 0x01` → `AssociationLists 0x06` (OSDK preferred/avoid player lists) → `Clubs 0x0a28` → `fetchClientConfig` ×5 more → **`0x08c9` cmds 1, 2** (FIFA-specific, not yet identified) → `Stats` getKeyScopesMap / getStatGroupList / getPeriodIds → `userSettingsLoadAll` → `userSettingsLoad(FirstTimeFlag)` → `Authentication::hasEntitlement(ONLINE_ACCESS)` → `localizeStrings` → account onboarding (`getEmailOptInSettings`, `getAccount`, `updateAccount`, `userSettingsSave(FirstTimeFlag="0")`) → `userSettingsLoad(AchievementCache)` → **crash**. All of these got empty replies.
+
+**Cause of the crash and the id-text menus:**
+- An empty `userSettingsLoad` reply for `FirstTimeFlag` sent the game into EA account onboarding.
+- Onboarding needs `localizeStrings` text from the server; with an empty reply, the menus showed raw `SDB_*` ids.
+- An empty `userSettingsLoad` reply for `AchievementCache` is the likely crash. A real server returns `UTIL_USS_RECORD_NOT_FOUND` (`0x00C80009`) for unknown keys.
+
+**Round 7 replies:**
+- **postAuth:** PSS/TELE/TICK/UROP.
+- **getTelemetryServer.**
+- **User settings:** load/save/loadAll, persisted to `server/data/user_settings.txt`. A missing key gets `UTIL_USS_RECORD_NOT_FOUND`. `FirstTimeFlag="0"` is seeded.
+- **localizeStrings:** our own text, with a readable fallback for unknown ids.
+- **Account:** getAccount, updateAccount, getEmailOptInSettings, hasEntitlement.
+
+## Command names
+`tools/re/switchnames.py` extracts every id→name switch from the decrypted image into `tools/re/switches.txt`: command, notification and enum names per component. Component `0x0015` = Rooms (`0x0a` selectViewUpdates). Command switches with a sparse range may show a wrong id bias; cross-check against the captured ids.

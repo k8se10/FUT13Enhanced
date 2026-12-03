@@ -1,0 +1,1423 @@
+== switch at 00508CEB table 00508D54 bias 0 bound 12
+  0x0000 out of memory
+  0x0001 unknown character encoding
+  0x0002 invalid encoded character
+  0x0003 incomplete encoded character
+  0x0004 recursion depth exceeded
+  0x0005 syntax error
+  0x0006 invalid token
+  0x0007 unclosed token
+  0x0008 undefined entity
+  0x0009 bad character reference
+  0x000a missing semicolon in entity reference
+  0x000b can't define entities after document parsing has begin
+  0x000c incomplete processing instruction
+== switch at 0050D2E2 table 0050D334 bias 0 bound 3
+  0x0000 UTF-16LE
+  0x0001 UCS-4LE
+  0x0002 ISO-8859-1
+  0x0003 US-ASCII
+== switch at 00610FBC table 00611004 bias 0 bound 7
+  0x0000 INVALID
+  0x0001 RECEIVE
+  0x0002 REVOKE
+  0x0003 DECLINE
+  0x0004 ACCEPT
+  0x0005 BUSY
+  0x0006 REMOVED
+  0x0007 SEND
+== switch at 00612ACB table 00612B30 bias 0 bound 11
+  0x0000 DEACTIVATED
+  0x0001 UNINITIALIZED
+  0x0002 INITIALIZE_TRANSITION
+  0x0003 INITIALIZED
+  0x0004 PROFILE_LOAD_TRANSITION
+  0x0005 PROFILE_LOADED
+  0x0006 NETWORK_INITIALIZE_TRANSITION
+  0x0007 NETWORK_INITIALIZED
+  0x0008 CONNECT_TRANSITION
+  0x0009 CONNECTED
+  0x000a AUTHENTICATE_TRANSITION
+  0x000b AUTHENTICATED
+== switch at 0061E69B table 0061E6C8 bias 0 bound 3
+  0x0000 LOADED
+  0x0001 LOADING
+  0x0002 NOT_FOUND
+  0x0003 FAILURE
+== switch at 0064DA87 table 0064DAD0 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 006660DE table 00666120 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0066616E table 006661B0 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 006661FE table 00666240 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0066628E table 006662D0 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0066631E table 00666360 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0067E561 table 0067E61C bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0067E84E table 0067E920 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0067E97D table 0067E9D8 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 0069393F table 00693A18 bias 0 bound 27
+  0x0003 OSDK_LOST_CON_TO_EA
+  0x0004 OSDK_LOST_CON_TO_EA
+  0x0006 OSDK_LOST_CON_TO_EA
+  0x000c OSDK_LOST_CON_TO_EA
+  0x000e OSDK_LOST_CON_TO_EA
+  0x000f OSDK_LOST_CON_TO_EA
+  0x0010 OSDK_LOST_CON_TO_EA
+  0x0011 OSDK_LOST_CON_TO_EA
+  0x0019 OSDK_LOST_CON_TO_EA
+  0x001b OSDK_LOST_CON_TO_EA
+== switch at 006A1B4D table 006A1B94 bias 1 bound 5
+  0x0001 ProcessCredits
+  0x0002 SynchronizeMonthsRemaining
+  0x0003 FetchGates
+  0x0004 IsSubscriber
+  0x0005 SubscriptionPurchased
+  0x0006 SubscriptionRevoked
+== switch at 006A25E8 table 006A2638 bias 0 bound 171
+  0x0000 DisableIssueNotifications
+  0x004e GetSurveyList
+  0x00a7 GetVotingIssueList
+  0x00a8 Vote
+  0x00a9 EnableIssueNotifications
+  0x00aa EnableVotingNotifications
+  0x00ab DisableVotingNotifications
+== switch at 006A28CF table 006A2904 bias 0 bound 3
+  0x0000 VotingIssueCreatedNotification
+  0x0001 VotingIssueDeletedNotification
+  0x0002 VotingIssueUpdatedNotification
+  0x0003 VoteCastNotification
+== switch at 006AD1C9 table 006AD220 bias 1 bound 11
+  0x0001 CREATE
+  0x0002 LEAVE
+  0x0003 LOCK
+  0x0004 UNLOCK
+  0x0005 REPORT_CREATE
+  0x0006 REPORT_LEAVE
+  0x0007 REPORT_LEAVE_ALL
+  0x0008 REPORT_LOCK
+  0x0009 REPORT_UNLOCK
+  0x000a REPORT_JOIN_DDP_MISMATCH
+  0x000b REPORT_UPDATE_DDP_MISMATCH
+  0x000c SHUTDOWN
+== switch at 0072B32D table 0072B398 bias 1 bound 9
+  0x0001 getTournaments
+  0x0002 getAllTournaments
+  0x0003 getMemberCounts
+  0x0004 getTrophies
+  0x0005 getMyTournamentId
+  0x0006 joinTournament
+  0x0007 leaveTournament
+  0x0008 resetTournament
+  0x0009 getMyTournamentDetails
+  0x000a resetAllTournamentMembers
+== switch at 0072F4B9 table 0072F638 bias 1 bound 8
+  0x0001 serverDate
+  0x0002 userCreationDate
+  0x0003 name
+  0x0004 description
+  0x0005 slot
+  0x0006 rating
+  0x0007 downloadCount
+  0x0008 commentCount
+  0x0009 viewCount
+== switch at 007EDD48 table 007EDD70 bias 0 bound 3
+  0x0000 FADE_OFF
+  0x0001 FADE_DOWN
+  0x0002 FADE_UP
+  0x0003 FADE_DOWNUP
+== switch at 0088DA0F table 0088DAC8 bias 0 bound 19
+  0x0000 Broadcast Pos
+  0x0001 Dynamic
+  0x0002 Dynamic_v2
+  0x0003 End to End Pos
+  0x0004 Tele Pos
+  0x0006 CO-OP
+  0x0007 TeleBroad Pos
+  0x0008 Unknown
+  0x0009 Unknown
+  0x000a Unknown
+  0x000b Tele Replay
+  0x000c Broadcast
+  0x000d Unknown
+  0x000e Follow Scorer
+  0x000f Follow Scorer Wide
+  0x0010 Follow Scorer Wide Neg
+  0x0011 Follow Scorer Neg
+  0x0012 Offside
+  0x0013 Rail Cam Near Side
+== switch at 00894060 table 0089415C bias 0 bound 25
+  0x0000 NONE
+  0x0001 IDLE
+  0x0002 CHEER
+  0x0003 OOF
+  0x0004 BOO
+  0x0005 ANGRY
+  0x0006 APPLAUSE
+  0x0007 OH ANGRY
+  0x0008 JEER
+  0x0009 PA CHEERS
+  0x000a ANTICIPATION LOW
+  0x000b ANTICIPATION HIGH
+  0x000c WHISTLE
+  0x000d OLE
+  0x000e GOAL HOME LOW
+  0x000f GOAL HOME HIGH
+  0x0010 GOAL AWAY
+  0x0011 CHANT1
+  0x0012 CHANT2
+  0x0013 CHANT3
+  0x0014 CHANT4
+  0x0015 CHANT5
+  0x0016 CHANT6
+  0x0017 CHANT7
+  0x0018 CHANT8
+  0x0019 CHANT9
+== switch at 008FA8DC table 008FA910 bias 1 bound 3
+  0x0001 Factory
+  0x0002 Default
+  0x0003 Playnow
+  0x0004 Tournament
+== switch at 00A24005 table 00A240A8 bias 0 bound 3
+  0x0000 Up
+  0x0001 Right
+  0x0002 Down
+  0x0003 Left
+== switch at 00A4B798 table 00A4B7C0 bias 0 bound 3
+  0x0000 ZONE_NONE
+  0x0001 ZONE_OFFLINE
+  0x0002 ZONE_ONLINE
+  0x0003 ZONE_ESPN
+== switch at 00A9FB57 table 00A9FF1C bias 0 bound 4
+  0x0001 CART_UNKNOWN_ERROR
+  0x0002 CART_ITEM_NOT_IN_STORE_CATALOG
+  0x0003 CART_ITEM_CART_IS_FULL
+  0x0004 CART_ITEM_ALREADY_IN_CART
+== switch at 00B25FFF table 00B260D4 bias 0 bound 27
+  0x0000 GK
+  0x0001 SW
+  0x0002 RWB
+  0x0003 RB
+  0x0004 RCB
+  0x0005 CB
+  0x0006 LCB
+  0x0007 LB
+  0x0008 LWB
+  0x0009 RDM
+  0x000a CDM
+  0x000b LDM
+  0x000c RM
+  0x000d RCM
+  0x000e CM
+  0x000f LCM
+  0x0010 LM
+  0x0011 RAM
+  0x0012 CAM
+  0x0013 LAM
+  0x0014 RF
+  0x0015 CF
+  0x0016 LF
+  0x0017 RW
+  0x0018 RS
+  0x0019 ST
+  0x001a LS
+  0x001b LW
+== switch at 00B2615B table 00B261B8 bias 0 bound 10
+  0x0000 NotApplicable_abbr
+  0x0001 def_centre
+  0x0002 def_left
+  0x0003 def_right
+  0x0004 mid_defensive
+  0x0005 mid_offensive
+  0x0006 mid_left
+  0x0007 mid_right
+  0x0008 fwd_centre
+  0x0009 fwd_left
+  0x000a fwd_right
+== switch at 00B2658B table 00B265B8 bias 0 bound 3
+  0x0000 SoccerRole_GOALKEEPER
+  0x0001 DEFENDER
+  0x0002 FORWARD
+  0x0003 MIDFIELDER
+== switch at 00BAB37B table 00BAB3D0 bias 0 bound 11
+  0x0000 default
+  0x0001 fe
+  0x0002 nis
+  0x0003 replay
+  0x0004 highlight
+  0x0005 cplayer
+  0x0006 tunnel
+  0x0007 setpiece
+  0x0008 3rdpersonfreeroam
+  0x0009 femenu
+  0x000a femenu
+  0x000b default
+== switch at 00BD127C table 00BD12C4 bias 0 bound 3
+  0x0000 player_type
+  0x0001 alternative_type
+  0x0002 primary_attrib_type
+  0x0003 num_primary_attrib
+== switch at 00C094CE table 00C09630 bias 0 bound 37
+  0x0000 DBTRAIT_LongThrowIn
+  0x0001 DBTRAIT_TakesPowerfulDrivenFreeKicks
+  0x0002 DBTRAIT_Diver
+  0x0003 DBTRAIT_InjuryProne
+  0x0004 DBTRAIT_SolidPlayer
+  0x0005 DBTRAIT_UsingWeakerFoot
+  0x0006 DBTrait_Comesforcrosses
+  0x0007 DBTrait_OffsideTrap
+  0x0008 DBTRAIT_Selfish
+  0x0009 DBTRAIT_Leadership
+  0x000a DBTrait_ArguesWithOfficials
+  0x000b DBTRAIT_Crosser_EarlyCrosser
+  0x000c DBTRAIT_FinesseShot
+  0x000d DBTRAIT_Flair
+  0x000e DBTRAIT_Passing_LongPasser
+  0x000f DBTRAIT_LongShotTaker
+  0x0010 dbtrait_SpeedDribbler
+  0x0011 DBTRAIT_PlayMaker
+  0x0012 DBTRAIT_PushesUpForCorners
+  0x0013 DBTRAIT_Puncher
+  0x0014 DBTRAIT_LongThrower
+  0x0015 DBTRAIT_PowerHeader
+  0x0016 DBTRAIT_GKOneOnOne
+  0x0017 DBTRAIT_GiantThrowIn
+  0x0018 dbtrait_outsidefootshot
+  0x0019 ERROR
+  0x001a DBTRAIT_Swerve
+  0x001b ERROR
+  0x001c DBTRAIT_AcrobaticClearance
+  0x001d DBTRAIT_Dribbler_FancyFeet
+  0x001e DBTRAIT_FancyPasses
+  0x001f DBTRAIT_FancyFlicks
+  0x0020 DBTRAIT_StutterPenalty
+  0x0021 DBTRAIT_ChippedPenalty
+  0x0022 DBTRAIT_BicycleKicks
+  0x0023 DBTRAIT_DivingHeader
+  0x0024 DBTRAIT_DrivenPass
+  0x0025 DBTRAIT_GKFlatKick
+== switch at 00C968B3 table 00C968FC bias 1 bound 31
+  0x0001 Failed
+  0x0002 WaitUser
+  0x0003 INVALID
+  0x0004 Accepted
+  0x0005 INVALID
+  0x0006 INVALID
+  0x0007 INVALID
+  0x0008 Waiting
+  0x0009 INVALID
+  0x000a INVALID
+  0x000b INVALID
+  0x000c INVALID
+  0x000d INVALID
+  0x000e INVALID
+  0x000f INVALID
+  0x0010 Retracted
+  0x0011 INVALID
+  0x0012 INVALID
+  0x0013 INVALID
+  0x0014 INVALID
+  0x0015 INVALID
+  0x0016 INVALID
+  0x0017 INVALID
+  0x0018 INVALID
+  0x0019 INVALID
+  0x001a INVALID
+  0x001b INVALID
+  0x001c INVALID
+  0x001d INVALID
+  0x001e INVALID
+  0x001f INVALID
+  0x0020 Confirmed
+== switch at 00C9694B table 00C96978 bias 0 bound 6
+  0x0000 Short
+  0x0001 Season
+  0x0002 Buy
+  0x0003 Buy
+  0x0004 Buy
+  0x0005 Buy
+  0x0006 Buy
+== switch at 00C969AB table 00C969F4 bias 0 bound 5
+  0x0000 Board
+  0x0001 Team
+  0x0002 Player
+  0x0003 Counter Offer
+  0x0004 Rejected
+  0x0005 Accepted
+== switch at 00CA2E1B table 00CA2E50 bias 0 bound 3
+  0x0000 STAT_LIST
+  0x0001 STAT_TYPE
+  0x0002 STAT_TEAM
+  0x0003 STAT_TEAM_LIST
+== switch at 00D24403 table 00D24570 bias 1 bound 31
+  0x0001 Failed
+  0x0002 WaitUser
+  0x0003 INVALID
+  0x0004 Accepted
+  0x0005 INVALID
+  0x0006 INVALID
+  0x0007 INVALID
+  0x0008 Waiting
+  0x0009 INVALID
+  0x000a INVALID
+  0x000b INVALID
+  0x000c INVALID
+  0x000d INVALID
+  0x000e INVALID
+  0x000f INVALID
+  0x0010 Retracted
+  0x0011 INVALID
+  0x0012 INVALID
+  0x0013 INVALID
+  0x0014 INVALID
+  0x0015 INVALID
+  0x0016 INVALID
+  0x0017 INVALID
+  0x0018 INVALID
+  0x0019 INVALID
+  0x001a INVALID
+  0x001b INVALID
+  0x001c INVALID
+  0x001d INVALID
+  0x001e INVALID
+  0x001f INVALID
+  0x0020 Confirmed
+== switch at 01095D7D table 01095DB4 bias 1 bound 3
+  0x0001 purchaseGameWin
+  0x0002 purchaseGameDraw
+  0x0003 purchaseGameLoss
+  0x0004 purchaseGameMatch
+== switch at 0109BCDF table 0109BD78 bias 0 bound 14
+  0x0000 IDLE
+  0x0001 PRE_SCREEN_ABORT
+  0x0002 SCREEN_ABORTING
+  0x0003 POST_SCREEN_ABORT
+  0x0004 PRE_DDF_CLEANUP
+  0x0005 DDF_CLEANING
+  0x0006 POST_DDF_CLEANUP
+  0x0007 PRE_USER_VALIDATE
+  0x0008 USER_VALIDATING
+  0x0009 POST_USER_VALIDATE
+  0x000a PRE_JOIN_SESSION
+  0x000b JOINING_SESSION
+  0x000c POST_JOIN_SESSION
+  0x000d SPONSOREDEVENT_REGISTERING
+  0x000e SPONSOREDEVENT_REGISTER_FAIL
+== switch at 010A8C6B table 010A8CC4 bias 0 bound 7
+  0x0000 eCDS_IDLE
+  0x0001 eCDS_DOWNLOAD_SETTINGS_9_10
+  0x0002 eCDS_DOWNLOAD_SETTINGS_7_8
+  0x0003 eCDS_DOWNLOAD_SETTINGS_5_6
+  0x0004 eCDS_DOWNLOAD_SETTINGS_3_4
+  0x0005 eCDS_DOWNLOAD_SETTINGS_1_2
+  0x0006 eCDS_DONE_SUCCESS
+  0x0007 eCDS_DONE_FAIL
+== switch at 010ADB7B table 010ADBB8 bias 0 bound 4
+  0x0000 CONNECTIONSTATE_GREEN
+  0x0001 CONNECTIONSTATE_YELLOW
+  0x0002 CONNECTIONSTATE_RED
+  0x0003 CONNECTIONSTATE_SERVER_DISC
+  0x0004 CONNECTIONSTATE_PEER_DISC
+== switch at 0113BC6B table 0113BC98 bias 0 bound 3
+  0x0000 ENVIRONMENT_SDEV
+  0x0001 ENVIRONMENT_STEST
+  0x0002 ENVIRONMENT_SCERT
+  0x0003 ENVIRONMENT_PROD
+== switch at 0113BCBB table 0113BD20 bias 0 bound 11
+  0x0000 DEACTIVATED
+  0x0001 UNINITIALIZED
+  0x0002 INITIALIZE_TRANSITION
+  0x0003 INITIALIZED
+  0x0004 PROFILE_LOAD_TRANSITION
+  0x0005 PROFILE_LOADED
+  0x0006 NETWORK_INITIALIZE_TRANSITION
+  0x0007 NETWORK_INITIALIZED
+  0x0008 CONNECT_TRANSITION
+  0x0009 CONNECTED
+  0x000a AUTHENTICATE_TRANSITION
+  0x000b AUTHENTICATED
+== switch at 0113C97B table 0113C9C4 bias 0 bound 7
+  0x0000 ERR_OK
+  0x0001 ERR_CONNECTION_FAILED
+  0x0002 ERR_ADAPTER_NOT_INITIALIZED
+  0x0003 ERR_CANNOT_INIT_NETWORK
+  0x0004 ERR_PLAYER_EXIST
+  0x0005 ERR_BAD_INPUT
+  0x0006 ERR_NOT_IMPLEMENTED
+  0x0007 ERR_INTERNAL
+== switch at 0113D202 table 0113D23C bias 0 bound 32
+  0x0000 LIST_TYPE_UNKNOWN
+  0x0001 LIST_TYPE_FRIEND
+  0x0002 LIST_TYPE_RECENTPLAYER
+  0x0003 LIST_TYPE_MUTE
+  0x0004 LIST_TYPE_BLOCK
+  0x0020 LIST_TYPE_FIRST_CUSTOM
+== switch at 0114141B table 01141448 bias 0 bound 3
+  0x0000 MESSAGE
+  0x0001 REPLY
+  0x0002 NOTIFICATION
+  0x0003 ERROR_REPLY
+== switch at 011EA63A table 011EA6F8 bias 0 bound 39
+  0x0000 fetchExtendedData
+  0x0002 updateExtendedDataAttribute
+  0x0005 updateHardwareFlags
+  0x0009 lookupUser
+  0x000a lookupUsers
+  0x000b lookupUsersByPrefix
+  0x0011 updateNetworkInfo
+  0x0014 lookupUserGeoIPData
+  0x0015 overrideUserGeoIPData
+  0x0016 updateUserSessionClientData
+  0x0017 setUserInfoAttribute
+  0x0018 resetUserGeoIPData
+  0x001d lookupUserSessionId
+  0x001e fetchLastLocaleUsedAndAuthError
+  0x001f fetchUserFirstLastAuthTime
+  0x0020 resumeSession
+  0x0022 setUserGeoOptIn
+  0x0026 enableUserAuditLogging
+  0x0027 disableUserAuditLogging
+== switch at 011EA92D table 011EA97C bias 1 bound 8
+  0x0001 UserSessionExtendedDataUpdate
+  0x0002 UserAdded
+  0x0003 UserRemoved
+  0x0004 UserSessionDisconnected
+  0x0005 UserUpdated
+  0x0008 UserAuthenticated
+  0x0009 UserUnauthenticated
+== switch at 011EAC2D table 011EAC90 bias 1 bound 8
+  0x0001 addUsersToList
+  0x0002 removeUsersFromList
+  0x0003 clearLists
+  0x0004 setUsersToList
+  0x0005 getListForUser
+  0x0006 getLists
+  0x0007 subscribeToLists
+  0x0008 unsubscribeFromLists
+  0x0009 getConfigListsInfo
+== switch at 011EB4AD table 011EB698 bias 10 bound 250
+  0x000a createAccount
+  0x0014 updateAccount
+  0x0015 upgradeAccount
+  0x001d listUserEntitlements2
+  0x001e getAccount
+  0x001f grantEntitlement
+  0x0020 listEntitlements
+  0x0021 hasEntitlement
+  0x0022 getUseCount
+  0x0023 decrementUseCount
+  0x0024 getAuthToken
+  0x0026 getPasswordRules
+  0x0027 grantEntitlement2
+  0x0028 login
+  0x0029 acceptTos
+  0x002b modifyEntitlement2
+  0x002c consumecode
+  0x002d passwordForgot
+  0x002f getPrivacyPolicyContent
+  0x0030 listPersonaEntitlements2
+  0x0032 silentLogin
+  0x0033 checkAgeReq
+  0x0034 getOptIn
+  0x0035 enableOptIn
+  0x0036 disableOptIn
+  0x003c expressLogin
+  0x0046 logout
+  0x0050 createPersona
+  0x005a getPersona
+  0x0064 listPersonas
+  0x006e loginPersona
+  0x0078 logoutPersona
+  0x008c deletePersona
+  0x008d disablePersona
+  0x0096 xboxCreateAccount
+  0x0098 originLogin
+  0x00a0 xboxAssociateAccount
+  0x00aa xboxLogin
+  0x00b4 ps3CreateAccount
+  0x00be ps3AssociateAccount
+  0x00c8 ps3Login
+  0x00c9 wiiUCreateAccount
+  0x00ca wiiUAssociateAccount
+  0x00cb wiiULogin
+  0x00d2 validateSessionKey
+  0x00e6 createWalUserSession
+  0x00f1 acceptLegalDocs
+  0x00f2 getEmailOptInSettings
+  0x00f6 getTermsOfServiceContent
+  0x0104 getOriginPersona
+== switch at 011EF5AD table 011EF5E4 bias 1 bound 3
+  0x0001 subscribeToCensusData
+  0x0002 unsubscribeFromCensusData
+  0x0003 getRegionCounts
+  0x0004 getLatestCensusData
+== switch at 011EFF5C table 011EFF90 bias 0 bound 5
+  0x0000 FindClubsAsyncNotification
+  0x0001 NewClubTickerMessageNotification
+  0x0002 GetMembersAsyncNotification
+  0x0005 PublishClubTickerMessageNotification
+== switch at 011F320D table 011F3254 bias 1 bound 6
+  0x0001 getCatalogMap
+  0x0002 getCategoryMap
+  0x0003 getProductList
+  0x0005 getProductAssociation
+  0x0006 getWalletBalance
+  0x0007 checkoutProducts
+== switch at 011F3B7D table 011F3BB4 bias 1 bound 3
+  0x0001 add
+  0x0002 update
+  0x0003 remove
+  0x0004 listInfo
+== switch at 011F65AA table 011F6758 bias 1 bound 151
+  0x0001 createGame
+  0x0002 destroyGame
+  0x0003 advanceGameState
+  0x0004 setGameSettings
+  0x0005 setPlayerCapacity
+  0x0006 setPresenceMode
+  0x0007 setGameAttributes
+  0x0008 setPlayerAttributes
+  0x0009 joinGame
+  0x000b removePlayer
+  0x000d startMatchmaking
+  0x000e cancelMatchmaking
+  0x000f finalizeGameCreation
+  0x0012 setPlayerCustomData
+  0x0013 replayGame
+  0x0014 returnDedicatedServerToPool
+  0x0015 joinGameByGroup
+  0x0016 leaveGameByGroup
+  0x0017 migrateGame
+  0x0018 updateGameHostMigrationStatus
+  0x0019 resetDedicatedServer
+  0x001a updateGameSession
+  0x001b banPlayer
+  0x001d updateMeshConnection
+  0x001f removePlayerFromBannedList
+  0x0020 clearBannedList
+  0x0021 getBannedList
+  0x0026 addQueuedPlayerToGame
+  0x0027 updateGameName
+  0x0028 ejectHost
+  0x0064 getGameListSnapshot
+  0x0065 getGameListSubscription
+  0x0066 destroyGameList
+  0x0067 getFullGameData
+  0x0068 getMatchmakingConfig
+  0x0069 getGameDataFromId
+  0x006a addAdminPlayer
+  0x006b removeAdminPlayer
+  0x006c setPlayerTeam
+  0x006d changeGameTeamId
+  0x006e migrateAdminPlayer
+  0x006f getUserSetGameListSubscription
+  0x0070 swapPlayersTeam
+  0x0096 registerDynamicDedicatedServerCreator
+  0x0097 unregisterDynamicDedicatedServerCreator
+  0x0098 getGameListSnapshotSync
+== switch at 011F6EEC table 011F7038 bias 0 bound 220
+  0x0000 NotifyMatchmakingFailed
+  0x0002 NotifyMatchmakingAsyncStatus
+  0x0005 NotifyGameCreated
+  0x0006 NotifyGameRemoved
+  0x000a NotifyGameSetup
+  0x000b NotifyPlayerJoining
+  0x000c NotifyJoiningPlayerInitiateConnections
+  0x000d NotifyPlayerJoiningQueue
+  0x000e NotifyPlayerPromotedFromQueue
+  0x000f NotifyPlayerClaimingReservation
+  0x0014 NotifyPlayerJoinCompleted
+  0x001e NotifyPlayerRemoved
+  0x0032 NotifyHostMigrationFinished
+  0x003c NotifyHostMigrationStart
+  0x003d NotifyPlatformHostInitialized
+  0x0046 NotifyGameAttribChange
+  0x0050 NotifyPlayerAttribChange
+  0x0055 NotifyPlayerCustomDataChange
+  0x005a NotifyGameStateChange
+  0x0064 NotifyGameSettingsChange
+  0x0065 NotifyGameCapacityChange
+  0x0066 NotifyGameReset
+  0x0067 NotifyGameReportingIdChange
+  0x0069 NotifyGameSessionUpdated
+  0x006a NotifyGamePlayerStateChange
+  0x006b NotifyGamePlayerTeamChange
+  0x006c NotifyGameTeamIdChange
+  0x006d NotifyProcessQueue
+  0x006e NotifyPresenceModeChanged
+  0x006f NotifyQueueChanged
+  0x0070 NotifyGameRecreateRequested
+  0x00bf NotifyGameListUpdate
+  0x00c0 NotifyAdminListChange
+  0x00d2 NotifyCreateDynamicDedicatedServerGame
+  0x00dc NotifyGameNameChange
+== switch at 011FCA68 table 011FCB00 bias 1 bound 100
+  0x0001 submitGameReport
+  0x0002 submitOfflineGameReport
+  0x0003 submitGameEvents
+  0x0004 getGameReportQuery
+  0x0005 getGameReportQueriesList
+  0x0006 getGameReports
+  0x0007 getGameReportView
+  0x0008 getGameReportViewInfo
+  0x0009 getGameReportViewInfoList
+  0x000a getGameReportTypes
+  0x000b updateMetric
+  0x000c getGameReportColumnInfo
+  0x000d getGameReportColumnValues
+  0x0064 submitTrustedMidGameReport
+  0x0065 submitTrustedEndGameReport
+== switch at 011FDC88 table 011FDDA8 bias 1 bound 115
+  0x0001 createLeague
+  0x0002 joinLeague
+  0x0003 getLeague
+  0x0004 getLeaguesByUser
+  0x0005 deleteLeague
+  0x0007 promoteToGM
+  0x0008 findLeagues
+  0x0009 findLeaguesAsync
+  0x000a removeMember
+  0x000b resetLeague
+  0x000c updateLeagueSettings
+  0x000d setMetadata
+  0x000f postNews
+  0x0010 getNews
+  0x0014 setRoster
+  0x0016 sendInvitation
+  0x0017 getInvitations
+  0x0018 processInvitation
+  0x001a proposeTrade
+  0x001b processTrade
+  0x001d getTrades
+  0x001f getMembers
+  0x0067 submitStatistics
+  0x0068 getRecentGames
+  0x0069 submitScores
+  0x006b getRoster
+  0x006d runDraft
+  0x0070 getDraftProfile
+  0x0071 setDraftProfile
+  0x0074 getPlayoffSeries
+== switch at 01200671 table 01200738 bias 1 bound 19
+  0x0001 createContent
+  0x0002 createSubContent
+  0x0003 confirmUpload
+  0x0004 updateContentInfo
+  0x0005 deleteContent
+  0x0006 copyContentReference
+  0x0007 bookmarkContentReference
+  0x0008 getContentInfo
+  0x0009 ListContent
+  0x000a getTopN
+  0x000b getLeaderboardView
+  0x000c updateRating
+  0x000d incrementUseCount
+  0x000e setOwnerGroup
+  0x000f removeOwnerGroup
+  0x0010 listContentForUsers
+  0x0011 WipeContent
+  0x0012 getCategoryList
+  0x0013 getLeaderboardList
+  0x0014 ListContentForTag
+== switch at 01201C8D table 01201CCC bias 1 bound 4
+  0x0001 updateMailSettings
+  0x0002 sendMailToSelf
+  0x0003 setMailOptInFlags
+  0x0004 setMailPref
+  0x0005 getMailSettings
+== switch at 0120205D table 012020A4 bias 1 bound 6
+  0x0001 sendMessage
+  0x0002 fetchMessages
+  0x0003 purgeMessages
+  0x0004 touchMessages
+  0x0005 getMessages
+  0x0007 sendGlobalMessage
+== switch at 0120271D table 01202790 bias 1 bound 10
+  0x0001 createPlaygroup
+  0x0002 destroyPlaygroup
+  0x0003 joinPlaygroup
+  0x0004 leavePlaygroup
+  0x0005 setPlaygroupAttributes
+  0x0006 setMemberAttributes
+  0x0007 kickPlaygroupMember
+  0x0008 setPlaygroupJoinControls
+  0x0009 finalizePlaygroupCreation
+  0x000a lookupPlaygroupInfo
+  0x000b resetPlaygroupSession
+== switch at 01202886 table 012028FC bias 0 bound 37
+  0x0000 NotifyDestroyPlaygroup
+  0x0001 NotifyJoinPlaygroup
+  0x0002 NotifyMemberJoinedPlaygroup
+  0x0003 NotifyMemberRemovedFromPlaygroup
+  0x0004 NotifyPlaygroupAttributesSet
+  0x0019 NotifyMemberAttributesSet
+  0x001d NotifyLeaderChange
+  0x001e NotifyMemberPermissionsChange
+  0x0023 NotifyJoinControlsChange
+  0x0024 NotifyXboxSessionInfo
+  0x0025 NotifyXboxSessionChange
+== switch at 01203B74 table 01203BA8 bias 1 bound 9
+  0x0001 getServerInstance
+  0x0008 getSunsetList
+  0x0009 getCACertificates
+  0x000a findCACertificates
+== switch at 0120475C table 01204844 bias 0 bound 170
+  0x0000 selectViewUpdates
+  0x0001 selectCategoryUpdates
+  0x000a joinRoom
+  0x000b leaveRoom
+  0x0015 kickUser
+  0x001e transferRoomHost
+  0x005a createRoomCategory
+  0x005b removeRoomCategory
+  0x005c createRoom
+  0x005d removeRoom
+  0x005e clearBannedUsers
+  0x005f unbanUser
+  0x0063 getViews
+  0x0064 createScheduledCategory
+  0x0065 deleteScheduledCategory
+  0x0066 getScheduledCategories
+  0x006e lookupRoomData
+  0x0070 listBannedUsers
+  0x0078 setRoomAttributes
+  0x0082 checkEntryCriteria
+  0x008c toggleJoinedRoomNotifications
+  0x0096 selectPseudoRoomUpdates
+  0x00a0 setMemberAttributes
+  0x00aa getCategoryClientMetaData
+== switch at 01204B4A table 01204BF4 bias 0 bound 80
+  0x0000 RoomViewUpdatedNotification
+  0x0001 RoomViewAddedNotification
+  0x0002 RoomViewRemovedNotification
+  0x000a RoomCategoryUpdatedNotification
+  0x000b RoomCategoryAddedNotification
+  0x000c RoomCategoryRemovedNotification
+  0x0014 RoomUpdatedNotification
+  0x0015 RoomAddedNotification
+  0x0016 RoomRemovedNotification
+  0x001e RoomPopulationUpdated
+  0x0028 RoomMemberJoined
+  0x0029 RoomMemberLeft
+  0x002a RoomMemberUpdated
+  0x0032 RoomKick
+  0x003c RoomHostTransfer
+  0x0046 RoomAttributesSet
+  0x0050 MemberAttributesSet
+== switch at 012069C1 table 01206AA0 bias 1 bound 24
+  0x0001 getStatDescs
+  0x0002 getStats
+  0x0003 getStatGroupList
+  0x0004 getStatGroup
+  0x0005 getStatsByGroup
+  0x0006 getDateRange
+  0x0007 getEntityCount
+  0x000a getLeaderboardGroup
+  0x000b getLeaderboardFolderGroup
+  0x000c getLeaderboard
+  0x000d getCenteredLeaderboard
+  0x000e getFilteredLeaderboard
+  0x000f getKeyScopesMap
+  0x0010 getStatsByGroupAsync
+  0x0011 getLeaderboardTreeAsync
+  0x0012 getLeaderboardEntityCount
+  0x0013 getStatCategoryList
+  0x0014 getPeriodIds
+  0x0015 getLeaderboardRaw
+  0x0016 getCenteredLeaderboardRaw
+  0x0017 getFilteredLeaderboardRaw
+  0x0018 changeKeyscopeValue
+  0x0019 getEntityRank
+== switch at 01207C9D table 01207CF8 bias 1 bound 8
+  0x0001 getTournaments
+  0x0002 getMemberCounts
+  0x0004 getTrophies
+  0x0005 getMyTournamentId
+  0x0006 joinTournament
+  0x0007 leaveTournament
+  0x0008 resetMyTournament
+  0x0009 getMyTournamentDetails
+== switch at 01208761 table 01208828 bias 1 bound 26
+  0x0001 fetchClientConfig
+  0x0002 ping
+  0x0003 setClientData
+  0x0004 localizeStrings
+  0x0005 getTelemetryServer
+  0x0006 getTickerServer
+  0x0007 preAuth
+  0x0008 postAuth
+  0x000a userSettingsLoad
+  0x000b userSettingsSave
+  0x000c userSettingsLoadAll
+  0x000e deleteUserSettings
+  0x0014 filterForProfanity
+  0x0015 fetchQosConfig
+  0x0016 setClientMetrics
+  0x0017 setConnectionState
+  0x0018 getPssConfig
+  0x0019 getUserOptions
+  0x001a setUserOptions
+  0x001b suspendUserPing
+== switch at 012AA688 table 012AA6D8 bias 0 bound 10
+  0x0000 STATE_REPLAY_NONE
+  0x0001 STATE_REPLAY_RECORDED
+  0x0002 STATE_RECORDING
+  0x0003 STATE_RECORDING_PAUSED
+  0x0004 STATE_RECORDING_LASTFRAME
+  0x0005 STATE_PLAYING_QUEUED_START
+  0x0006 STATE_PLAYING
+  0x0007 STATE_PLAYING_QUEUED_STOP
+  0x0008 STATE_CONTROLLED_PLAYBACK_START
+  0x0009  STATE_CONTROLLED_PLAYBACK
+  0x000a STATE_CONTROLLED_PLAYBACK_STOP
+== switch at 012E1E68 table 012E1E94 bias 0 bound 4
+  0x0000 RELAXED_AWKWARD
+  0x0001 RELAXED_LOOSE
+  0x0002 RELAXED_PLANTED
+  0x0003 LOOSE
+  0x0004 PLANTED
+== switch at 012E1EC2 table 012E201C bias 0 bound 4
+  0x0000 RELAXED_AWKWARD
+  0x0001 RELAXED_LOOSE
+  0x0002 RELAXED_PLANTED
+  0x0003 LOOSE
+  0x0004 PLANTED
+== switch at 012E1F09 table 012E2030 bias 0 bound 4
+  0x0000 RELAXED_AWKWARD
+  0x0001 RELAXED_LOOSE
+  0x0002 RELAXED_PLANTED
+  0x0003 LOOSE
+  0x0004 PLANTED
+== switch at 012E1F69 table 012E2044 bias 0 bound 4
+  0x0000 RELAXED_AWKWARD
+  0x0001 RELAXED_LOOSE
+  0x0002 RELAXED_PLANTED
+  0x0003 LOOSE
+  0x0004 PLANTED
+== switch at 012E1FB1 table 012E2058 bias 0 bound 4
+  0x0000 RELAXED_AWKWARD
+  0x0001 RELAXED_LOOSE
+  0x0002 RELAXED_PLANTED
+  0x0003 LOOSE
+  0x0004 PLANTED
+== switch at 014FAFAB table 014FB024 bias 0 bound 14
+  0x0000 TEAM_ATTRIBUTE_MODIFIER
+  0x0001 TEAM_CHEMISTRY_MODIFIER
+  0x0002 TEAM_MORALE_MODIFIER
+  0x0003 PLAYER_ATTRIBUTE_MODIFIER
+  0x0004 PLAYER_MORALE_MODIFIER
+  0x0005 TEAM_FITNESS_MODIFIER
+  0x0006 PLAYER_FITNESS_MODIFIER
+  0x0007 TYPE_INJURY
+  0x0008 REFEREE
+  0x0009 CONTROLLER
+  0x000a GOALKEEPER
+  0x000b SPECIAL
+  0x000c TEAM_SKILL_MOVE
+  0x000d PLAYER_SKILL_MOVE
+  0x000e COUNTER
+== switch at 014FB081 table 014FB144 bias 0 bound 4
+  0x0000 YELLOW
+  0x0001 RED
+  0x0002 NO_BOOKINGS
+  0x0003 WIN_FOUL
+  0x0004 NO_OFFSIDE
+== switch at 01AEEC6B table 01AEEC98 bias 0 bound 3
+  0x0000 no samples match search criteria
+  0x0001 no data loaded in sample group
+  0x0002 no matching search index
+  0x0003 no samples with an acceptable score
+== switch at 01B8FEF4 table 01B900A1 bias 1 bound 50
+  0x0001 Unexpected
+  0x0002 No memory
+  0x0003 Bad argument
+  0x0004 Database already exists
+  0x0005 Database doesn't exist / not found
+  0x0006 Table already exists
+  0x0007 Table doesn't exist / not found
+  0x0008 Column already exists
+  0x0009 Column doesn't exist / not found
+  0x000a Call back already exists
+  0x000b Callback doesn't exist / not found
+  0x000c Index already exists
+  0x000d Index doesn't exist / not found
+  0x000e Table/Query trigger already exists
+  0x000f Table/Query trigger doesn't exist / not found
+  0x0010 Query already exists
+  0x0011 Query doesn't exist / not found
+  0x0012 Index uniqueness violation
+  0x0013 Max Rows Exceeded
+  0x0014 Attempt to seek before the beginning of query
+  0x0015 Attempt to seek past the end of query
+  0x0016 current row is marked as deleted
+  0x0017 Expression evals to NO rows
+  0x0018 Table definations don't match
+  0x0019 Result code pending return from net server
+  0x001a Database and/or table is out of sync
+  0x001b Only network clients can make this call
+  0x001c Only network servers can make this call
+  0x001d Unknown Network error
+  0x001e Db/Table is already in use
+  0x001f Database and/or table locked
+  0x0020 Not connected to the network?
+  0x0021 Network session already active/exists
+  0x0022 Bad request
+  0x0023 Out of resend-all indicators
+  0x0024 I/O Failure
+  0x0025 Database version mismatch
+  0x0026 I/O - Resource open error
+  0x0027 I/O - Resource close error
+  0x0028 I/O - No media
+  0x0029 I/O - Media not formatted
+  0x002a I/O - Media (too) full
+  0x002b I/O - CRC error
+  0x002c I/O stream isn't in t3db format: 'DB' marker missing
+  0x002d UNKNOWN ERROR CODE!!!!
+  0x002e UNKNOWN ERROR CODE!!!!
+  0x002f UNKNOWN ERROR CODE!!!!
+  0x0030 UNKNOWN ERROR CODE!!!!
+  0x0031 UNKNOWN ERROR CODE!!!!
+  0x0032 Should never get this
+  0x0033 Should never get this
+== switch at 01BC2E86 table 01BC2EBC bias 1 bound 6
+  0x0001 SURFACE
+  0x0002 VOLUME
+  0x0003 TEXTURE
+  0x0004 VOLUMETEXTURE
+  0x0005 CUBETEXTURE
+  0x0006 VERTEXBUFFER
+  0x0007 INDEXBUFFER
+== switch at 01BC2EE5 table 01BC2F08 bias 0 bound 3
+  0x0000 DEFAULT
+  0x0001 MANAGED
+  0x0002 SYSTEMMEM
+  0x0003 SCRATCH
+== switch at 01BD174C table 01BD17D4 bias 1 bound 6
+  0x0001 SURFACE
+  0x0002 VOLUME
+  0x0003 TEXTURE
+  0x0004 VOLUMETEXTURE
+  0x0005 CUBETEXTURE
+  0x0006 VERTEXBUFFER
+  0x0007 INDEXBUFFER
+== switch at 01C22008 table 01C22060 bias 0 bound 12
+  0x0000 TYPE_ANY
+  0x0001 (Parameter::TYPE?)
+  0x0002 TYPE_BOOL
+  0x0003 TYPE_INT
+  0x0004 TYPE_FLOAT
+  0x0005 TYPE_REFERENCE
+  0x0006 TYPE_VECTOR2
+  0x0007 TYPE_VECTOR3
+  0x0008 TYPE_VECTOR4
+  0x0009 TYPE_MATRIX33
+  0x000a TYPE_MATRIX44
+  0x000b TYPE_STRING64
+  0x000c TYPE_NUM_TYPES
+== switch at 01C33338 table 01C3379C bias 0 bound 12
+  0x0000 (Parameter: invalid type ANY)
+  0x0001 (Parameter: invalid type)
+  0x000c (Parameter: invalid type NUM_TYPES)
+== switch at 01C6811B table 01C68188 bias 0 bound 12
+  0x0000 FrameTime
+  0x0001 DispatchCount
+  0x0002 DispatchTime
+  0x0003 VertexCount
+  0x0004 StringCount
+  0x0005 StringCharCount
+  0x0006 StringTime
+  0x0007 Unknown
+  0x0008 Unknown
+  0x0009 MaskCount
+  0x000a Unknown
+  0x000b Unknown
+  0x000c GpuStallTime
+== switch at 0203154E table 020316B8 bias 0 bound 8
+  0x0000 dar
+  0x0001 spr
+  0x0002 spr
+  0x0003 dec
+  0x0004 spr
+  0x0005 spr
+  0x0006 sdr1
+  0x0007 srr0
+  0x0008 srr1
+== switch at 020315A6 table 020316DC bias 0 bound 5
+  0x0000 asr
+  0x0001 spr
+  0x0002 ear
+  0x0003 spr
+  0x0004 tbl
+  0x0005 tbu
+== switch at 020388AC table 020388E0 bias 1 bound 6
+  0x0001 PPU Exception
+  0x0002 SPU Exception
+  0x0003 RSX Exception
+  0x0004 System Event
+  0x0005 System Event
+  0x0006 Foot Switch
+  0x0007 User Defined Event
+== switch at 02038B3B table 02038B7C bias 0 bound 6
+  0x0000 Idle
+  0x0001 Runnable
+  0x0002 OnProc
+  0x0003 Sleeping
+  0x0004 Stopped
+  0x0005 Zombie
+  0x0006 Dead
+== switch at 02038BAB table 02038BF4 bias 0 bound 7
+  0x0000 Not Initialized
+  0x0001 Initialized
+  0x0002 Ready
+  0x0003 Waiting
+  0x0004 Suspended
+  0x0005 Waiting and Suspended
+  0x0006 Running
+  0x0007 Stopped
+== switch at 02038C2B table 02038C74 bias 0 bound 7
+  0x0000 Mutex
+  0x0001 Condition Variable
+  0x0002 RW Lock
+  0x0003 LW Mutex
+  0x0004 Event Queue
+  0x0005 Semaphore
+  0x0006 LW Condition Variable
+  0x0007 Event
+== switch at 02038CDF table 02038D28 bias 0 bound 8
+  0x0006 An unknown error type occurred.
+  0x0007 An unknown error type occurred.
+== switch at 02038D5B table 02038D9C bias 0 bound 12
+  0x0000 CELL_GCM_COMPMODE_DISABLED
+  0x0001 <unknown>
+  0x0002 <unknown>
+  0x0003 <unknown>
+  0x0004 <unknown>
+  0x0005 <unknown>
+  0x0006 <unknown>
+  0x0007 CELL_GCM_COMPMODE_C32_2X1
+  0x0008 CELL_GCM_COMPMODE_C32_2X2
+  0x0009 CELL_GCM_COMPMODE_Z32_SEPSTENCIL
+  0x000a CELL_GCM_COMPMODE_Z32_SEPSTENCIL_REGULAR
+  0x000b CELL_GCM_COMPMODE_Z32_SEPSTENCIL_DIAGONAL
+  0x000c CELL_GCM_COMPMODE_Z32_SEPSTENCIL_ROTATED
+== switch at 02038DDB table 02038E08 bias 0 bound 5
+  0x0000 CELL_GCM_SURFACE_CENTER_1
+  0x0001 <unknown>
+  0x0002 <unknown>
+  0x0003 CELL_GCM_SURFACE_DIAGONAL_CENTERED_2
+  0x0004 CELL_GCM_SURFACE_SQUARE_CENTERED_4
+  0x0005 CELL_GCM_SURFACE_SQUARE_ROTATED_4
+== switch at 02076F49 table 0207A65C bias 0 bound 6
+  0x0000 PPU Exception
+  0x0001 SPU Exception
+  0x0002 RSX Exception
+  0x0003 System Event
+  0x0004 System Event
+  0x0005 Foot Switch
+  0x0006 User Defined Event
+== switch at 02077486 table 0207A694 bias 0 bound 6
+  0x0000 Idle
+  0x0001 Runnable
+  0x0002 OnProc
+  0x0003 Sleeping
+  0x0004 Stopped
+  0x0005 Zombie
+  0x0006 Dead
+== switch at 02077BBF table 0207A6B0 bias 0 bound 7
+  0x0000 Mutex
+  0x0001 Condition Variable
+  0x0002 RW Lock
+  0x0003 LW Mutex
+  0x0004 Event Queue
+  0x0005 Semaphore
+  0x0006 LW Condition Variable
+  0x0007 Event
+== switch at 02077CC1 table 0207A6D0 bias 0 bound 7
+  0x0000 Mutex
+  0x0001 Condition Variable
+  0x0002 RW Lock
+  0x0003 LW Mutex
+  0x0004 Event Queue
+  0x0005 Semaphore
+  0x0006 LW Condition Variable
+  0x0007 Event
+== switch at 0207877E table 0207A770 bias 0 bound 7
+  0x0000 Not Initialized
+  0x0001 Initialized
+  0x0002 Ready
+  0x0003 Waiting
+  0x0004 Suspended
+  0x0005 Waiting and Suspended
+  0x0006 Running
+  0x0007 Stopped
+== switch at 020790A4 table 0207A790 bias 0 bound 12
+  0x0000 CELL_GCM_COMPMODE_DISABLED
+  0x0001 <unknown>
+  0x0002 <unknown>
+  0x0003 <unknown>
+  0x0004 <unknown>
+  0x0005 <unknown>
+  0x0006 <unknown>
+  0x0007 CELL_GCM_COMPMODE_C32_2X1
+  0x0008 CELL_GCM_COMPMODE_C32_2X2
+  0x0009 CELL_GCM_COMPMODE_Z32_SEPSTENCIL
+  0x000a CELL_GCM_COMPMODE_Z32_SEPSTENCIL_REGULAR
+  0x000b CELL_GCM_COMPMODE_Z32_SEPSTENCIL_DIAGONAL
+  0x000c CELL_GCM_COMPMODE_Z32_SEPSTENCIL_ROTATED
+== switch at 0207916B table 0207A7C4 bias 0 bound 5
+  0x0000 CELL_GCM_SURFACE_CENTER_1
+  0x0001 <unknown>
+  0x0002 <unknown>
+  0x0003 CELL_GCM_SURFACE_DIAGONAL_CENTERED_2
+  0x0004 CELL_GCM_SURFACE_SQUARE_CENTERED_4
+  0x0005 CELL_GCM_SURFACE_SQUARE_ROTATED_4
+== switch at 021EC1E5 table 021EC22C bias 0 bound 60
+  0x0000 RESPONSE_TYPE_SCHEDULING_STATUS
+  0x0001 RESPONSE_TYPE_ADVANCEMENT_STATUS
+  0x0002 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0003 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0004 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0005 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0006 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0007 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0008 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0009 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x000a RESPONSE_TYPE_FIXTURE_LIST
+  0x000b !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x000c !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x000d !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x000e !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x000f !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0010 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0011 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0012 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0013 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0014 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0015 RESPONSE_TYPE_DAY_SIM_COMPLETE
+  0x0016 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0017 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0018 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0019 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x001a !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x001b RESPONSE_TYPE_COMPOBJID_FROM_SHORTDESC
+  0x001c !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x001d !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x001e !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x001f !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0020 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0021 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0022 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0023 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0024 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0025 RESPONSE_TYPE_SIM_INITSTATUS
+  0x0026 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0027 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0028 RESPONSE_TYPE_SIM_DAYFCETASKSCOMPLETE
+  0x0029 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x002a !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x002b !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x002c !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x002d !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x002e !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x002f !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0030 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0031 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0032 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0033 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0034 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0035 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0036 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0037 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0038 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x0039 !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x003a !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x003b !!!RESPONSE_TYPE_UNKNOWN!!!
+  0x003c RESPONSE_TYPE_UPDATE_COMPETITION_TEAMS_COMPLETED
+== switch at 021EC2A5 table 021EC2E4 bias 0 bound 18
+  0x0000 MESSAGE_MATCHRESULT
+  0x0001 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0002 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0003 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0004 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0005 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0006 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0007 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0008 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0009 !!!COMMAND_TYPE_UNKNOWN!!!
+  0x000a !!!COMMAND_TYPE_UNKNOWN!!!
+  0x000b MESSAGE_FUTTOURNAMENT_SETTEAMS
+  0x000c MESSAGE_FUTTOURNAMENT_GETFIXTUREINFO
+  0x000d !!!COMMAND_TYPE_UNKNOWN!!!
+  0x000e MESSAGE_FUTTOURNAMENT_WAITFORINITIALIZATION
+  0x000f !!!COMMAND_TYPE_UNKNOWN!!!
+  0x0010 MESSAGE_FUTTOURNAMENT_SIMTOROUND
+  0x0011 MESSAGE_FUTTOURNAMENT_RESUMETOURNAMENT
+  0x0012 MESSAGE_FUTTOURNAMENT_GET_GAMEMODE_STATUS
+== switch at 021F948B table 021F94B8 bias 0 bound 3
+  0x0000 REGISTRATION_SHUTDOWN
+  0x0001 REGISTRATION_DISCONNECTED
+  0x0002 REGISTRATION_SUSPENDED
+  0x0003 REGISTRATION_UNSUSPENDED
+== switch at 0220195C table 022019A4 bias 1 bound 5
+  0x0001 LOGIN_SWAPPED
+  0x0002 LOBBY
+  0x0003 NETWORK
+  0x0004 NETWORK_SIGNED_OUT
+  0x0005 DUPLICATE_LOGIN
+  0x0006 LOGIN_CHANGED
+== switch at 02216657 table 02216724 bias 1 bound 50
+  0x0001 OSDK_CLUBS_CREATE_FAIL_IS_MEMBER
+  0x0002 OSDK_CLUBS_CREATE_FAILURE_DUPL
+  0x0003 OSDK_CLUBS_INVALID_CLUB
+  0x0004 OSDK_CLUBS_LAST_GM
+  0x0005 OSDK_CLUBS_CLUBISFULL
+  0x0006 OSDK_PROFANE_TEXT
+  0x0007 OSDK_PROFANE_TEXT
+  0x0008 OSDK_CLUBS_INVALID_NAME
+  0x0009 OSDK_CLUBS_INVALID_DESC
+  0x000a OSDK_CLUBS_INVALID_NAME
+  0x000b OSDK_CLUBS_INVALID_ABBREVIATION
+  0x000d OSDK_CLUBS_NOT_MEMBER
+  0x000f OSDK_CLUBS_NOT_A_GM
+  0x0011 OSDK_INVALID_ARGUMENT_GENERIC
+  0x0012 OSDK_CLUB_BLAZE_SERVER_ERROR
+  0x0013 OSDK_CLUB_BLAZE_SERVER_ERROR
+  0x0015 OSDK_CLUB_TOO_MANY_GM
+  0x0016 OSDK_CLUBS_PETITION_DISABLED
+  0x0017 OSDK_CLUBS_MAX_PETITIONS_SENT
+  0x0018 OSDK_CLUBS_MAX_PETITIONS_RECEIVED
+  0x0019 OSDK_CLUBS_PETITION_ALREADY_SENT
+  0x001a OSDK_CLUB_INVITE_ALREADY_SENT
+  0x001b OSDK_CLUBS_PETITION_DISABLED
+  0x001c OSDK_CLUBS_REMOVE_CREATOR_FAIL
+  0x001d OSDK_CLUBS_INVITE_LIMIT
+  0x001f OSDK_CLUBS_JOIN_CLUB_JUMPING
+  0x0020 OSDK_CLUBS_BANNED
+  0x0021 OSDK_CLUBS_JOIN_PETITION_NOT_ALLOWED
+  0x0026 OSDK_CLUBS_CLUB_NOT_LOADED
+  0x0029 OSDK_CLUB_INVITATION_USER_NOT_FOUND
+  0x0033 OSDK_CLUBS_WRONG_PASSWORD
+== switch at 02246FF9 table 02247174 bias 0 bound 11
+  0x0000 ABORTED
+  0x0001 CANCELLED
+  0x0002 CANCELLED
+  0x0003 GUEST
+  0x0004 OTHER_SLOT_LOGGED_IN
+  0x0005 AGE_RESTRICTED
+  0x0006 PLATFORM
+  0x0007 CONNECT
+  0x0008 CANCELLED
+  0x0009 DDP_EXPIRED
+  0x000a DDP_UNSUBSCRIBED
+  0x000b DDP_COUNTRYID_UNAVAILABLE
+== switch at 0224B102 table 0224B20C bias 0 bound 3
+  0x0000 EVENT_SET_PLAYER_ATTRIBUTE_SUCCESS
+  0x0001 EVENT_GUEST_JOIN_SUCCESS
+  0x0002 EVENT_GUEST_LEAVE_SUCCESS
+  0x0003 EVENT_GUEST_UPDATE_SUCCESS
+== switch at 0225666C table 02256768 bias 0 bound 5
+  0x0000 HOST_MIGRATION_STARTED
+  0x0001 HOST_CHANGED
+  0x0002 HOST_MIGRATED
+  0x0003 PEER_ADDED
+  0x0005 LOCAL_PLAYER_JOINED
+== switch at 0242DE8B table 0242DF02 bias 0 bound 11
+  0x0000 success
+  0x0001 failed
+  0x0002 failed to load WNASPI32.DLL
+  0x0003 failed to get ASPI function addresses
+  0x0004 no ASPI devices found
+  0x0005 failed init
+  0x0006 command unsuccessful
+  0x0007 old ASPI manager
+  0x0008 no ASPI manager resident
+  0x0009 mismatched ASPI components
+  0x000a no adapters
+  0x000b bad ASPI install

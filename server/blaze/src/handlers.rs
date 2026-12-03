@@ -18,7 +18,12 @@ pub const C_GAMEMANAGER: u16 = 0x0004;
 pub const C_REDIRECTOR: u16 = 0x0005;
 pub const C_STATS: u16 = 0x0007;
 pub const C_UTIL: u16 = 0x0009;
+pub const C_ROOMS: u16 = 0x0015;
 pub const C_USERSESSIONS: u16 = 0x7802;
+
+/// UTIL_USS_RECORD_NOT_FOUND = 0x00C80009 (from the game's error-name
+/// function at 0x01208880).
+const ERR_USS_RECORD_NOT_FOUND: u16 = 0x00C8;
 
 // UserSessions notification ids, confirmed from FIFA 13's own
 // notification-name switch at 0x011EA920 (decrypted image, 2026-12-03).
@@ -57,6 +62,16 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
             out.extend(session_notifications());
             out
         }
+        (C_UTIL, 0x0008) => vec![post_auth(p)],
+        (C_UTIL, 0x0005) => vec![get_telemetry_server(p)],
+        (C_UTIL, 0x0004) => vec![localize_strings(p)],
+        (C_UTIL, 0x000A) => vec![user_settings_load(p, log, conn)],
+        (C_UTIL, 0x000B) => vec![user_settings_save(p, log, conn)],
+        (C_UTIL, 0x000C) => vec![user_settings_load_all(p)],
+        (C_AUTH, 0x001E) => vec![get_account(p)],
+        (C_AUTH, 0x0014) => vec![update_account(p)],
+        (C_AUTH, 0x00F2) => vec![get_email_opt_in_settings(p)],
+        (C_AUTH, 0x0021) => vec![p.response(Vec::new())], // hasEntitlement: empty = has it
         (C_AUTH, 0x0046) => {
             s.logged_in = false;
             vec![p.response(Vec::new())]
@@ -216,6 +231,144 @@ fn login_persona(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
+/// Telemetry server info (GetTelemetryServerResponse). Points at localhost
+/// with no listener; the game treats telemetry as fire-and-forget.
+fn telemetry_fields(w: &mut Writer) {
+    w.str("ADRS", HOST)
+        .int("ANON", 0)
+        .str("DISA", "")
+        .str("FILT", "")
+        .int("LOC", 1701729619)
+        .str("NOOK", "")
+        .int("PORT", 9988)
+        .int("SDLY", 15000)
+        .str("SESS", "")
+        .str("SKEY", "")
+        .int("SPCT", 0)
+        .str("STIM", "");
+}
+
+/// Util::postAuth -> PostAuthResponse: PSS TELE TICK UROP structs.
+fn post_auth(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    // PSS (PssConfig): no PSS server
+    w.struct_start("PSS")
+        .str("ADRS", "")
+        .str("PJID", "")
+        .int("PORT", 0)
+        .int("TIID", 0)
+        .struct_end();
+    w.struct_start("TELE");
+    telemetry_fields(&mut w);
+    w.struct_end();
+    // TICK (GetTickerServerResponse)
+    w.struct_start("TICK")
+        .str("ADRS", HOST)
+        .int("PORT", 8999)
+        .str("SKEY", "")
+        .struct_end();
+    // UROP (UserOptions)
+    w.struct_start("UROP")
+        .int("TMOP", 0)
+        .int("UID", PERSONA_ID)
+        .struct_end();
+    p.response(w.finish())
+}
+
+/// Util::getTelemetryServer -> GetTelemetryServerResponse
+fn get_telemetry_server(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    telemetry_fields(&mut w);
+    p.response(w.finish())
+}
+
+/// Util::localizeStrings -> LocalizeStringsResponse { SMAP map<str,str>, UTXT }
+fn localize_strings(p: &Packet) -> Packet {
+    let ids = tdf::find_str_list(&p.body, "LSID");
+    let pairs: Vec<(String, String)> =
+        ids.iter().map(|id| (id.clone(), crate::strings::localize(id))).collect();
+    let mut w = Writer::new();
+    w.str_map_owned("SMAP", &pairs).str("UTXT", "");
+    p.response(w.finish())
+}
+
+/// Util::userSettingsLoad -> UserSettingsResponse { DATA KEY SMAP },
+/// or UTIL_USS_RECORD_NOT_FOUND when the key was never saved (what a real
+/// server does; an empty reply crashed the game on "AchievementCache").
+fn user_settings_load(p: &Packet, log: &Logger, conn: &str) -> Packet {
+    let key = tdf::find_str(&p.body, "KEY").unwrap_or_default();
+    match crate::store::get(&key) {
+        Some(data) => {
+            let mut w = Writer::new();
+            w.str("DATA", &data).str("KEY", &key);
+            p.response(w.finish())
+        }
+        None => {
+            log.log(&format!("[{conn}] user setting '{key}' not stored, replying UTIL_USS_RECORD_NOT_FOUND"));
+            p.error_reply(ERR_USS_RECORD_NOT_FOUND)
+        }
+    }
+}
+
+/// Util::userSettingsSave { DATA KEY UID }: persist, empty reply.
+fn user_settings_save(p: &Packet, log: &Logger, conn: &str) -> Packet {
+    let key = tdf::find_str(&p.body, "KEY").unwrap_or_default();
+    let data = tdf::find_str(&p.body, "DATA").unwrap_or_default();
+    if let Err(e) = crate::store::set(&key, &data) {
+        log.log(&format!("[{conn}] FAILED to save user setting '{key}': {e}"));
+    } else {
+        log.log(&format!("[{conn}] saved user setting '{key}' ({} bytes)", data.len()));
+    }
+    p.response(Vec::new())
+}
+
+/// Util::userSettingsLoadAll -> UserSettingsLoadAllResponse { SMAP }
+fn user_settings_load_all(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.str_map_owned("SMAP", &crate::store::all());
+    p.response(w.finish())
+}
+
+/// AccountInfo fields. Enum fields (GOPT RC STAS STAT TPOT) are left at
+/// their defaults until their values are mapped.
+fn account_info(w: &mut Writer) {
+    w.int("AMU", 0)
+        .str("ASRC", "303107")
+        .str("CO", "US")
+        .str("DOB", "1990-01-01")
+        .str("DTCR", "2013-01-01")
+        .str("LATH", "")
+        .str("LN", "en")
+        .str("MAIL", ACCOUNT_EMAIL)
+        .str("PML", "")
+        .str("TOSV", "")
+        .int("UDU", 0)
+        .int("UID", ACCOUNT_ID);
+}
+
+/// Authentication::getAccount -> AccountInfo
+fn get_account(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    account_info(&mut w);
+    p.response(w.finish())
+}
+
+/// Authentication::updateAccount -> UpdateAccountResponse { INFO PCTK }
+fn update_account(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.struct_start("INFO");
+    account_info(&mut w);
+    w.struct_end().str("PCTK", SESSION_KEY);
+    p.response(w.finish())
+}
+
+/// Authentication::getEmailOptInSettings -> { EAMC PMC } (both opted out)
+fn get_email_opt_in_settings(p: &Packet) -> Packet {
+    let mut w = Writer::new();
+    w.int("EAMC", 0).int("PMC", 0);
+    p.response(w.finish())
+}
+
 /// The user-session data block shared by both notifications.
 fn session_data(w: &mut Writer) {
     w.struct_start("DATA")
@@ -302,6 +455,7 @@ pub fn name_of(component: u16, command: u16) -> String {
         0x000A => "CensusData",
         0x000B => "Clubs",
         0x000F => "Messaging",
+        C_ROOMS => "Rooms",
         0x0019 => "AssociationLists",
         0x001C => "GameReporting",
         C_USERSESSIONS => "UserSessions",
@@ -326,7 +480,16 @@ pub fn name_of(component: u16, command: u16) -> String {
         (C_UTIL, 0x17) => "setConnectionState",
         (C_UTIL, 0x19) => "getUserOptions",
         (C_UTIL, 0x1A) => "setUserOptions",
+        (C_AUTH, 0x14) => "updateAccount",
         (C_AUTH, 0x1D) => "listUserEntitlements2",
+        (C_AUTH, 0x1E) => "getAccount",
+        (C_AUTH, 0x21) => "hasEntitlement",
+        (C_AUTH, 0xF2) => "getEmailOptInSettings",
+        (C_ROOMS, 0x0A) => "selectViewUpdates",
+        (0x000F, 0x02) => "fetchMessages",
+        (C_STATS, 0x03) => "getStatGroupList",
+        (C_STATS, 0x0F) => "getKeyScopesMap",
+        (C_STATS, 0x14) => "getPeriodIds",
         (C_AUTH, 0x24) => "getAuthToken",
         (C_AUTH, 0x28) => "login",
         (C_AUTH, 0x32) => "silentLogin",
@@ -362,6 +525,12 @@ mod tests {
             login(&req(C_AUTH, 0x28)).body,
             create_persona(&req(C_AUTH, 0x50)).body,
             login_persona(&req(C_AUTH, 0x6E)).body,
+            post_auth(&req(C_UTIL, 8)).body,
+            get_telemetry_server(&req(C_UTIL, 5)).body,
+            user_settings_load_all(&req(C_UTIL, 0xC)).body,
+            get_account(&req(C_AUTH, 0x1E)).body,
+            update_account(&req(C_AUTH, 0x14)).body,
+            get_email_opt_in_settings(&req(C_AUTH, 0xF2)).body,
             user_authenticated().body,
         ];
         bodies.extend(session_notifications().into_iter().map(|p| p.body));

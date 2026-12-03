@@ -157,6 +157,18 @@ impl Writer {
         self
     }
 
+    pub fn str_map_owned(&mut self, tag: &str, items: &[(String, String)]) -> &mut Self {
+        self.head(tag, T_MAP);
+        self.buf.push(T_STR);
+        self.buf.push(T_STR);
+        self.varint(items.len() as i64);
+        for (k, v) in items {
+            self.raw_str(k);
+            self.raw_str(v);
+        }
+        self
+    }
+
     pub fn str_map(&mut self, tag: &str, items: &[(&str, &str)]) -> &mut Self {
         self.head(tag, T_MAP);
         self.buf.push(T_STR);
@@ -352,6 +364,74 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// Top-level field lookup helpers for reading requests.
+impl<'a> Reader<'a> {
+    /// Walk top-level fields; call f(tag, type, reader) positioned at the
+    /// value. f returns true if it consumed the value, false to skip it.
+    fn walk(&mut self, mut f: impl FnMut(&str, u8, &mut Reader<'a>) -> R<bool>) -> R<()> {
+        while self.peek().is_some() {
+            let t = self.take(3)?;
+            let tag = decode_tag([t[0], t[1], t[2]]);
+            let ty = self.byte()?;
+            if !f(&tag, ty, self)? {
+                let mut sink = String::new();
+                self.value(ty, 0, &mut sink)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// String field at top level, if present.
+pub fn find_str(body: &[u8], want: &str) -> Option<String> {
+    let mut out = None;
+    let _ = Reader::new(body).walk(|tag, ty, r| {
+        if tag == want && ty == T_STR && out.is_none() {
+            out = Some(r.string()?);
+            return Ok(true);
+        }
+        Ok(false)
+    });
+    out
+}
+
+/// Int field at top level, if present.
+pub fn find_int(body: &[u8], want: &str) -> Option<i64> {
+    let mut out = None;
+    let _ = Reader::new(body).walk(|tag, ty, r| {
+        if tag == want && ty == T_INT && out.is_none() {
+            out = Some(r.varint()?);
+            return Ok(true);
+        }
+        Ok(false)
+    });
+    out
+}
+
+/// list<string> field at top level (empty if absent).
+pub fn find_str_list(body: &[u8], want: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let _ = Reader::new(body).walk(|tag, ty, r| {
+        if tag == want && ty == T_LIST {
+            let sub = r.byte()?;
+            let n = r.varint()?;
+            if sub != T_STR {
+                let mut sink = String::new();
+                for _ in 0..n {
+                    r.value(sub, 0, &mut sink)?;
+                }
+                return Ok(true);
+            }
+            for _ in 0..n {
+                out.push(r.string()?);
+            }
+            return Ok(true);
+        }
+        Ok(false)
+    });
+    out
+}
+
 /// Render a whole packet body as a readable tree; on error, include what was
 /// decoded so far plus the error position.
 pub fn pretty(body: &[u8]) -> String {
@@ -394,6 +474,17 @@ mod tests {
         assert_eq!(decode_tag([0x8b, 0x39, 0x2b]), "BSDK");
         assert_eq!(encode_tag("BSDK"), [0x8b, 0x39, 0x2b]);
         assert_eq!(decode_tag(encode_tag("IP")), "IP");
+    }
+
+    #[test]
+    fn request_field_helpers() {
+        let mut w = Writer::new();
+        w.int("UID", 5).str("KEY", "FirstTimeFlag").str_list("LSID", &["A", "B"]);
+        let b = w.finish();
+        assert_eq!(find_str(&b, "KEY").as_deref(), Some("FirstTimeFlag"));
+        assert_eq!(find_int(&b, "UID"), Some(5));
+        assert_eq!(find_str_list(&b, "LSID"), vec!["A".to_string(), "B".to_string()]);
+        assert_eq!(find_str(&b, "NOPE"), None);
     }
 
     #[test]

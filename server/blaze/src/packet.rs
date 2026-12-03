@@ -81,6 +81,19 @@ impl Packet {
         }
     }
 
+    /// Error reply to this request. `code` is the high 16 bits of the
+    /// BlazeSDK error (e.g. 0x00C8 for UTIL_USS_RECORD_NOT_FOUND = 0x00C80009).
+    pub fn error_reply(&self, code: u16) -> Packet {
+        Packet {
+            component: self.component,
+            command: self.command,
+            error: code,
+            ptype: TYPE_ERROR,
+            id: self.id,
+            body: Vec::new(),
+        }
+    }
+
     pub fn notify(component: u16, command: u16, body: Vec<u8>) -> Packet {
         Packet { component, command, error: 0, ptype: TYPE_NOTIFY, id: 0, body }
     }

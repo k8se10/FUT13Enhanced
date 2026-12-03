@@ -4,6 +4,14 @@
 
 **Summary:** Project created. Found the EA endpoints FIFA 13 contacts, and added a listener that logs what the game sends when it tries to reach them.
 
+### What's New
+1. **Login completes.** With the UserAuthenticated notification, FIFA 13 finishes signing in to the local server and moves on to its post-login setup. See issue #1.
+2. **Post-login replies.** postAuth, telemetry info, user settings that persist across sessions, account info, and menu text for server-provided strings. See issue #2.
+
+### Fixed
+1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
+2. **Crash after login (likely).** User settings that were never saved now return the real "record not found" error instead of an empty reply. **Not yet confirmed live.** See issue #2.
+
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
 2. **Recon listener.** `server/listener.py` listens on 42127/44125/80/443 and hex-dumps all incoming traffic to `server/logs/`.
@@ -17,6 +25,7 @@
 10. **RE tooling.** `tools/re/`: a tag scanner, a PE dump helper, a TDF member-table extractor (1073 classes), and a stall-time memory dumper for offline analysis. Plus `tools/udp_listener.py` for QoS probes. See issue #1.
 11. **Memory-dump RE.** `tools/re/mdmp.py` (minidump reader), `classmap.py` (all 871 TDF class names mapped to their exact fields, from the decrypted in-memory image) and `disasm.py` (capstone). See issue #1.
 12. **UserAuthenticated notification.** The server now sends UserSessions notification 8 with the exact `UserSessionLoginInfo` fields after persona login. The id was confirmed from the game's code. PersonaDetails fields corrected.
+13. **Name-switch extractor.** `tools/re/switchnames.py` pulls every command/notification/enum name switch (112) from the decrypted image into `tools/re/switches.txt`.
 
 ### Documentation
 1. **Project rules.** `CLAUDE.md`/`AGENTS.md` (mirrored), this file, and `re_notes/known_issues.md`.
