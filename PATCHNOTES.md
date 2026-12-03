@@ -39,6 +39,7 @@
 22. **Hub requests with no answer (untested live).** The event feed, your friends' club info and an empty transfer market search are answered.
 23. **Store stuck on "updating catalogue" (untested live).** The game's store engine was asking EA's Origin about real-money products and gave up when nothing answered. The server now gives it your own copy of the store list with those products removed, read from your install; FIFA Points stay free.
 24. **Crash on opening the store (untested live).** The game was told to download pack pictures, got none, and crashed trying to draw an empty one. It's now told to use its own artwork, and any picture it still asks for gets a plain placeholder.
+25. **FIFA Points packs (untested live).** Every pack now costs 0 FIFA Points. The balance the store shows comes from Origin, so it still reads empty; the game's "add FIFA Points" option has nothing to open.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

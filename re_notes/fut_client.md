@@ -356,3 +356,15 @@ The server (`dime.rs`) sends `DIME_FILES_PATH` and serves the installed files,
 `dimecfg.xml` with the PC offer ids blanked and the version raised by one.
 **Not yet tested live.** Not served, format unknown: `dimerouting.xml`,
 `dime_descriptions_<lang>.xml`, `dimecfg.xml.bin` (logged 404 if requested).
+
+## FIFA Points (traced 2026-12-03)
+
+- The balance the store shows is **not** the server's `points` currency. It is
+  the Origin wallet: the store's getter (`0x1002AFF0`) asks the store engine
+  (slot `0xa0`, `fifa13.exe` `0x019A1210`), which calls the Origin SDK
+  (`0x01D60780`); the answer arrives as message `0xD14DE00C`. A failed query
+  reports 0.
+- A pack entry enables buying with FIFA Points if it lists a `points`
+  currency, whatever the amount (`0x10051BA8`).
+- So the server prices every pack at 0 FIFA Points. **Not yet tested live**,
+  including whether the screen allows a 0 price with a 0 balance.

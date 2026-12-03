@@ -490,6 +490,12 @@ pictures, which we had asked it to download by sending the image flags false.
 Fixed: flags true, and no image request is answered 404. Details in
 `fut_client.md`, "Pictures". **Not yet retested.**
 
+### 2026-12-03 — "You can't currently add FIFA Points"
+Live: the store opens, but trying to use FIFA Points shows that message. The
+shown balance is the Origin wallet, not ours (`fut_client.md`, "FIFA Points").
+At the user's direction the server now prices every pack at 0 FIFA Points.
+**Not yet retested.**
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

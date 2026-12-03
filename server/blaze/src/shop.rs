@@ -19,8 +19,6 @@ pub struct Pack {
     pub name: &'static str,
     pub text: &'static str,
     pub coins: i64,
-    /// FIFA Points price, shown but never charged. 0: coins only.
-    pub points: i64,
     ratings: (i64, i64),
     rares: usize,
     /// Artwork number; the install has 1 to 6.
@@ -30,10 +28,10 @@ pub struct Pack {
 pub const PACK_SIZE: usize = 12;
 
 pub const PACKS: &[Pack] = &[
-    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players", coins: 400, points: 0, ratings: (0, 64), rares: 1, art: 1 },
-    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver players", coins: 2500, points: 50, ratings: (65, 74), rares: 1, art: 2 },
-    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold players, 1 rare", coins: 5000, points: 100, ratings: (75, 99), rares: 1, art: 3 },
-    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold players, 3 rare", coins: 7500, points: 150, ratings: (75, 99), rares: 3, art: 4 },
+    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players", coins: 400, ratings: (0, 64), rares: 1, art: 1 },
+    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver players", coins: 2500, ratings: (65, 74), rares: 1, art: 2 },
+    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold players, 1 rare", coins: 5000, ratings: (75, 99), rares: 1, art: 3 },
+    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold players, 3 rare", coins: 7500, ratings: (75, 99), rares: 3, art: 4 },
 ];
 
 const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold")];
@@ -44,10 +42,11 @@ pub fn pack_types(now: u64) -> String {
         .iter()
         .map(|p| {
             let money = |name: &str, v: i64| format!("{{\"name\":\"{name}\",\"funds\":{v},\"finalFunds\":{v}}}");
-            let mut prices = vec![money("coins", p.coins)];
-            if p.points > 0 {
-                prices.push(money("points", p.points));
-            }
+            // FIFA Points are free. The balance the store shows is the Origin
+            // wallet, which the server can't set (it reads 0 without Origin),
+            // so the price is what makes them free: any "points" entry
+            // enables paying with them (CardsDLL 0x10051BA8).
+            let prices = [money("coins", p.coins), money("points", 0)];
             format!(
                 "{{\"id\":{id},\"firstPartyStoreId\":{id},\"assetId\":{art},\"displayGroup\":{{\"value\":\"{cat}\",\"priority\":{id}}},\"displayGroupAssetId\":{art},\"displayGroupUseDefaultImage\":true,\"useDefaultImage\":true,\"description\":\"{text}\",\"packType\":\"{cat}\",\"currencies\":[{prices}],\"state\":\"active\",\"saleType\":\"NONE\",\"sortPriority\":{id},\"bonus\":0,\"start\":0,\"end\":0,\"isPremium\":false,\"isSeasonTicketDiscount\":false,\"unopened\":false}}",
                 id = p.id,
@@ -112,6 +111,8 @@ mod tests {
             assert!(CATEGORIES.iter().any(|(k, _)| *k == p.category));
             assert!(text.contains(&format!("FUT_STORE_PACK_{}_NAME", p.id)));
         }
-        assert!(pack_types(1).matches("\"displayGroup\":").count() == PACKS.len());
+        let types = pack_types(1);
+        assert_eq!(types.matches("\"displayGroup\":").count(), PACKS.len());
+        assert_eq!(types.matches("{\"name\":\"points\",\"funds\":0,\"finalFunds\":0}").count(), PACKS.len());
     }
 }
