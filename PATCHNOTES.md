@@ -18,6 +18,7 @@
 11. **All the special cards (untested live).** A downloaded card spreadsheet can be turned into your special-card list: in-forms, Team of the Season, Man of the Match, Team of the Year and the record breaker. About 1 Premium Gold Pack in 10 now holds a special.
 12. **More packs.** Premium Bronze, Premium Silver, and a Special Offers section: Silver Players Premium, Jumbo Premium Gold, Gold Players Premium, Mega and Jumbo Rare Players. All hold players only for now, and some prices and contents are this project's own.
 13. **Harder pack odds.** From a Premium Gold Pack: an 86+ player about 1 in 9, 89+ about 1 in 100, 91+ about 1 in 800, a special card about 1 in 34.
+14. **Single-player Seasons and cups (untested live).** Five divisions of ten games, and Bronze, Silver and Gold cups, against real clubs of matching strength.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -49,6 +50,7 @@
 27. **Consumables shown as "FULL!" (untested live).** The server now sends a size for the consumables pile.
 28. **Making a new squad threw you out of Ultimate Team.** You can now keep up to 15 squads, switch between them and delete them. Not tested live yet.
 29. **The game was reporting to Football Club about twice a second.** It now does so every five to ten minutes.
+30. **Your club was reported as being in Division 10.** FUT 13 has five divisions; a new club starts in Division 5.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

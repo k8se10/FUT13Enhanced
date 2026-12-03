@@ -445,3 +445,35 @@ client's choice), `PUT squad/<id>` saves or renames, `GET squad/<id>` loads,
 `ut/delete/<game>/squad/<id>` deletes, `squad/list` lists all. Loading a squad
 makes it the active one. FUT 13 allows 15. Only creation was seen live
 (it got a 404 and the game left Ultimate Team).
+
+## Seasons and tournaments (traced 2026-12-03, served, untested live)
+
+`GET season/list?active=true&count=99` → `{seasons[]}`, entry parser
+`0x1006AC40`:
+`id`, `divisionId` (stored as `6 - divisionId`, so five divisions),
+`type` (`OFFLINE`/`ONLINE`), `numMatches`, `matchLengthMin`, `elgOperation`
+(`AND`/`OR`), `elgReq[{eligibilityKey, eligibilitySlot, eligibilityValue}]`,
+`matches[{roundId, teamId, difficulty, coins, rewardMult}]`,
+`prizeSet[{prizeLevel, thresholdPoint, awardMappings[{awards[{type, value,
+count, halId}], timesWon[]}]}]` with `prizeLevel` `RELEGATION`, `MAINTENANCE`,
+`PROMOTION`, `CHAMPIONSHIP` and award `type` `coin`, `pack`, `item`;
+`trophyResourceId`, `trophyUseCount`, `startDateTime`, `endDateTime`,
+`untilStartSeconds`, `untilEndSeconds`, `visStartDays`, `visEndDays`.
+
+`GET tournament/list` → `{tournament[]}`, entry parser `0x100670C0`: `id`,
+`type` (`offline`, `online`, `live_offline`, `live_online`), `treeType`
+(`knockout`, `group`, `knockout_group`), `aigroup`, `numTeams`, `numRounds`,
+`matchlength`, `eligibilityOperation`, `elgReq[]`, `lock` (`UNLOCKED`,
+`LOCKED_TROPHIES`, `LOCKED_ATTEMPTS_TEMP`, `LOCKED_ATTEMPTS_PERM`),
+`unlockreq`, `awardSet{awards[{awardType, value, halid}]}`, `rounds[{id, coins,
+difficulty, rewardMultiplier}]`, `starttime`, `endtime`, `timeUntilStart`,
+`timeUntilEnd`, `nextReset`, `triesMax`, `triesPeriod`, `triesRemaining`,
+`trophyResourceId`, `trophyUserCount`, `visStart`, `visEnd`.
+
+Also: `season/user?divisionId=&seasonId=` → `{data, divisionId, round,
+seasonId}` (`0x100CE7D0`); `tournament/user/<id>` → `{round, tournamentData}`
+(`0x100C0000`); tournament opponents → `{teamId[]}` (`0x100B7840`).
+
+Assumed, to confirm from the log: the opponents path
+(`tournament/teams?groupId=&count=`), the meaning of `awardType` 1 (coins), the
+difficulty scale and the unit of the match length.

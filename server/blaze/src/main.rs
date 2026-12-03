@@ -18,6 +18,7 @@ mod art;
 mod big;
 mod cards;
 mod club;
+mod competitions;
 mod dime;
 mod easw;
 mod http;

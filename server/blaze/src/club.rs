@@ -7,6 +7,7 @@
 //! 500 coins. Which players, kits, badge, stadium and ball are this
 //! project's own choices, as are the free FIFA Points.
 
+use crate::competitions;
 use crate::cards::{CardDb, Player, SQUAD_SLOTS};
 use crate::handlers::PERSONA_ID;
 use crate::http::Reply;
@@ -101,6 +102,11 @@ pub struct Squad {
 
 /// FUT 13's squad limit (re_notes/fut13_game_design.md).
 const MAX_SQUADS: usize = 15;
+
+/// Seconds since 1970.
+fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
 
 /// Names go back out inside JSON, so quotes, backslashes and control
 /// characters are dropped.
@@ -687,7 +693,7 @@ impl Club {
 
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
-            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
+            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":5,\"divisionOnline\":5,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
             self.name,
             self.abbr,
             self.established,
@@ -718,7 +724,7 @@ impl Club {
     /// the message count are strings. `activeMessage.message` is left out: the
     /// parser (0x1015807D) takes it as a string of JSON, and there is none.
     fn hub(&self, db: &CardDb) -> String {
-        let season = "{\"divisionId\":\"10\",\"gamesPlayed\":\"0\",\"points\":\"0\",\"totalGames\":\"10\"}";
+        let season = "{\"divisionId\":\"5\",\"gamesPlayed\":\"0\",\"points\":\"0\",\"totalGames\":\"10\"}";
         format!(
             "{{\"squad\":{},\"clubPlayers\":{},\"auctionCount\":0,\"offlineSeason\":{season},\"onlineSeason\":{season},\"tradePile\":{{\"count\":0,\"selling\":0,\"sold\":0,\"notification\":0}},\"watchlist\":{{\"count\":0,\"winning\":0,\"outbid\":0,\"notification\":0}},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
@@ -783,7 +789,11 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             eprintln!("could not reset the club: {e}");
             return None;
         }
-        for name in ["tutorialpopups", "managerquest", "totw"] {
+        for name in [
+            "tutorialpopups", "managerquest", "totw", "season1.json", "season2.json", "season3.json", "season4.json",
+            "season5.json", "tournament1.json", "tournament2.json", "tournament3.json",
+        ] {
+            let name = name.trim_end_matches(".json");
             let _ = std::fs::remove_file(file.with_extension(format!("{name}.json")));
         }
         return json("{}".into());
@@ -799,6 +809,14 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             eprintln!("could not delete the squad: {e}");
             return None;
         }
+        return json("{}".into());
+    }
+    // Giving up a season or a tournament (calls 58 and 52).
+    if let Some(rest) = path.strip_prefix("/futweb/ut/delete/game/fifa13/")
+        && let Some(kind) = ["season", "tournament"].into_iter().find(|k| rest.starts_with(k))
+    {
+        let id: i64 = rest.split('/').find_map(|p| p.parse().ok())?;
+        let _ = std::fs::remove_file(file.with_extension(format!("{kind}{id}.json")));
         return json("{}".into());
     }
     // Quick sell (`?itemIds=` from 0x100C9988). `totalCredits` is taken to
@@ -825,8 +843,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             };
             let name = text("clubName", DEFAULT_NAME);
             let abbr = text("clubAbbr", "FUT");
-            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-            let club = Club::new(db, &name, &abbr, now);
+            let club = Club::new(db, &name, &abbr, now());
             if let Err(e) = club.save(file) {
                 eprintln!("could not save the club: {e}");
             }
@@ -894,8 +911,45 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "activeMessage" if method == "GET" => {
             json("{\"friendMessages\":[],\"PlayAFriendPractice\":{\"win\":0,\"draw\":0,\"loss\":0}}".into())
         }
-        // No tournaments in progress (parser 0x1005C670).
-        "tournament/user" if method == "GET" => json("{\"tournamentId\":[]}".into()),
+        "season/list" if method == "GET" => json(competitions::season_list(db, now())),
+        "tournament/list" if method == "GET" => json(competitions::tournament_list(now())),
+        "tournament/teams" if method == "GET" => {
+            let number = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')?.parse().ok());
+            let count: i64 = number("count").unwrap_or(16);
+            json(competitions::tournament_teams(db, number("groupId").unwrap_or(1), count.max(1) as usize))
+        }
+        // The tournaments in progress (parser 0x1005C670).
+        "tournament/user" if method == "GET" => {
+            let ids: Vec<String> = (1..=3)
+                .filter(|id| file.with_extension(format!("tournament{id}.json")).exists())
+                .map(|id| id.to_string())
+                .collect();
+            json(format!("{{\"tournamentId\":[{}]}}", ids.join(",")))
+        }
+        // A season in progress (`season/user?divisionId=&seasonId=`, parser
+        // 0x100CE7D0) and one in a tournament (parser 0x100C0000). The data
+        // is the game's own: stored as sent and handed back.
+        _ if call == "season/user" || call.starts_with("season/") && call.ends_with("/user") || call.starts_with("tournament/user/") => {
+            let kind = if call.starts_with("season") { "season" } else { "tournament" };
+            let number = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')?.parse::<i64>().ok());
+            let id = call.split('/').find_map(|p| p.parse::<i64>().ok()).or_else(|| number("seasonId")).unwrap_or(0);
+            let kept = file.with_extension(format!("{kind}{id}.json"));
+            if method != "GET" {
+                if json::parse(body).is_some()
+                    && let Err(e) = std::fs::write(&kept, body)
+                {
+                    eprintln!("could not save the {kind}: {e}");
+                }
+                return json("{}".into());
+            }
+            json(std::fs::read_to_string(kept).unwrap_or_else(|_| match kind {
+                "season" => format!(
+                    "{{\"data\":\"\",\"divisionId\":{},\"round\":0,\"seasonId\":{id}}}",
+                    number("divisionId").unwrap_or(5)
+                ),
+                _ => "{\"round\":0,\"tournamentData\":\"\"}".into(),
+            }))
+        }
         // Match start and end (`match`, `match/<id>/...`); `match/reset` is
         // answered elsewhere. The body says which it is: an end report has
         // `endReason`, a start has `squadId`, anything else changes nothing.

@@ -572,3 +572,9 @@ yet looked at.
 `GET tournament/list?active=true&count=99` and
 `GET season/list?active=true&count=99` answered 404. Online play is meant to
 fail for now (issue #7).
+
+### 2026-12-03 — Lists served
+The server now answers the season list, tournament list, tournament opponents
+and saved progress, and reports Division 5 instead of 10 (FUT 13 has five).
+**Not tested live.** Online modes are untouched.
+
