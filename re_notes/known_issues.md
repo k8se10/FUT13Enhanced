@@ -10,6 +10,7 @@
 | 6 | Online Seasons times out from the main menu | Investigating |
 | 7 | Online notice and "OfficialK8 servers" naming | Roadmap Idea |
 | 8 | Match types show errors in Ultimate Team | Open |
+| 9 | Replace FIFA Points with a daily currency | Roadmap Idea |
 
 ---
 
@@ -578,3 +579,14 @@ The server now answers the season list, tournament list, tournament opponents
 and saved progress, and reports Division 5 instead of 10 (FUT 13 has five).
 **Not tested live.** Online modes are untouched.
 
+---
+
+## Issue #9 — Replace FIFA Points with a daily currency
+**Status:** Roadmap Idea
+
+2026-12-03 (user): FIFA Points will be replaced by a currency of our own that
+players are given daily. Nothing built, and amounts and name are undecided.
+Constraint found earlier (re_notes/fut_client.md, "FIFA Points"): the balance
+the store shows for points comes from the Origin wallet, which the server
+can't set. Showing a server-kept balance there likely needs the loader DLL
+(phase 2) to answer that lookup, and renaming it belongs with issue #7.
