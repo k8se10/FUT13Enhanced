@@ -13,6 +13,25 @@ const BIG_PATH: &str = "dlc/dlc_CardsDLL/dlc/cards0.big";
 const DB_ENTRY: &str = "data/db/cards_ng_db.db";
 const META_ENTRY: &str = "data/db/cards_ng_db-meta.xml";
 
+/// The player's own list of special cards (not part of the project): lines of
+/// `type|player id|rating|position|six numbers`, `#` for comments. New lines
+/// go at the end, because a saved club refers to a card by its place among
+/// that player's specials.
+const SPECIALS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/specials.txt");
+
+/// `rareflag` of each special type, which picks the card design: it is what
+/// the client gives its screens (`CARD_TOTW`, CardsDLL 0x100567ED), and the
+/// install's backgrounds are black (in-form), blue (TOTY), orange (MOTM) and
+/// blue with a metal corner (TOTS). The numbers for the last three are read
+/// off the artwork and not yet confirmed live.
+const SPECIAL_TYPES: [(&str, i64); 4] = [("totw", 3), ("toty", 5), ("motm", 8), ("tots", 11)];
+
+/// FIFA position ids by name (CardsDLL 0x10173258).
+pub const POSITIONS: [(&str, i64); 17] = [
+    ("GK", 0), ("RWB", 2), ("RB", 3), ("CB", 5), ("LB", 7), ("LWB", 8), ("CDM", 10), ("RM", 12), ("CM", 14),
+    ("LM", 16), ("CAM", 18), ("RF", 20), ("CF", 21), ("LF", 22), ("RW", 23), ("ST", 25), ("LW", 27),
+];
+
 /// FIFA nation ids of the five first-run captains, in the order of the
 /// client's captain switch (CardsDLL 0x100722B5): French, English,
 /// Argentinian, German, Italian.
@@ -51,6 +70,11 @@ pub struct Player {
 
 pub struct CardDb {
     pub players: Vec<Player>,
+    /// Special versions of players. The id is the player's with a version in
+    /// bits 24-27 (the card's `resourceId`, 0x100B3720), and `rare` holds the
+    /// type's `rareflag`. A non-zero version makes the client use the rating
+    /// and numbers it is sent instead of its own (0x1005670D).
+    pub specials: Vec<Player>,
     /// (card id, nation)
     pub managers: Vec<(i64, i64)>,
     /// The manager card with the lowest `value`, for new clubs.
@@ -86,7 +110,48 @@ fn load(path: PathBuf) -> Result<CardDb, String> {
     let mut entries = crate::big::read(&path, &[DB_ENTRY, META_ENTRY])?;
     let meta = entries.pop().unwrap_or_default();
     let db = entries.pop().unwrap_or_default();
-    parse(&db, &String::from_utf8_lossy(&meta))
+    let mut cards = parse(&db, &String::from_utf8_lossy(&meta))?;
+    // No list is normal: there are then no special cards.
+    if let Ok(text) = std::fs::read_to_string(SPECIALS_FILE) {
+        cards.specials = specials(&text, &cards.players);
+    }
+    Ok(cards)
+}
+
+/// The special cards listed in `text`. A line that can't be used is reported
+/// and skipped.
+fn specials(text: &str, players: &[Player]) -> Vec<Player> {
+    let mut out: Vec<Player> = Vec::new();
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let card = (|| {
+            let mut fields = line.split('|');
+            let kind = fields.next()?;
+            let rare = SPECIAL_TYPES.iter().find(|(name, _)| *name == kind)?.1;
+            let asset: i64 = fields.next()?.parse().ok()?;
+            let rating = fields.next()?.parse().ok()?;
+            let position = fields.next()?;
+            let position = POSITIONS.iter().find(|(name, _)| *name == position)?.1;
+            let numbers: Vec<i64> = fields.next()?.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+            let attributes = numbers.try_into().ok()?;
+            let base = players.iter().find(|p| p.id == asset)?;
+            let version = 1 + out.iter().filter(|c| c.id & 0xFF_FFFF == asset).count() as i64;
+            (version <= 15).then(|| Player {
+                id: version << 24 | asset,
+                name: base.name.clone(),
+                nation: base.nation,
+                rating,
+                position,
+                team: base.team,
+                rare,
+                attributes,
+            })
+        })();
+        match card {
+            Some(card) => out.push(card),
+            None => eprintln!("special card line not used: {line}"),
+        }
+    }
+    out
 }
 
 struct Table {
@@ -258,6 +323,7 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
         "attribute4", "attribute5", "attribute6",
     ];
     let out = CardDb {
+        specials: Vec::new(),
         players: rows(db, &meta, "fcc_playercards", columns)?
             .into_iter()
             .zip(names)
@@ -302,6 +368,12 @@ pub struct CaptainPack {
 }
 
 impl CardDb {
+    /// The player card with this id, ordinary or special.
+    pub fn player(&self, id: i64) -> Option<&Player> {
+        let list = if id >> 24 == 0 { &self.players } else { &self.specials };
+        list.iter().find(|p| p.id == id)
+    }
+
     /// The first home kit that has an away kit for the same team.
     pub fn kit_pair(&self) -> Option<(i64, i64)> {
         self.kits.iter().filter(|k| k.1 == 2).find_map(|home| {
@@ -421,7 +493,18 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000] }
+        CardDb { specials: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000] }
+    }
+
+    #[test]
+    fn special_list_lines_become_versions_of_a_player() {
+        let base = fake().players;
+        let id = base[0].id;
+        let text = format!("# comment\ntots|{id}|97|CF|96 96 90 98 47 75\ntoty|{id}|98|CF|97 96 92 99 48 76\ntots|999999|90|CF|1 2 3 4 5 6\ntots|{id}|90|XX|1 2 3 4 5 6\n");
+        let cards = specials(&text, &base);
+        assert_eq!(cards.len(), 2);
+        assert_eq!((cards[0].id, cards[0].rare, cards[0].rating, cards[0].position), (1 << 24 | id, 11, 97, 21));
+        assert_eq!((cards[1].id, cards[1].rare, cards[1].attributes), (2 << 24 | id, 5, [97, 96, 92, 99, 48, 76]));
     }
 
     #[test]

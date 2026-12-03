@@ -27,6 +27,10 @@ pub struct Pack {
 
 pub const PACK_SIZE: usize = 12;
 
+/// One rare slot in this many gives a special card, when the pack's tier has
+/// one: about one Premium Gold Pack in 50. This project's own figure.
+const SPECIAL_ODDS: u64 = 150;
+
 /// How likely one player is to be drawn, against others in the same pool. It
 /// falls a little with each rating point, faster above 85, and above 90 the
 /// card is rare indeed. EA never published FUT 13's odds, so these are this
@@ -104,9 +108,19 @@ pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
             pool = db.players.iter().filter(tier).filter(fresh).collect();
         }
         // xorshift: the picks only need to look random.
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
+        let mut roll = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        if rare == 1 && roll().is_multiple_of(SPECIAL_ODDS) {
+            let specials: Vec<&Player> = db.specials.iter().filter(tier).filter(fresh).collect();
+            if !specials.is_empty() {
+                pool = specials;
+            }
+        }
+        let state = roll();
         let total: u64 = pool.iter().map(|p| weight(p.rating)).sum();
         if total != 0 {
             // `left` runs out inside one player's share of the total.
@@ -144,6 +158,7 @@ mod tests {
             })
             .collect();
         let db = CardDb {
+            specials: Vec::new(),
             players,
             managers: Vec::new(),
             starter_manager: 0,
@@ -163,6 +178,31 @@ mod tests {
         let share = top * 100 / (500 * PACK_SIZE);
         assert!((18..=27).contains(&share), "{share}%");
         assert!((75..99).all(|r| weight(r + 1) <= weight(r) && weight(r + 1) > 0));
+    }
+
+    #[test]
+    fn special_cards_come_from_rare_slots_now_and_then() {
+        let card = |id, rating, rare| Player { id, name: String::new(), nation: 0, rating, position: 0, team: 0, rare, attributes: [0; 6] };
+        let db = CardDb {
+            players: (1..=200).map(|id| card(id, 76, i64::from(id <= 100))).collect(),
+            specials: vec![card(1 << 24 | 1, 97, 11)],
+            managers: Vec::new(),
+            starter_manager: 0,
+            balls: Vec::new(),
+            kits: Vec::new(),
+            badges: Vec::new(),
+            stadiums: Vec::new(),
+        };
+        let found = |pack: &Pack| {
+            (1..=3000u64)
+                .filter(|seed| open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1).contains(&(1 << 24 | 1)))
+                .count()
+        };
+        // Premium Gold, three rare slots at 1 in 150: about 60 of 3000 packs.
+        let premium = found(&PACKS[3]);
+        assert!((35..=90).contains(&premium), "{premium}");
+        // Never from a pack whose tier has no special.
+        assert_eq!(found(&PACKS[0]), 0);
     }
 
     #[test]

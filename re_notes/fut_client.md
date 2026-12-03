@@ -404,3 +404,21 @@ in both (its sixth column is headed PHY).
 
 Its `robots.txt` disallows list pages with query strings (`/*/players?*`,
 `/*?*page=*`), so the project does not crawl it. Card lists are not committed.
+
+## Special cards: how the client reads them (traced 2026-12-03)
+
+- Card parser (`0x100581D7`...): `rareflag` is stored at card `+0x58`.
+- Loader (`0x10056600`): with a non-zero version in `resourceId` (bits 24-27)
+  it keeps the server's `rating`, `attributeList` and `teamid`; name and nation
+  still come from the database. `rarity` becomes `rareflag & 1`, and the screens
+  get `CARD_TOTW = rareflag` (`0x100567ED`, `0x100A93A0`).
+- The install's `artassets/cards_bg/cards_bg_<n>` (cards0.big) end in: 01-03
+  common bronze/silver/gold, 11-13 rare, 51-53 black (in-form), 60 purple, 61
+  blue, 62 blue/red, 63 green, 64 orange, 65 pink, 66 teal, 67-69 blue with a
+  bronze/silver/gold corner.
+- Mapping read off that: 3 in-form (black), 5 TOTY (blue), 8 MOTM (orange),
+  11 TOTS (blue with corner). **Not confirmed live.**
+
+The server reads special cards from `server/data/specials.txt` (the player's,
+not in git): `type|player id|rating|position|six numbers`. A rare slot gives
+one 1 time in 150.

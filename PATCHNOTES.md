@@ -14,6 +14,7 @@
 7. **Quick sell (untested live).** Selling a player removes it from your club and squad and adds its quick-sell value to your coins.
 8. **The store (untested live).** Bronze, silver, gold and premium gold packs of 12 players, paid with coins or free FIFA Points; new players wait to be sent to your club.
 9. **Pack odds.** Better players are now rarer in packs, a little more with each rating point, more so above 85 and again above 90. Before, every rare gold was equally likely.
+10. **Special cards (untested live).** The server can add special versions of players from a list on your PC, and Gold and Premium Gold Packs now hold one occasionally (about 1 Premium Gold Pack in 50). The list itself is not part of the project.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

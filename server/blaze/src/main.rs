@@ -74,8 +74,8 @@ async fn main() -> std::io::Result<()> {
     // HTTP file server (FUT boot config, ...)
     match cards::init() {
         Ok(db) => log.log(&format!(
-            "card database: {} players, {} managers, {} kits (from the game install)",
-            db.players.len(), db.managers.len(), db.kits.len()
+            "card database: {} players, {} managers, {} kits (from the game install), {} special cards (from data/specials.txt)",
+            db.players.len(), db.managers.len(), db.kits.len(), db.specials.len()
         )),
         Err(e) => log.log(&format!("card database NOT loaded, FUT card content will 404: {e}")),
     }

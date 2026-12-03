@@ -508,6 +508,11 @@ Live: back in Ultimate Team, the 12 pack cards (Messi, 94) are on the new-items
 screen, no logout and no failed request. Consumables showed "FULL!"; pile size
 key 3 is now sent. **Not yet retested.** "EAS FC Not Connected" is also shown.
 
+### 2026-12-03 — Special cards
+26 Team of the Season cards (90-97) entered from the user's FUTWIZ screenshots
+into the local list. Packs can now hold them. **Not tested live**, including
+the card design.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

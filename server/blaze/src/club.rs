@@ -270,7 +270,7 @@ impl Club {
 
     fn player_item(&self, db: &CardDb, item: i64) -> String {
         let card = self.card(item).unwrap_or(0);
-        let Some(p) = db.players.iter().find(|p| p.id == card) else {
+        let Some(p) = db.player(card) else {
             return self.item(item, card, "player", "free", "");
         };
         let attributes: Vec<String> =
@@ -314,7 +314,7 @@ impl Club {
         let ratings = self.slots[..11]
             .iter()
             .filter_map(|&item| self.card(item))
-            .filter_map(|c| db.players.iter().find(|p| p.id == c))
+            .filter_map(|c| db.player(c))
             .map(|p| p.rating);
         ratings.sum::<i64>() / 11
     }
@@ -449,7 +449,7 @@ impl Club {
     fn discard(&mut self, db: &CardDb, items: &[i64]) {
         for &item in items {
             let Some(card) = self.card(item) else { continue };
-            self.coins += db.players.iter().find(|p| p.id == card).map_or(0, discard_value);
+            self.coins += db.player(card).map_or(0, discard_value);
             self.cards[(item - PLAYER_ITEM) as usize] = 0;
             self.pending.retain(|&p| p != item);
             for slot in self.slots.iter_mut().filter(|s| **s == item) {
@@ -491,7 +491,7 @@ impl Club {
     /// name the client knows (0x100D08C0).
     fn club_stats(&self, db: &CardDb) -> String {
         let players: Vec<&Player> =
-            self.in_club().filter_map(|item| self.card(item)).filter_map(|id| db.players.iter().find(|p| p.id == id)).collect();
+            self.in_club().filter_map(|item| self.card(item)).filter_map(|id| db.player(id)).collect();
         let count = |f: &dyn Fn(&Player) -> bool| players.iter().filter(|p| f(p)).count() as i64;
         let stats: [(&str, i64); 32] = [
             ("players", players.len() as i64),
@@ -622,25 +622,7 @@ const USER_DATA: &str = "{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"a
 const UNOPENED: &str = "{\"preOrderPacks\":0,\"recoveredPacks\":0}";
 
 fn position_name(position: i64) -> &'static str {
-    match position {
-        0 => "GK",
-        2 => "RWB",
-        3 => "RB",
-        5 => "CB",
-        7 => "LB",
-        8 => "LWB",
-        10 => "CDM",
-        12 => "RM",
-        16 => "LM",
-        18 => "CAM",
-        20 => "RF",
-        21 => "CF",
-        22 => "LF",
-        23 => "RW",
-        25 => "ST",
-        27 => "LW",
-        _ => "CM",
-    }
+    crate::cards::POSITIONS.iter().find(|p| p.1 == position).map_or("CM", |p| p.0)
 }
 
 fn json(body: String) -> Option<Reply> {
@@ -835,6 +817,7 @@ mod tests {
             })
             .collect();
         CardDb {
+            specials: Vec::new(),
             players,
             managers: vec![(1_000_001, 14)],
             starter_manager: 1_000_001,
