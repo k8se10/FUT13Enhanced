@@ -11,6 +11,7 @@
 | 7 | Online notice and "OfficialK8 servers" naming | Roadmap Idea |
 | 8 | Match types show errors in Ultimate Team | Open |
 | 9 | Replace FIFA Points with a daily currency | Roadmap Idea |
+| 10 | Bot players that make the transfer market live | Roadmap Idea |
 
 ---
 
@@ -590,3 +591,31 @@ Constraint found earlier (re_notes/fut_client.md, "FIFA Points"): the balance
 the store shows for points comes from the Origin wallet, which the server
 can't set. Showing a server-kept balance there likely needs the loader DLL
 (phase 2) to answer that lookup, and renaming it belongs with issue #7.
+
+2026-12-03 (user): every pack will then cost either coins or this currency.
+So the free (0 points) pack prices are temporary: each pack gets a real price
+in the new currency. The server can charge it, but the game checks the shown
+balance before buying, so this waits on the same lookup.
+
+---
+
+## Issue #10 — Bot players that make the transfer market live
+**Status:** Roadmap Idea
+
+2026-12-03 (user): bot players that take part in the economy, so auctions are
+active. **They must take part exactly as any other player would.**
+
+What that rules in (project reading, to confirm with the user):
+- Each bot has its own club: coins, currency, cards, piles with the same
+  limits.
+- Cards exist only if someone got them the normal way (packs at the same odds,
+  starter squad, rewards). No card is conjured for a listing.
+- Coins are earned and spent under the same rules: same pack prices, same match
+  rewards, the daily currency, quick sell values, 5% tax on sales, same
+  auction durations and bidding rules. A bot can't bid more than it has.
+- Bots can't play matches, so their match results would be simulated and paid
+  by the same reward rules.
+
+Needed first: the transfer market itself (search, list, bid, watch, trade
+pile), which is not built. Prices and durations known for FUT 13 are in
+re_notes/fut13_game_design.md, "Transfer market".
