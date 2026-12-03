@@ -443,4 +443,3 @@ bound check, so an id below 1 is never sent. The count (100 per division) is a
 placeholder number: there are no other players.
 
 Still open: nothing saves season results.
-
