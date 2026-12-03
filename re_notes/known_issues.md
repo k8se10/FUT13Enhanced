@@ -431,6 +431,12 @@ call is a non-GET `item`; the pack entry values not traced are accepted.
 Buying without enough coins gets a 404, not the client's 470 message. No trade
 pile, consumables or special cards yet.
 
+### 2026-12-03 — Error after club creation
+Live: `POST user` was accepted, then `GET club/stats/staff` got a 404 and the
+game showed an error. Now served, with `club/stats/club`. Not yet retested.
+`stats/year`, `stats/country/%d`, `stats/league/%d` and `stats/newcards` are
+still unanswered.
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu

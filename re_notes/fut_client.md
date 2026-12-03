@@ -240,3 +240,15 @@ Next places to look for the store: the category loader `0x1015AD20`, the
 category list builder `0x1002A800` (vtable slot at `0x10161B38`), and the store
 screen `storefront.big` (`GetCategoryForPackID`, `GetCategoryIDByEnum`,
 `CATEGORY_ID`, `CHILD_CATEGORY`, `IS_MYPACKS_CATEGORY`).
+
+## Club statistics (traced 2026-12-03)
+
+- `GET club/stats/staff` → `{bonus[{type, value}]}` (`0x100C2EB0`). 22 types,
+  mapped to bytes by `0x100C2C40` (`contract`, `managerTalk`, `fitness`,
+  `physio*` with `physioShoudler` spelt so, `gk*`, `pace`, `shooting`,
+  `passing`, `dribbling`, `defending`, `heading`).
+- `GET club/stats/club` → `{stat[{contextId, contextValue, type, typeValue}]}`
+  (`0x100D1EB0`). `contextId` 1 or 5-8 resets `contextValue` to 0. Type names:
+  `0x100D08C0`.
+- Other forms of the same call (`0x100D07C0`): `stats/year`,
+  `stats/country/%d`, `stats/league/%d`, `stats/newcards`.

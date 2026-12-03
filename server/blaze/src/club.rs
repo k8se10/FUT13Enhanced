@@ -471,6 +471,54 @@ impl Club {
     }
 
     /// `FutGetUserInfoServerResponse` (parser 0x100AC050).
+    /// `GET club/stats/club` (`FutStickerBookStats2ServerResponse`,
+    /// 0x100D1EB0): how many of each kind the club holds, under every type
+    /// name the client knows (0x100D08C0).
+    fn club_stats(&self, db: &CardDb) -> String {
+        let players: Vec<&Player> =
+            self.in_club().filter_map(|item| self.card(item)).filter_map(|id| db.players.iter().find(|p| p.id == id)).collect();
+        let count = |f: &dyn Fn(&Player) -> bool| players.iter().filter(|p| f(p)).count() as i64;
+        let stats: [(&str, i64); 32] = [
+            ("players", players.len() as i64),
+            ("playersBronze", count(&|p| p.rating < 65)),
+            ("playersSilver", count(&|p| (65..75).contains(&p.rating))),
+            ("playersGold", count(&|p| p.rating >= 75)),
+            ("rarePlayers", count(&|p| p.rare != 0)),
+            ("staff", 1),
+            ("staffManager", 1),
+            ("staffHeadCoach", 0),
+            ("staffGKCoach", 0),
+            ("staffPhysio", 0),
+            ("staffFitnessCoach", 0),
+            ("stadia", 1),
+            ("balls", 1),
+            ("kits", 2),
+            ("kitsHome", 1),
+            ("kitsAway", 1),
+            ("badges", 1),
+            ("badgeDBid", self.actives[0]),
+            ("leagueLogos", 0),
+            ("trophies", 0),
+            ("trophiesOffline", 0),
+            ("trophiesOnline", 0),
+            ("trophiesFeaturedOffline", 0),
+            ("trophiesFeaturedOnline", 0),
+            ("trophiesSeasonOffline", 0),
+            ("trophiesSeasonOnline", 0),
+            ("consumables", 0),
+            ("consumablesContract", 0),
+            ("consumablesTraining", 0),
+            ("consumablesTeamTalks", 0),
+            ("consumablesFitness", 0),
+            ("consumablesHealing", 0),
+        ];
+        let stats: Vec<String> = stats
+            .iter()
+            .map(|(t, v)| format!("{{\"contextId\":1,\"contextValue\":0,\"type\":\"{t}\",\"typeValue\":{v}}}"))
+            .collect();
+        format!("{{\"stat\":[{}]}}", stats.join(","))
+    }
+
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
             "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":true,\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":0,\"divisionOffline\":10,\"divisionOnline\":10,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
@@ -524,6 +572,20 @@ fn discard_value(p: &Player) -> i64 {
         (_, true) => 80,
     };
     p.rating * tenths / 10
+}
+
+/// Every staff bonus type the client reads (0x100C2C40). A new club has no
+/// coaches or physios, so each is 0.
+const STAFF_BONUSES: [&str; 22] = [
+    "contract", "managerTalk", "fitness", "physioHead", "physioShoudler", "physioArm", "physioBack", "physioHip",
+    "physioLeg", "physioFoot", "gkDiving", "gkHandling", "gkKicking", "gkReflexes", "gkOneOnOne", "gkPositioning",
+    "pace", "shooting", "passing", "dribbling", "defending", "heading",
+];
+
+/// `GET club/stats/staff` (`FutStaffBonusServerResponse`, 0x100C2EB0).
+fn staff_bonuses() -> String {
+    let bonuses: Vec<String> = STAFF_BONUSES.iter().map(|t| format!("{{\"type\":\"{t}\",\"value\":0}}")).collect();
+    format!("{{\"bonus\":[{}]}}", bonuses.join(","))
 }
 
 const USER_DATA: &str = "{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"accountResetCount\":0}";
@@ -613,6 +675,8 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
         "hub" => json(club.hub(db)),
         "squad/list" => json(club.squad_list(db)),
+        "club/stats/staff" if method == "GET" => json(staff_bonuses()),
+        "club/stats/club" if method == "GET" => json(club.club_stats(db)),
         "squad/0" if method != "GET" => {
             if club.save_squad(body).is_none() {
                 eprintln!("squad save not understood, kept the old squad");
@@ -834,6 +898,12 @@ mod tests {
         assert!(moved.body.contains("\"success\":true"));
         let club = Club::load(&file).unwrap();
         assert_eq!(club.pending.len(), 11);
+
+        // Asked for straight after creating a club (seen live 2026-12-03).
+        for (call, entries) in [("club/stats/staff", 22), ("club/stats/club", 32)] {
+            let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
+            assert!(balanced(&r.body) && r.body.matches("\"type\":").count() == entries, "{}", r.body);
+        }
 
         // Creating again keeps the first club.
         route_at(&file, &db, "POST", user, "{\"clubName\":\"Other\"}").unwrap();
