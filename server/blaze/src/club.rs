@@ -79,7 +79,28 @@ pub struct Club {
     pub playing: i64,
     /// Item ids bought but not yet sent to the club.
     pub pending: Vec<i64>,
+    /// The id of the active squad, whose name, players and settings are the
+    /// fields above.
+    pub squad_id: i64,
+    /// The squads that aren't active.
+    pub others: Vec<Squad>,
 }
+
+/// One saved squad. The manager and the club items are shared by all of them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Squad {
+    pub id: i64,
+    pub name: String,
+    pub formation: String,
+    pub chemistry: i64,
+    pub stars: i64,
+    pub captain: i64,
+    pub kicktakers: [i64; 6],
+    pub slots: [i64; 23],
+}
+
+/// FUT 13's squad limit (re_notes/fut13_game_design.md).
+const MAX_SQUADS: usize = 15;
 
 /// Names go back out inside JSON, so quotes, backslashes and control
 /// characters are dropped.
@@ -109,7 +130,99 @@ fn starter_players(db: &CardDb, seed: u64) -> [i64; 23] {
     squad
 }
 
+impl Squad {
+    fn parse(line: &str) -> Option<Squad> {
+        let mut f = line.splitn(8, '|');
+        let list = |v: &str| v.split(',').map(|x| x.parse().ok()).collect::<Option<Vec<i64>>>();
+        Some(Squad {
+            id: f.next()?.parse().ok()?,
+            formation: f.next()?.to_string(),
+            chemistry: f.next()?.parse().ok()?,
+            stars: f.next()?.parse().ok()?,
+            captain: f.next()?.parse().ok()?,
+            kicktakers: list(f.next()?)?.try_into().ok()?,
+            slots: list(f.next()?)?.try_into().ok()?,
+            name: f.next()?.to_string(),
+        })
+    }
+}
+
 impl Club {
+    fn active(&self) -> Squad {
+        Squad {
+            id: self.squad_id,
+            name: self.squad_name.clone(),
+            formation: self.formation.clone(),
+            chemistry: self.chemistry,
+            stars: self.stars,
+            captain: self.captain,
+            kicktakers: self.kicktakers,
+            slots: self.slots,
+        }
+    }
+
+    fn activate(&mut self, squad: Squad) {
+        self.squad_id = squad.id;
+        self.squad_name = squad.name;
+        self.formation = squad.formation;
+        self.chemistry = squad.chemistry;
+        self.stars = squad.stars;
+        self.captain = squad.captain;
+        self.kicktakers = squad.kicktakers;
+        self.slots = squad.slots;
+    }
+
+    /// Make squad `id` the active one. False if there is no such squad.
+    pub fn switch_squad(&mut self, id: i64) -> bool {
+        if id == self.squad_id {
+            return true;
+        }
+        let Some(at) = self.others.iter().position(|q| q.id == id) else { return false };
+        let next = self.others.remove(at);
+        let current = self.active();
+        self.others.push(current);
+        self.activate(next);
+        true
+    }
+
+    /// `POST squad` (body built by 0x100B1110 without a path id): a new, empty
+    /// squad, which becomes the active one. Its id is the one asked for if
+    /// free. None at the squad limit.
+    fn create_squad(&mut self, body: &str) -> Option<i64> {
+        let request = json::parse(body)?;
+        if self.others.len() + 1 >= MAX_SQUADS {
+            return None;
+        }
+        let used = |id: i64| id == self.squad_id || self.others.iter().any(|q| q.id == id);
+        let wanted = request.get("id").and_then(Value::int).filter(|&id| (0..MAX_SQUADS as i64).contains(&id));
+        let id = wanted.filter(|&id| !used(id)).or_else(|| (0..MAX_SQUADS as i64).find(|&id| !used(id)))?;
+        let current = self.active();
+        self.others.push(current);
+        self.activate(Squad {
+            id,
+            name: format!("Squad {}", id + 1),
+            formation: FORMATION.into(),
+            chemistry: 0,
+            stars: 0,
+            captain: 0,
+            kicktakers: [0; 6],
+            slots: [0; 23],
+        });
+        self.save_squad(body)?;
+        Some(id)
+    }
+
+    /// Delete squad `id`. The last squad can't be deleted.
+    fn delete_squad(&mut self, id: i64) -> bool {
+        if id == self.squad_id {
+            let Some(next) = self.others.iter().map(|q| q.id).min() else { return false };
+            self.switch_squad(next);
+        }
+        let before = self.others.len();
+        self.others.retain(|q| q.id != id);
+        self.others.len() < before
+    }
+
     pub fn new(db: &CardDb, name: &str, abbr: &str, now: u64) -> Club {
         let (home, away) = db.kit_pair().unwrap_or_default();
         let picked = starter_players(db, now);
@@ -140,13 +253,25 @@ impl Club {
             loss: 0,
             playing: 0,
             pending: Vec::new(),
+            squad_id: 0,
+            others: Vec::new(),
         }
     }
 
     fn text(&self) -> String {
         let list = |v: &[i64]| v.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+        let others: String = self
+            .others
+            .iter()
+            .map(|q| {
+                format!(
+                    "other={}|{}|{}|{}|{}|{}|{}|{}\n",
+                    q.id, q.formation, q.chemistry, q.stars, q.captain, list(&q.kicktakers), list(&q.slots), q.name
+                )
+            })
+            .collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\n",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\n{others}",
             self.name,
             self.abbr,
             self.established,
@@ -166,6 +291,7 @@ impl Club {
             self.loss,
             self.playing,
             list(&self.pending),
+            self.squad_id,
         )
     }
 
@@ -192,6 +318,8 @@ impl Club {
             loss: get("loss").and_then(|v| v.parse().ok()).unwrap_or(0),
             playing: get("playing").and_then(|v| v.parse().ok()).unwrap_or(0),
             pending: get("pending").unwrap_or("").split(',').filter_map(|v| v.parse().ok()).collect(),
+            squad_id: get("squad_id").and_then(|v| v.parse().ok()).unwrap_or(0),
+            others: text.lines().filter_map(|l| Squad::parse(l.strip_prefix("other=")?)).collect(),
         })
     }
 
@@ -309,9 +437,9 @@ impl Club {
             .collect()
     }
 
-    /// The starting eleven's average rating.
-    fn rating(&self, db: &CardDb) -> i64 {
-        let ratings = self.slots[..11]
+    /// A starting eleven's average rating.
+    fn rating(&self, db: &CardDb, slots: &[i64; 23]) -> i64 {
+        let ratings = slots[..11]
             .iter()
             .filter_map(|&item| self.card(item))
             .filter_map(|c| db.player(c))
@@ -329,7 +457,8 @@ impl Club {
         let kicktakers: Vec<String> =
             self.kicktakers.iter().enumerate().map(|(i, id)| format!("{{\"index\":{i},\"id\":{id}}}")).collect();
         format!(
-            "{{\"id\":0,\"personaId\":{PERSONA_ID},\"squadName\":\"{}\",\"formation\":\"{}\",\"changed\":{},\"chemistry\":{},\"starRating\":{},\"captain\":{},\"actives\":[{}],\"manager\":[{}],\"kicktakers\":[{}],\"players\":[{}]}}",
+            "{{\"id\":{},\"personaId\":{PERSONA_ID},\"squadName\":\"{}\",\"formation\":\"{}\",\"changed\":{},\"chemistry\":{},\"starRating\":{},\"captain\":{},\"actives\":[{}],\"manager\":[{}],\"kicktakers\":[{}],\"players\":[{}]}}",
+            self.squad_id,
             self.squad_name,
             self.formation,
             self.established,
@@ -344,13 +473,23 @@ impl Club {
     }
 
     pub fn squad_list(&self, db: &CardDb) -> String {
-        format!(
-            "{{\"squad\":[{{\"id\":0,\"squadName\":\"{}\",\"formation\":\"{}\",\"chemistry\":{},\"rating\":{}}}]}}",
-            self.squad_name,
-            self.formation,
-            self.chemistry,
-            self.rating(db)
-        )
+        let mut squads = self.others.clone();
+        squads.push(self.active());
+        squads.sort_by_key(|q| q.id);
+        let squads: Vec<String> = squads
+            .iter()
+            .map(|q| {
+                format!(
+                    "{{\"id\":{},\"squadName\":\"{}\",\"formation\":\"{}\",\"chemistry\":{},\"rating\":{}}}",
+                    q.id,
+                    q.name,
+                    q.formation,
+                    q.chemistry,
+                    self.rating(db, &q.slots)
+                )
+            })
+            .collect();
+        format!("{{\"squad\":[{}]}}", squads.join(","))
     }
 
     fn currencies(&self) -> String {
@@ -388,10 +527,10 @@ impl Club {
             }
             next[index] = item;
         }
-        if next.iter().all(|&item| item == 0) {
-            return None;
+        // A save that lists no places at all changes no places.
+        if !players.is_empty() {
+            self.slots = next;
         }
-        self.slots = next;
         if let Some(name) = request.get("squadName").and_then(Value::str) {
             self.squad_name = clean(name, 32);
         }
@@ -452,7 +591,8 @@ impl Club {
             self.coins += db.player(card).map_or(0, discard_value);
             self.cards[(item - PLAYER_ITEM) as usize] = 0;
             self.pending.retain(|&p| p != item);
-            for slot in self.slots.iter_mut().filter(|s| **s == item) {
+            let others = self.others.iter_mut().flat_map(|q| q.slots.iter_mut());
+            for slot in self.slots.iter_mut().chain(others).filter(|s| **s == item) {
                 *slot = 0;
             }
         }
@@ -648,6 +788,19 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         }
         return json("{}".into());
     }
+    // Delete a squad (call 12, `ut/delete/<game>/squad/<id>`; the reply body
+    // is ignored).
+    if let Some(id) = path.strip_prefix("/futweb/ut/delete/game/fifa13/squad/") {
+        let mut club = Club::load(file)?;
+        if !club.delete_squad(id.parse().ok()?) {
+            return None;
+        }
+        if let Err(e) = club.save(file) {
+            eprintln!("could not delete the squad: {e}");
+            return None;
+        }
+        return json("{}".into());
+    }
     // Quick sell (`?itemIds=` from 0x100C9988). `totalCredits` is taken to
     // be the new balance.
     if let Some(rest) = path.strip_prefix("/futweb/ut/delete/game/fifa13/item") {
@@ -706,14 +859,35 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         _ if method == "GET" && call.starts_with("leaderboards/period/") && call.contains("/user/") => {
             json(club.leaderboard_entry())
         }
-        "squad/0" if method != "GET" => {
-            if club.save_squad(body).is_none() {
-                eprintln!("squad save not understood, kept the old squad");
-            } else if let Err(e) = club.save(file) {
+        // A new squad (0x100B0E79 leaves the id off the path).
+        "squad" if method != "GET" => {
+            let id = club.create_squad(body)?;
+            if let Err(e) = club.save(file) {
+                eprintln!("could not save the new squad: {e}");
+                return None;
+            }
+            json(format!("{{\"id\":{id}}}"))
+        }
+        // `squad/<id>`: loading a squad makes it the active one; any other
+        // method saves or renames it.
+        _ if call.strip_prefix("squad/").is_some_and(|id| id.parse::<i64>().is_ok()) => {
+            let id: i64 = call.strip_prefix("squad/")?.parse().ok()?;
+            if !club.switch_squad(id) {
+                return None;
+            }
+            let reply = if method == "GET" {
+                club.squad(db)
+            } else {
+                if club.save_squad(body).is_none() {
+                    eprintln!("squad save not understood, kept the old squad");
+                }
+                format!("{{\"id\":{id}}}")
+            };
+            if let Err(e) = club.save(file) {
                 eprintln!("could not save the squad: {e}");
                 return None;
             }
-            json("{\"id\":0}".into())
+            json(reply)
         }
         "club" if method == "GET" => json(club.search(db, query)),
         // No friend messages or practice results (parser 0x100CFDB0).
@@ -732,6 +906,10 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             } else if request.get("squadId").is_none() {
                 return json("{}".into());
             } else {
+                // The match is played with the squad it names.
+                if let Some(id) = request.get("squadId").and_then(Value::int) {
+                    club.switch_squad(id);
+                }
                 let online = request.get("type").and_then(Value::str) == Some("ONLINE");
                 club.playing = if online { 2 } else { 1 };
                 format!("{{\"squad\":{}}}", club.squad(db))
@@ -742,7 +920,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json(reply)
         }
-        "squad/active" | "squad/0" => json(club.squad(db)),
+        "squad/active" => json(club.squad(db)),
         "clientdata/pileSize" => json(format!(
             "{{\"entries\":[{{\"key\":2,\"value\":{TRADE_PILE}}},{{\"key\":3,\"value\":{CONSUMABLES}}},{{\"key\":4,\"value\":{WATCH_LIST}}}]}}"
         )),
@@ -950,6 +1128,22 @@ mod tests {
             let r = route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{call}"), "").unwrap();
             assert!(balanced(&r.body), "{}", r.body);
         }
+
+        // A second squad: created empty, filled, then the first loaded again.
+        let squads = "/futweb/ut/game/fifa13/squad";
+        let before = Club::load(&file).unwrap();
+        let new = "{\"id\":1,\"squadName\":\"dds\",\"chemistry\":0,\"starRating\":0,\"rating\":0,\"formation\":\"f442\",\"manager\":[{\"id\":0}],\"players\":[]}";
+        assert_eq!(route_at(&file, &db, "POST", squads, new).unwrap().body, "{\"id\":1}");
+        let two = Club::load(&file).unwrap();
+        assert_eq!((two.squad_id, two.squad_name.as_str(), two.others.len()), (1, "dds", 1));
+        assert!(two.slots.iter().all(|&s| s == 0));
+        let list = route_at(&file, &db, "GET", &format!("{squads}/list"), "").unwrap();
+        assert!(balanced(&list.body) && list.body.matches("\"squadName\"").count() == 2, "{}", list.body);
+        let first = route_at(&file, &db, "GET", &format!("{squads}/{}", before.squad_id), "").unwrap();
+        assert!(balanced(&first.body) && first.body.starts_with("{\"id\":0,"), "{}", first.body);
+        assert_eq!(Club::load(&file).unwrap().slots, before.slots);
+        route_at(&file, &db, "DELETE", "/futweb/ut/delete/game/fifa13/squad/1", "").unwrap();
+        assert!(Club::load(&file).unwrap().others.is_empty());
 
         // Asked for after a pack is opened.
         let entry = "/futweb/ut/game/fifa13/leaderboards/period/alltime/user/1000001";

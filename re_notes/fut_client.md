@@ -416,12 +416,18 @@ Its `robots.txt` disallows list pages with query strings (`/*/players?*`,
   common bronze/silver/gold, 11-13 rare, 51-53 black (in-form), 60 purple, 61
   blue, 62 blue/red, 63 green, 64 orange, 65 pink, 66 teal, 67-69 blue with a
   bronze/silver/gold corner.
-- Mapping read off that: 3 in-form (black), 5 TOTY (blue), 8 MOTM (orange),
-  11 TOTS (blue with corner), 6 record breaker. **Not confirmed live.**
+- Type numbers, from the game's own script (`eCardTOTW`, `main/futmain.big` in
+  cards_patch.big): `NON_TOTW_CARD` 0, `TOTW_CARD` 3, `PURPLE_CARD` 4,
+  `BLUE_CARD` 5, `BLUERED_CARD` 6, `GREEN_CARD` 7, `ORANGE_CARD` 8, `PINK_CARD`
+  9, `TEAL_CARD` 10, `TOTY_CARD` 11. Same order as the artwork: 3 → 51-53,
+  4..10 → 60..66, 11 → 67-69 (tiered, so it is the Team of the Season design
+  despite the name). The server's 3 in-form, 5 TOTY, 6 record breaker, 8 MOTM
+  and 11 TOTS match. All those backgrounds are in cards0.big in every size set
+  that has specials (plain, 1xx, 3xx, 10xx). **Not yet seen in game.**
 
 The server reads special cards from `server/data/specials.txt` (the player's,
 not in git): `type|player id|rating|position|six numbers`. A rare slot gives
-one 1 time in 30.
+one 1 time in 100.
 
 ## Importing a card spreadsheet (2026-12-03)
 
@@ -431,3 +437,11 @@ install's database exactly by rating and six numbers (10931 of 11135 outfield
 rows), which places each special on a player. 32 rows join two cards (name
 unlike their own link) and are skipped. Result from the user's file: 1022 of
 1070 specials, including exactly the 11 TOTY.
+
+## Squads (2026-12-03)
+
+`POST ut/<game>/squad` creates (body as a save, `players` empty, `id` the
+client's choice), `PUT squad/<id>` saves or renames, `GET squad/<id>` loads,
+`ut/delete/<game>/squad/<id>` deletes, `squad/list` lists all. Loading a squad
+makes it the active one. FUT 13 allows 15. Only creation was seen live
+(it got a 404 and the game left Ultimate Team).

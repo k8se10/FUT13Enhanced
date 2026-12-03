@@ -16,6 +16,8 @@
 9. **Pack odds.** Better players are now rarer in packs, a little more with each rating point, more so above 85 and again above 90. Before, every rare gold was equally likely.
 10. **Special cards (untested live).** The server can add special versions of players from a list on your PC, and Gold and Premium Gold Packs now hold one occasionally (about 1 Premium Gold Pack in 50). The list itself is not part of the project.
 11. **All the special cards (untested live).** A downloaded card spreadsheet can be turned into your special-card list: in-forms, Team of the Season, Man of the Match, Team of the Year and the record breaker. About 1 Premium Gold Pack in 10 now holds a special.
+12. **More packs.** Premium Bronze, Premium Silver, and a Special Offers section: Silver Players Premium, Jumbo Premium Gold, Gold Players Premium, Mega and Jumbo Rare Players. All hold players only for now, and some prices and contents are this project's own.
+13. **Harder pack odds.** From a Premium Gold Pack: an 86+ player about 1 in 9, 89+ about 1 in 100, 91+ about 1 in 800, a special card about 1 in 34.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -45,9 +47,13 @@
 25. **FIFA Points packs (untested live).** Every pack now costs 0 FIFA Points. The balance the store shows comes from Origin, so it still reads empty; the game's "add FIFA Points" option has nothing to open.
 26. **Logged out after opening a pack (untested live).** The server now answers the new-card statistics and your leaderboard entry, which the game asks for after a pack and was told did not exist.
 27. **Consumables shown as "FULL!" (untested live).** The server now sends a size for the consumables pile.
+28. **Making a new squad threw you out of Ultimate Team.** You can now keep up to 15 squads, switch between them and delete them. Not tested live yet.
+29. **The game was reporting to Football Club about twice a second.** It now does so every five to ten minutes.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
+2. **"EAS FC Not Connected".** The Football Club overlay is a separate online service with its own login, which the server doesn't provide yet.
+3. **Match types show errors.** Tournaments and offline Seasons ask the server for lists it doesn't provide yet.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.

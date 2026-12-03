@@ -65,3 +65,27 @@ The Football Club overlay is a separate game module,
 triggers, accomplishments or items, and awards no credits. The presence poll is
 set to 300–600 (units assumed seconds). Still 404: `profile_page`,
 `playerhub`, `onlineStatus`, the buddy list, and `/content/tutorials`.
+
+## Why it says "Not Connected" (2026-12-03)
+
+The overlay (`powdllzf.dll`, code not encrypted on disk) is a second web
+service with its own login, and the server gives it no address:
+
+- Config keys read at `0x10032C00`: `FIFA_POW_URL`,
+  `FIFA_POW_CONTENT_SERVER_URL`, `FIFA_POW_NUCLEUS_PROXY_URL`,
+  `FIFA_POW_MMM_URI`; `POW_IS_ON` at `0x10033017`. Which config section they
+  come from is not traced. None is sent today.
+- Login `pow/auth` (`0x100357DD`), body built at `0x10033700`:
+  `nucleusPersonaId`, `nucleusPersonaDisplayName`, `locale`, `method` (`cas`),
+  `priorityLevel`, `identification{EASW-Session, EASW-Token}`. The reply gives
+  a `sid` (`0x1001E728`), sent back as `X-POW-SID`.
+- Then: `pow/lvl/user/...`, `pow/bank/user/account`,
+  `pow/bank/currency/pow_funds/cap/info`, `pow/store/catalog/`,
+  `pow/store/game/fifa13/catalog/list`, `pow/inventory/item[/list]`,
+  `pow/news/...`, `pow/chal/user/prog`, `pow/pfyc/...`, `pow/lb/game/...`.
+  Their reply parsers are not traced.
+
+## Presence interval is in milliseconds (2026-12-03, live)
+
+`nextPresenceEventUpdateBestAfter` / `BestBefore` of 300 / 600 made the game
+post presence 1413 times in 884 s. Now 300000 / 600000.

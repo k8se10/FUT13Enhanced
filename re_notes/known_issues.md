@@ -8,6 +8,8 @@
 | 4 | FIFA 09 Ultimate Team revival | Roadmap Idea |
 | 5 | FUT club data: coins, stats, FIFA Points, card catalogue | Open |
 | 6 | Online Seasons times out from the main menu | Investigating |
+| 7 | Online notice and "OfficialK8 servers" naming | Roadmap Idea |
+| 8 | Match types show errors in Ultimate Team | Open |
 
 ---
 
@@ -518,6 +520,11 @@ The user supplied a card spreadsheet; 1022 special cards (794 in-forms, 161
 TOTS, 55 MOTM, 11 TOTY, 1 record breaker) are in the local list. **Not tested
 live.**
 
+### 2026-12-03 — Kicked from UT making a second squad
+`POST squad` was unhandled (404). Squads can now be created, loaded, saved and
+deleted (up to 15). Also added: the full FUT 13 line-up of player packs, and
+harder odds. **None tested live.**
+
 ---
 
 ## Issue #6 — Online Seasons times out from the main menu
@@ -544,3 +551,24 @@ bound check, so an id below 1 is never sent. The count (100 per division) is a
 placeholder number: there are no other players.
 
 Still open: nothing saves season results.
+
+---
+
+## Issue #7 — Online notice and "OfficialK8 servers" naming
+**Status:** Roadmap Idea
+
+2026-12-03 (user): online modes should keep failing for now. Later: a custom
+notice when someone tries to play online, and every mention of EA's servers or
+of Origin across the game replaced with "OfficialK8 servers". Nothing built;
+how the game's text is replaced (the game's files are never modified) is not
+yet looked at.
+
+---
+
+## Issue #8 — Match types show errors in Ultimate Team
+**Status:** Open
+
+2026-12-03 (user): entering any match type gives an error. The server log shows
+`GET tournament/list?active=true&count=99` and
+`GET season/list?active=true&count=99` answered 404. Online play is meant to
+fail for now (issue #7).

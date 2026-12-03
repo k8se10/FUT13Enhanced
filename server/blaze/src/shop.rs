@@ -5,9 +5,12 @@
 //! `displayGroup.value` (0x10030090); names come from
 //! `packs/loc/storepackdescriptions.<lang>.xml`, read by 0x1015AD20.
 //!
-//! Prices of the bronze and gold packs are FUT 13's. The silver price is
-//! borrowed from later games, and the contents (twelve players, how many
-//! rare) are this project's own.
+//! Which packs exist follows FUT 13 (re_notes/fut13_game_design.md, "Store
+//! packs"). Its prices are known for Bronze, Gold, Premium Gold, Premium Gold
+//! Jumbo (24 items, 7 rare), Gold Players Premium (3 rare), Mega (30 items)
+//! and Jumbo Rare Players; the other prices and counts are taken from later
+//! games or are this project's own. The server only makes player cards, so
+//! every pack holds players.
 
 use crate::cards::{CardDb, Player};
 
@@ -20,47 +23,68 @@ pub struct Pack {
     pub text: &'static str,
     pub coins: i64,
     ratings: (i64, i64),
+    size: usize,
     rares: usize,
     /// Artwork number; the install has 1 to 6.
     art: i64,
 }
 
-pub const PACK_SIZE: usize = 12;
-
 /// One rare slot in this many gives a special card, when the pack's tier has
-/// one: about one Premium Gold Pack in 10, one Gold Pack in 30. This
+/// one: about one Premium Gold Pack in 34, one Gold Pack in 100. This
 /// project's own figure.
-const SPECIAL_ODDS: u64 = 30;
+const SPECIAL_ODDS: u64 = 100;
 
 /// How likely one player is to be drawn, against others in the same pool. It
-/// falls a little with each rating point, faster above 85, and above 90 the
-/// card is rare indeed. EA never published FUT 13's odds, so these are this
-/// project's own. With the install's rare golds, a Premium Gold Pack holds an
-/// 89+ about once in 40, a 91+ about once in 230.
+/// falls with each rating point, faster above 85, and above 90 the card is
+/// rare indeed. EA never published FUT 13's odds, so these are this project's
+/// own. With the install's rare golds, a Premium Gold Pack holds an 86+ about
+/// once in 9, an 89+ about once in 100, a 91+ about once in 800.
 fn weight(rating: i64) -> u64 {
     let w = match rating {
         ..=80 => 100,
-        81..=85 => 100 - 3 * (rating - 80),
-        86..=90 => 85 - 8 * (rating - 85),
-        _ => (45 - 4 * (rating - 90)).max(20),
+        81..=85 => 100 - 7 * (rating - 80),
+        86..=90 => 65 - 10 * (rating - 85),
+        _ => (15 - 2 * (rating - 90)).max(5),
     };
     w as u64
 }
 
+const BRONZE: (i64, i64) = (0, 64);
+const SILVER: (i64, i64) = (65, 74);
+const GOLD: (i64, i64) = (75, 99);
+
+/// In store order: by category, then by price. Ids stay with their packs.
 pub const PACKS: &[Pack] = &[
-    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players", coins: 400, ratings: (0, 64), rares: 1, art: 1 },
-    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver players", coins: 2500, ratings: (65, 74), rares: 1, art: 2 },
-    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold players, 1 rare", coins: 5000, ratings: (75, 99), rares: 1, art: 3 },
-    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold players, 3 rare", coins: 7500, ratings: (75, 99), rares: 3, art: 4 },
+    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players, 1 rare", coins: 400, ratings: BRONZE, size: 12, rares: 1, art: 1 },
+    Pack { id: 5, category: "bronze", name: "Premium Bronze Pack", text: "12 bronze players, 3 rare", coins: 750, ratings: BRONZE, size: 12, rares: 3, art: 1 },
+    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver players, 1 rare", coins: 2500, ratings: SILVER, size: 12, rares: 1, art: 2 },
+    Pack { id: 6, category: "silver", name: "Premium Silver Pack", text: "12 silver players, 3 rare", coins: 3750, ratings: SILVER, size: 12, rares: 3, art: 2 },
+    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold players, 1 rare", coins: 5000, ratings: GOLD, size: 12, rares: 1, art: 3 },
+    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold players, 3 rare", coins: 7500, ratings: GOLD, size: 12, rares: 3, art: 4 },
+    Pack { id: 7, category: "special", name: "Silver Players Premium Pack", text: "12 silver players, all rare", coins: 15000, ratings: SILVER, size: 12, rares: 12, art: 2 },
+    Pack { id: 8, category: "special", name: "Jumbo Premium Gold Pack", text: "24 gold players, 7 rare", coins: 15000, ratings: GOLD, size: 24, rares: 7, art: 5 },
+    Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, art: 5 },
+    Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold players, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, art: 6 },
+    Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, art: 6 },
 ];
 
-const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold")];
+const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold"), ("special", "Special Offers")];
 
 /// `GET store/purchasegroup` (`FutStoreGetPackTypesServerResponse`).
 pub fn pack_types(now: u64) -> String {
     let packs: Vec<String> = PACKS
         .iter()
-        .map(|p| {
+        .zip(1..)
+        .map(|(p, place)| {
+            // Categories are listed by their priority.
+            let group = CATEGORIES.iter().position(|(k, _)| *k == p.category).unwrap_or(0) + 1;
+            // The card tier inside, which for a special offer isn't its
+            // category.
+            let tier = match p.ratings {
+                GOLD => "gold",
+                SILVER => "silver",
+                _ => "bronze",
+            };
             let money = |name: &str, v: i64| format!("{{\"name\":\"{name}\",\"funds\":{v},\"finalFunds\":{v}}}");
             // FIFA Points are free. The balance the store shows is the Origin
             // wallet, which the server can't set (it reads 0 without Origin),
@@ -68,7 +92,7 @@ pub fn pack_types(now: u64) -> String {
             // enables paying with them (CardsDLL 0x10051BA8).
             let prices = [money("coins", p.coins), money("points", 0)];
             format!(
-                "{{\"id\":{id},\"firstPartyStoreId\":{id},\"assetId\":{art},\"displayGroup\":{{\"value\":\"{cat}\",\"priority\":{id}}},\"displayGroupAssetId\":{art},\"displayGroupUseDefaultImage\":true,\"useDefaultImage\":true,\"description\":\"{text}\",\"packType\":\"{cat}\",\"currencies\":[{prices}],\"state\":\"active\",\"saleType\":\"NONE\",\"sortPriority\":{id},\"bonus\":0,\"start\":0,\"end\":0,\"isPremium\":false,\"isSeasonTicketDiscount\":false,\"unopened\":false}}",
+                "{{\"id\":{id},\"firstPartyStoreId\":{id},\"assetId\":{art},\"displayGroup\":{{\"value\":\"{cat}\",\"priority\":{group}}},\"displayGroupAssetId\":{art},\"displayGroupUseDefaultImage\":true,\"useDefaultImage\":true,\"description\":\"{text}\",\"packType\":\"{tier}\",\"currencies\":[{prices}],\"state\":\"active\",\"saleType\":\"NONE\",\"sortPriority\":{place},\"bonus\":0,\"start\":0,\"end\":0,\"isPremium\":false,\"isSeasonTicketDiscount\":false,\"unopened\":false}}",
                 id = p.id,
                 art = p.art,
                 cat = p.category,
@@ -87,7 +111,8 @@ pub fn descriptions() -> String {
     let mut units = String::new();
     for (key, name) in CATEGORIES {
         units += &unit(format!("FUT_STORE_CAT_{key}_NAME"), name);
-        units += &unit(format!("FUT_STORE_CAT_{key}_DESC"), &format!("{name} packs"));
+        let about = if *key == "special" { name.to_string() } else { format!("{name} packs") };
+        units += &unit(format!("FUT_STORE_CAT_{key}_DESC"), &about);
     }
     for p in PACKS {
         units += &unit(format!("FUT_STORE_PACK_{}_NAME", p.id), p.name);
@@ -98,9 +123,9 @@ pub fn descriptions() -> String {
 
 /// Players for one opened pack, none of them already in `owned`.
 pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
-    let mut out: Vec<i64> = Vec::with_capacity(PACK_SIZE);
+    let mut out: Vec<i64> = Vec::with_capacity(pack.size);
     let mut state = seed;
-    for i in 0..PACK_SIZE {
+    for i in 0..pack.size {
         let rare = i64::from(i < pack.rares);
         let fresh = |p: &&Player| !owned.contains(&p.id) && !out.contains(&p.id);
         let tier = |p: &&Player| (pack.ratings.0..=pack.ratings.1).contains(&p.rating);
@@ -143,6 +168,10 @@ pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
 mod tests {
     use super::*;
 
+    fn by_id(id: i64) -> &'static Pack {
+        PACKS.iter().find(|p| p.id == id).unwrap()
+    }
+
     #[test]
     fn better_cards_are_drawn_less_often() {
         // 100 rare golds rated 75 and 100 rated 94.
@@ -168,16 +197,16 @@ mod tests {
             badges: Vec::new(),
             stadiums: Vec::new(),
         };
-        let pack = &PACKS[2];
+        let pack = by_id(3);
         let mut top = 0;
         for seed in 1..=500u64 {
             let won = open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
-            assert_eq!(won.len(), PACK_SIZE);
+            assert_eq!(won.len(), 12);
             top += won.iter().filter(|&&id| id > 100).count();
         }
-        // Equal numbers, weights 100 to 29: about 22% of draws, not 50%.
-        let share = top * 100 / (500 * PACK_SIZE);
-        assert!((18..=27).contains(&share), "{share}%");
+        // Equal numbers, weights 100 to 7: about 7% of draws, not 50%.
+        let share = top * 100 / (500 * 12);
+        assert!((4..=10).contains(&share), "{share}%");
         assert!((75..99).all(|r| weight(r + 1) <= weight(r) && weight(r + 1) > 0));
     }
 
@@ -199,18 +228,19 @@ mod tests {
                 .filter(|seed| open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1).contains(&(1 << 24 | 1)))
                 .count()
         };
-        // Premium Gold, three rare slots at 1 in 30: about 290 of 3000 packs.
-        let premium = found(&PACKS[3]);
-        assert!((230..=350).contains(&premium), "{premium}");
+        // Premium Gold, three rare slots at 1 in 100: about 90 of 3000 packs.
+        let premium = found(by_id(4));
+        assert!((60..=125).contains(&premium), "{premium}");
         // Never from a pack whose tier has no special.
-        assert_eq!(found(&PACKS[0]), 0);
+        assert_eq!(found(by_id(1)), 0);
     }
 
     #[test]
     fn every_pack_has_a_category_and_names() {
         let text = descriptions();
         for p in PACKS {
-            assert!(p.id != 20 && (1..=6).contains(&p.art));
+            assert!(p.id != 20 && (1..=6).contains(&p.art) && p.rares <= p.size && p.size <= 30);
+            assert_eq!(PACKS.iter().filter(|o| o.id == p.id).count(), 1);
             assert!(CATEGORIES.iter().any(|(k, _)| *k == p.category));
             assert!(text.contains(&format!("FUT_STORE_PACK_{}_NAME", p.id)));
         }

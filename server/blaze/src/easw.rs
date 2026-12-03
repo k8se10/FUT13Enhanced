@@ -7,9 +7,11 @@ use crate::handlers::PERSONA_NAME;
 use crate::http::Reply;
 
 const AVATAR: &str = "http://127.0.0.1/easw/gf";
-/// Seconds before the next presence event: after, and at the latest.
-const POLL_AFTER: u32 = 300;
-const POLL_BEFORE: u32 = 600;
+/// Milliseconds before the next presence event: after, and at the latest.
+/// The game reads these as milliseconds: with 300 and 600 it posted about
+/// every 0.6 s (live 2026-12-03).
+const POLL_AFTER: u32 = 300_000;
+const POLL_BEFORE: u32 = 600_000;
 
 fn xml(body: String) -> Option<Reply> {
     Some(Reply {
@@ -36,7 +38,7 @@ pub fn route(method: &str, path: &str) -> Option<Reply> {
     match (method, view, last) {
         // Parser 0x006B80B0.
         ("GET", None, "configuration") => xml(format!(
-            "<sku_config><gameplay_triggers></gameplay_triggers><game_avatar><head_silhouette>{AVATAR}/head_silhouette.png</head_silhouette><body_silhouette>{AVATAR}/body_silhouette.png</body_silhouette></game_avatar><notification default_poll_interval=\"{POLL_AFTER}\"/><buffer_accomplishments>false</buffer_accomplishments></sku_config>"
+            "<sku_config><gameplay_triggers></gameplay_triggers><game_avatar><head_silhouette>{AVATAR}/head_silhouette.png</head_silhouette><body_silhouette>{AVATAR}/body_silhouette.png</body_silhouette></game_avatar><notification default_poll_interval=\"300\"/><buffer_accomplishments>false</buffer_accomplishments></sku_config>"
         )),
         // Parser 0x006DE560.
         ("GET", Some("full"), _) => xml(format!(
