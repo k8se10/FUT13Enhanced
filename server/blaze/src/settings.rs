@@ -116,6 +116,20 @@ pub const VIEW_DATA: &[(&str, &str)] = &[
     ("O_WO_NEWS", "0"),
 ];
 
+/// Settings the client defines itself in the 'stng' subsystem (read from a
+/// full-memory dump: 44 local objects, vtable 0x02F6C8F8, id inline at
+/// +0x14, options object at +0x30). Redefining them from fetchSettings
+/// clobbers their options: crash at 0x010A13D1 (O_GM->vtbl[0x80]() returned
+/// 2), issue #2 round 7. Groups/views still reference them by id.
+pub const CLIENT_LOCAL: &[&str] = &[
+    "O_NT", "O_GEO", "O_JS", "O_HM", "O_SS", "O_SD", "O_PR", "O_CP", "O_MYPT", "O_OPPT", "O_HV",
+    "O_PM", "O_MIN", "O_MAX", "O_DSR", "O_RK", "O_DNF", "O_GM", "O_LN", "O_MYT", "O_OPT", "O_ARNA",
+];
+
+fn server_owned() -> Vec<&'static str> {
+    VIEW_DATA.iter().map(|(id, _)| *id).filter(|id| !CLIENT_LOCAL.contains(id)).collect()
+}
+
 fn list_of_structs(w: &mut Writer, tag: &str, n: usize) {
     w.buf.extend_from_slice(&tdf::encode_tag(tag));
     w.buf.push(tdf::T_LIST);
@@ -124,15 +138,16 @@ fn list_of_structs(w: &mut Writer, tag: &str, n: usize) {
 }
 
 /// FetchSettingsResponse { LSIN list<SettingInteger>, LSST list<SettingString> }.
-/// Every id is an integer setting: the crash site at 0x0069EBAE sets a bool
+/// Every server-owned id (all O_* ids except CLIENT_LOCAL) is an integer setting: the crash site at 0x0069EBAE sets a bool
 /// on O_SPAMEA's setting object (vtbl+0x14), i.e. a toggle. Element types
 /// confirmed from the vector vtables' type slot [7] (LSIN/LSST = 3, struct).
 /// LSST has no entries: no id is known to be string-typed, and a duplicate
 /// id in both lists is riskier than none. MPVL (map, key/value types not
 /// confirmed) is omitted.
 pub fn write_settings(w: &mut Writer) {
-    list_of_structs(w, "LSIN", VIEW_DATA.len());
-    for (id, _) in VIEW_DATA {
+    let ids = server_owned();
+    list_of_structs(w, "LSIN", ids.len());
+    for id in ids {
         // SettingInteger { DEF i32, HLAB, ID, LABL, LOCF bits, MPVL map, TOGG bits }
         w.int("DEF", 0)
             .str("HLAB", "")
@@ -176,6 +191,8 @@ mod tests {
         super::write_groups(&mut g);
         let mut s = crate::tdf::Writer::new();
         super::write_settings(&mut s);
-        println!("groups {} bytes, settings {} bytes", g.finish().len(), s.finish().len());
+        let ids = super::server_owned();
+        assert!(!ids.contains(&"O_GM") && ids.contains(&"O_SPAMEA"));
+        println!("{} server-owned settings; groups {} bytes, settings {} bytes", ids.len(), g.finish().len(), s.finish().len());
     }
 }

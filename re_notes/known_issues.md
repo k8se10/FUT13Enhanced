@@ -95,3 +95,15 @@ Every post-login request got an empty reply. An empty `FirstTimeFlag` setting st
   - Cause: views resolve ids against setting objects. We sent no settings (`fetchSettings` empty) and no `LSET`, so every lookup was null.
 - **Fix:** `fetchSettings` returns all 89 non-group `O_*` ids from the image as `SettingInteger`. Every group's `LSET` lists all 89, and every view carries all 89 as view data. `LSST` is empty on purpose (no id is known to be string-typed). `MPVL` is omitted (its key/value types are unconfirmed).
 - **Size:** the groups reply is 126,078 bytes, which uses extended-length framing. The client has `RecvBuf` plus `OverflowRecvBuf` (BlazeSDK's large-frame path). This is the first frame over 64 KB we've sent, so it's worth watching. **Waiting on a live test (both entry points).**
+
+### 2026-12-03 — Round 7: fourth crash, the client owns some settings
+- **Live:** `fetchSettings` (4,673 bytes) was accepted. The game crashed before requesting `fetchSettingsGroups`. Dump `..._16.22.58.dmp`: `C0000005` reading `0x2` at **`0x010A13D1`** (function `0x010A1330`). It looks up `O_LN` and `O_GM` in the `'stng'` subsystem, defines their options (languages, `CLASSIC_MATCH`/`TEAM_PLAY_MATCH`), then `O_GM->vtbl[0x80]()` returns `2` instead of its options object.
+- **Walking the live objects in the full-memory stall dump:**
+  - Manager `[0x3D2317C]` → registry `+0x1B0` (hash of FourCC → subsystem).
+  - `'stng'` is object `0x0DACB644`, vtable `0x2F6E530`.
+  - Its lookup `vtbl[8]` = `0x00632BD0`, a linear scan of `[+0x38]` (count `+0x3C`).
+  - **44 settings exist before any server data.** All are class `0x02F6C8F8`, with the id inline at `+0x14` and the options object at `+0x30` (`vtbl[0x80]` = `mov eax,[ecx+0x30]`).
+  - Among them are 22 `O_*` matchmaking ids: `O_NT O_GEO O_JS O_HM O_SS O_SD O_PR O_CP O_MYPT O_OPPT O_HV O_PM O_MIN O_MAX O_DSR O_RK O_DNF O_GM O_LN O_MYT O_OPT O_ARNA`. The rest are `FIFA*`, `SLVL`, `OSDK_clubId`, `OSDK_tourTier`, `M_HASH` and similar.
+- **Cause:** sending client-owned ids in `fetchSettings` clobbered the local objects' options.
+- **Fix:** `fetchSettings` now sends only server-owned ids (67). The 22 client-local ids are excluded (`settings::CLIENT_LOCAL`). Groups' `LSET` and views still reference all 89 ids by name.
+- **Watch item:** view data for client-local ids carries `VAL "OSDK_ANY"`. If the game resolves view values against a setting's own option list (`O_GM` has only `CLASSIC_MATCH`/`TEAM_PLAY_MATCH`), that value may not match. **Waiting on a live test (both entry points).**
