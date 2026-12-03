@@ -147,6 +147,15 @@ impl Writer {
         self
     }
 
+    /// list<struct> of `len` elements: the caller writes each element's
+    /// fields and ends it with `struct_end`.
+    pub fn struct_list_start(&mut self, tag: &str, len: usize) -> &mut Self {
+        self.head(tag, T_LIST);
+        self.buf.push(T_STRUCT);
+        self.varint(len as i64);
+        self
+    }
+
     pub fn int_list_of(&mut self, tag: &str, items: &[i64]) -> &mut Self {
         self.head(tag, T_LIST);
         self.buf.push(T_INT);
@@ -401,6 +410,28 @@ pub fn find_int(body: &[u8], want: &str) -> Option<i64> {
     let _ = Reader::new(body).walk(|tag, ty, r| {
         if tag == want && ty == T_INT && out.is_none() {
             out = Some(r.varint()?);
+            return Ok(true);
+        }
+        Ok(false)
+    });
+    out
+}
+
+/// list<int> field at top level (empty if absent).
+pub fn find_int_list(body: &[u8], want: &str) -> Vec<i64> {
+    let mut out = Vec::new();
+    let _ = Reader::new(body).walk(|tag, ty, r| {
+        if tag == want && ty == T_LIST {
+            let sub = r.byte()?;
+            let n = r.varint()?;
+            for _ in 0..n {
+                if sub == T_INT {
+                    out.push(r.varint()?);
+                } else {
+                    let mut sink = String::new();
+                    r.value(sub, 0, &mut sink)?;
+                }
+            }
             return Ok(true);
         }
         Ok(false)

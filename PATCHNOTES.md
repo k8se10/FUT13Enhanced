@@ -23,6 +23,7 @@
 12. **Captain pack empty, then a crash.** The game expects three packs per captain, numbered 0-14; it got five numbered 1-5. Each captain now has three squads and the game picks one at random (**not yet confirmed live**, round 14).
 13. **Every auction player shown as a striker.** The intro's practice auction now offers ten real strikers, and you get a matching home and away kit (round 15).
 14. **Crash when facing the charity match opponent.** The previous fix left a striker space empty in every squad, including your opponent's. All squads are full again; the game clears your striker space itself (**not yet confirmed live**, round 16).
+15. **Online Seasons timeout (likely fix).** The server never sent the season stats the game was waiting for. It now sends them, answers the two club lookups and provides ten divisions of season rules. **Not yet confirmed live.** See issue #6.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -63,3 +64,5 @@
 10. **FUT client reference.** `re_notes/fut_client.md`: request addresses and bodies, accepted card values, match reward fields and the card database's rule tables.
 11. **FUT client reference, extended.** Error replies by HTTP status, downloaded content paths, purchase states, and trade pile size (pile key 2) confirmed from the code.
 12. **FUT screen map.** Which game functions each FUT screen uses, in `re_notes/fut_client.md`.
+13. **FUT 13 game design research.** `re_notes/fut13_game_design.md`: how the original mode worked, from web sources, each point marked confirmed, single source or unverified.
+14. **Online Seasons protocol.** The season stats, rules and notification, added to `re_notes/blaze_protocol.md`.

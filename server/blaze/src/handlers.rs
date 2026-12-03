@@ -17,6 +17,7 @@ pub const C_AUTH: u16 = 0x0001;
 pub const C_GAMEMANAGER: u16 = 0x0004;
 pub const C_REDIRECTOR: u16 = 0x0005;
 pub const C_STATS: u16 = 0x0007;
+pub const C_CLUBS: u16 = 0x000B;
 pub const C_UTIL: u16 = 0x0009;
 pub const C_ROOMS: u16 = 0x0015;
 /// FIFA's OSDKSettings component (registered as "OSDKSETTINGSInstance" at
@@ -82,20 +83,33 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         (C_OSDKSETTINGS, 0x0002) => vec![fetch_settings_groups(p)],
         (0x0019, 0x0006) => vec![get_lists(p)],
         (C_STATS, 0x0014) => vec![get_period_ids(p)],
+        (C_STATS, 0x0004) => match crate::seasons::stat_group(p) {
+            Some(reply) => vec![reply],
+            None => unhandled(p, log, conn),
+        },
+        (C_STATS, 0x0010) => match crate::seasons::stats_async(p) {
+            Some(replies) => replies,
+            None => unhandled(p, log, conn),
+        },
+        (C_CLUBS, 0x0514) => vec![crate::seasons::find_clubs(p)],
+        (C_CLUBS, 0x0640) => vec![crate::seasons::club_invitations(p)],
         (C_AUTH, 0x0046) => {
             s.logged_in = false;
             vec![p.response(Vec::new())]
         }
-        _ => {
-            log.log(&format!(
-                "[{conn}] UNHANDLED {} (comp=0x{:04x} cmd=0x{:04x}), sending empty reply",
-                name_of(p.component, p.command),
-                p.component,
-                p.command
-            ));
-            vec![p.response(Vec::new())]
-        }
+        _ => unhandled(p, log, conn),
     }
+}
+
+/// An empty success reply, logged so the command shows up for study.
+fn unhandled(p: &Packet, log: &Logger, conn: &str) -> Vec<Packet> {
+    log.log(&format!(
+        "[{conn}] UNHANDLED {} (comp=0x{:04x} cmd=0x{:04x}), sending empty reply",
+        name_of(p.component, p.command),
+        p.component,
+        p.command
+    ));
+    vec![p.response(Vec::new())]
 }
 
 fn ip_u32(host: &str) -> i64 {
@@ -214,10 +228,15 @@ const CLIENT_URLS: &[(&str, &str)] = &[
 ];
 
 /// Util::fetchClientConfig: a string map per config id (CFID). The game
-/// merges all of them, so the URL keys go in every map.
+/// merges them, so the URL keys go in every map except the season rules.
 fn fetch_client_config(p: &Packet) -> Packet {
+    let cfid = tdf::find_str(&p.body, "CFID").unwrap_or_default();
     let mut w = Writer::new();
-    w.str_map("CONF", CLIENT_URLS);
+    if crate::seasons::is_rules_config(&cfid) {
+        w.str_map_owned("CONF", &crate::seasons::rules());
+    } else {
+        w.str_map("CONF", CLIENT_URLS);
+    }
     p.response(w.finish())
 }
 
@@ -653,6 +672,11 @@ pub fn name_of(component: u16, command: u16) -> String {
         (0x0019, 0x06) => "getLists",
         (C_AUTH, 0x20) => "listEntitlements",
         (C_STATS, 0x03) => "getStatGroupList",
+        (C_STATS, 0x04) => "getStatGroup",
+        (C_STATS, 0x10) => "getStatsByGroupAsync",
+        (C_CLUBS, 0x0514) => "findClubs",
+        (C_CLUBS, 0x0640) => "getInvitations",
+        (C_CLUBS, 0x0A28) => "getClubsComponentSettings",
         (C_STATS, 0x0F) => "getKeyScopesMap",
         (C_STATS, 0x14) => "getPeriodIds",
         (C_AUTH, 0x24) => "getAuthToken",
@@ -715,6 +739,7 @@ mod tests {
 /// UserSessions ids confirmed from FIFA 13's own switch at 0x011EA920.
 pub fn notify_name(component: u16, command: u16) -> String {
     let n = match (component, command) {
+        (C_STATS, 0x32) => "Stats::GetStatsAsyncNotification",
         (C_USERSESSIONS, 0x01) => "UserSessions::UserSessionExtendedDataUpdate",
         (C_USERSESSIONS, 0x02) => "UserSessions::UserAdded",
         (C_USERSESSIONS, 0x03) => "UserSessions::UserRemoved",

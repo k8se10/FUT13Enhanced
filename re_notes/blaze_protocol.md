@@ -69,3 +69,28 @@ After UserAuthenticated (8), the game sends: `Util::postAuth` → `UserSessions:
 - **`SettingInteger`:** `{DEF HLAB ID LABL LOCF MPVL TOGG}`.
 - **`SettingString`:** `{DEF HLAB ID LABL LOCF TOGG}`.
 - **Groups the game uses:** `O_SG_LCKR, O_SG_NRAD, O_SG_QMSG, O_SG_SYSS, O_SG_TCKR, O_SG_USER`. Setting ids include `O_GeoOver`, the ticker feeds `O_TF_*` and `O_TK*`, `O_TELEMETRY`, `O_WO_NEWS`, and more (94 `O_*` ids in the image).
+
+## Online Seasons (traced 2026-12-03; requests live, replies untested)
+
+Opening Online Seasons sends: `Clubs::findClubs` (0x000B/0x0514,
+`UFLI` = persona), `Clubs::getInvitations` (0x000B/0x0640),
+`Stats::getStatGroup` (0x0007/0x0004, `NAME` = "H2HSeasonalPlay") and
+`Stats::getStatsByGroupAsync` (0x0007/0x0010, `EID`, `NAME`, `VID`).
+
+- Clubs command numbers come from the name function around `0x011EF790`.
+- `getStatsByGroupAsync` gets an empty reply, then notification 0x32
+  (`GetStatsAsyncNotification`, name switch `0x01206CA0`) carrying
+  `KeyScopedStatValues`: `GRNM`, `KEY` = "No_Scope_Defined", `LAST`,
+  `STS{STAT list<EntityStats>}`, `VID`.
+- List element types come from the classes' list vtables: `StatDescSummary`
+  in the group, `EntityStats` in the values, strings inside `EntityStats`.
+- The season parser (`0x010C6610`) checks each stat lookup, so a missing stat
+  falls back to a default.
+- Season rules are a client config (`CFID` = "FIFA_H2H_SEASONALPLAY", also
+  FIWC and Bundesliga). Parser `0x010FC0B0`; defaults when a key is absent:
+  `NUM_DIV` 10, `TOP_DIV` 10, `BOT_DIV` 1, `GOLD_DIV` 3, `SILVER_DIV` 6,
+  `PTS_WINS` 3, `MAX_GAMES` 10, `NUM_CUPS` 4. Per division, numbered up from
+  `BOT_DIV`: `DIV_%d_R`, `DIV_%d_P`, `DIV_%d_T`, `DIV_%d_NAME`. Also read:
+  `PTS_TIE`, `PTS_LOSS`, `USR_CR`, `REN_TH`, `LEAGUE_ASSET`,
+  `DIVTITLE%d_ASSET`, `CUP_%d_UT/LT/RK/ASSET`.
+

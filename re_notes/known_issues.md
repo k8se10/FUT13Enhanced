@@ -7,6 +7,7 @@
 | 3 | Online features report "unavailable" (FUT, EAS, MOTD) | Investigating |
 | 4 | FIFA 09 Ultimate Team revival | Roadmap Idea |
 | 5 | FUT club data: coins, stats, FIFA Points, card catalogue | Open |
+| 6 | Online Seasons times out from the main menu | Investigating |
 
 ---
 
@@ -379,4 +380,26 @@ Mapping each bit to its popup is the next step.
 - **Requested (user, 2026-12-03):** these are expected to fail in turn and need to work: coins, stats tracking, FIFA Points (to be free), the roster of available cards, and TOTY and other special cards.
 - **Needed:** saved server-side club state (coins, points, record and stats, owned cards, squads) in place of fixed replies. FIFA Points are free, with no payment involved. The card catalogue is read from the player's own install at runtime; no EA data ships with the mod.
 - **Not started.** The first-run intro comes first (issue #3).
+
+---
+
+## Issue #6 — Online Seasons times out from the main menu
+**Status:** Investigating: a fix is in the server, not yet tested live.
+
+### 2026-12-03 — Round 1
+Reported by the user. The server log shows the game's requests, each answered
+with an empty reply: `findClubs`, `getInvitations`, `Stats::getStatGroup`
+("H2HSeasonalPlay") and `Stats::getStatsByGroupAsync` (with an empty group
+name, because our group reply was empty). The async call's values are meant to
+arrive in `GetStatsAsyncNotification` (0x32), which was never sent, so the game
+waited until it timed out.
+
+Fix (`server/blaze/src/seasons.rs`): the stat group lists every season stat the
+game looks up, the values follow in the notification with new-player numbers,
+the two Clubs lookups answer "no club", and the `FIFA_H2H_SEASONALPLAY` config
+returns ten divisions. The points per division are this project's own.
+
+Still open: `SPDivisionCount` (how many players are in each division) hasn't
+been traced; it should show in the log if the game asks. Nothing saves season
+results yet.
 

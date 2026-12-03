@@ -17,6 +17,7 @@ mod handlers;
 mod cards;
 mod http;
 mod packet;
+mod seasons;
 mod settings;
 mod store;
 mod strings;
