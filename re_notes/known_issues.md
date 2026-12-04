@@ -624,6 +624,9 @@ What that rules in (project reading, to confirm with the user):
   limits.
 - Cards exist only if someone got them the normal way (packs at the same odds,
   starter squad, rewards). No card is conjured for a listing.
+- **Bots never get free packs** (user, 2026-12-04). Whatever the player gets
+  free (FIFA Points while they last, test packs) is closed to bots: they pay
+  for every pack in coins or earned daily currency.
 - Coins are earned and spent under the same rules: same pack prices, same match
   rewards, the daily currency, quick sell values, 5% tax on sales, same
   auction durations and bidding rules. A bot can't bid more than it has.
@@ -635,7 +638,7 @@ Open: only the player's own game can put a match on screen, so how a match
 between two bots is decided while no game is running it is not settled.
 
 Needed first: the transfer market itself (search, list, bid, watch, trade
-pile), which is not built. Prices and durations known for FUT 13 are in
+pile). Built 2026-12-03 with simulated sellers, which the bots would replace. Prices and durations known for FUT 13 are in
 re_notes/fut13_game_design.md, "Transfer market".
 
 ---
