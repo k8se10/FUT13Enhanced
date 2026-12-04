@@ -1118,9 +1118,11 @@ fn item_grade(db: &CardDb, card: i64) -> Option<(i64, bool)> {
 pub(crate) fn card_json(id: i64, p: &Player, state: &str, formation: &str, timestamp: u64, last_sale: i64, c: &Condition) -> String {
     let attributes: Vec<String> =
         p.attributes.iter().enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
-    let zeros: Vec<String> = (0..5).map(|i| format!("{{\"index\":{i},\"value\":0}}")).collect();
+    // Games, goals, yellow and red cards; the fifth place is not shown.
+    let stats: Vec<String> =
+        c.stats.iter().chain(&[0]).enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
     format!(
-        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{},\"fitness\":{},\"morale\":{},\"training\":0,\"injuryType\":\"{}\",\"injuryGames\":{},\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{zeros}],\"lifetimeStats\":[{zeros}]}}",
+        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{},\"fitness\":{},\"morale\":{},\"training\":0,\"injuryType\":\"{}\",\"injuryGames\":{},\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{stats}],\"lifetimeStats\":[{stats}]}}",
         p.id,
         p.rating,
         p.rare,
@@ -1133,7 +1135,7 @@ pub(crate) fn card_json(id: i64, p: &Player, state: &str, formation: &str, times
         c.injury_name(),
         c.injury_games,
         attributes.join(","),
-        zeros = zeros.join(","),
+        stats = stats.join(","),
     )
 }
 
@@ -2074,5 +2076,31 @@ pub mod tests {
         assert_eq!(club.condition(bench).contract, CONTRACTS);
         assert_eq!(club.condition(MANAGER_ITEM).contract, CONTRACTS - 1);
         assert_eq!(Condition::parse(c.line(player).trim().strip_prefix("cond=").unwrap()), Some((player, c)));
+    }
+
+    #[test]
+    fn a_player_keeps_his_record_of_games_goals_and_cards() {
+        let db = fake();
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        club.slots = [0; 23];
+        let (starter, came_on, unused) = (club.add_card(7), club.add_card(8), club.add_card(9));
+        club.slots[0] = starter;
+        club.slots[11] = came_on;
+        club.slots[12] = unused;
+        // As the game reports it: zeros left out, an unused player untired.
+        let report = json::parse(&format!(
+            "{{\"items\":[{{\"id\":{starter},\"goals\":2,\"yellowCards\":1,\"fitness\":95}},{{\"id\":{came_on},\"fitness\":97}},{{\"id\":{unused},\"fitness\":99}}]}}"
+        ))
+        .unwrap();
+        club.wear(&report);
+        club.wear(&report);
+        assert_eq!(club.condition(starter).stats, [2, 4, 2, 0]);
+        // The second time he is as tired as the report says, so he sat it out.
+        assert_eq!(club.condition(came_on).stats, [1, 0, 0, 0]);
+        assert_eq!(club.condition(unused).stats, [0; 4]);
+        let card = card_json(starter, db.player(7).unwrap(), "free", "f442", 0, 0, &club.condition(starter));
+        assert!(card.contains("\"statsList\":[{\"index\":0,\"value\":2},{\"index\":1,\"value\":4}"), "{card}");
+        // A save from before records were kept still loads.
+        assert_eq!(Condition::parse("5,3,99,50,0,0").unwrap().1.stats, [0; 4]);
     }
 }

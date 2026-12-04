@@ -20,11 +20,14 @@ pub struct Condition {
     /// Place in `INJURIES`; 0 is unhurt.
     pub injury: usize,
     pub injury_games: i64,
+    /// Games played, goals, yellow and red cards: the card's `statsList`
+    /// places 0 to 3 (CardsDLL 0x100A7150).
+    pub stats: [i64; 4],
 }
 
 impl Default for Condition {
     fn default() -> Self {
-        Condition { contract: CONTRACTS, fitness: 99, morale: 50, injury: 0, injury_games: 0 }
+        Condition { contract: CONTRACTS, fitness: 99, morale: 50, injury: 0, injury_games: 0, stats: [0; 4] }
     }
 }
 
@@ -33,16 +36,25 @@ impl Condition {
         INJURIES.get(self.injury).copied().unwrap_or("none")
     }
 
-    /// The saved line: `cond=item,contract,fitness,morale,injury,games`.
+    /// The saved line: `cond=item,contract,fitness,morale,injury,games`, then
+    /// `played,goals,yellows,reds` (missing in older saves).
     pub fn line(&self, item: i64) -> String {
-        format!("cond={item},{},{},{},{},{}\n", self.contract, self.fitness, self.morale, self.injury, self.injury_games)
+        let [played, goals, yellows, reds] = self.stats;
+        format!(
+            "cond={item},{},{},{},{},{},{played},{goals},{yellows},{reds}\n",
+            self.contract, self.fitness, self.morale, self.injury, self.injury_games
+        )
     }
 
     pub fn parse(text: &str) -> Option<(i64, Condition)> {
         let v: Vec<i64> = text.split(',').map(|v| v.parse().ok()).collect::<Option<_>>()?;
-        let &[item, contract, fitness, morale, injury, injury_games] = v.as_slice() else { return None };
+        let &[item, contract, fitness, morale, injury, injury_games, ref rest @ ..] = v.as_slice() else { return None };
+        let stats = match rest {
+            [] => [0; 4],
+            _ => rest.try_into().ok()?,
+        };
         let injury = usize::try_from(injury).ok().filter(|&i| i < INJURIES.len())?;
-        Some((item, Condition { contract, fitness, morale, injury, injury_games }))
+        Some((item, Condition { contract, fitness, morale, injury, injury_games, stats }))
     }
 }
 
@@ -70,8 +82,9 @@ impl Club {
     }
 
     /// After a match: take over what the client says of each player (match end
-    /// `items[]`, 0x10055360), and use up a contract for the eleven and the
-    /// manager.
+    /// `items[]`, 0x10055360), add to their records, and use up a contract for
+    /// the eleven and the manager. A player has played if he started, or came
+    /// back more tired than he was.
     pub(super) fn wear(&mut self, report: &Value) {
         // A match passes for everyone who is hurt.
         for c in self.conditions.values_mut().filter(|c| c.injury != 0) {
@@ -84,6 +97,12 @@ impl Club {
             let Some(item) = entry.get("id").and_then(Value::int).filter(|&i| self.card(i).is_some()) else { continue };
             let mut c = self.condition(item);
             let number = |key: &str| entry.get(key).and_then(Value::int);
+            // The report leaves out what is zero.
+            let played = self.slots[..11].contains(&item) || number("fitness").is_some_and(|v| v < c.fitness);
+            let add = [i64::from(played), number("goals").unwrap_or(0), number("yellowCards").unwrap_or(0), number("redCards").unwrap_or(0)];
+            for (total, now) in c.stats.iter_mut().zip(add) {
+                *total += now.clamp(0, MOST);
+            }
             // Whether these are the new values or the change isn't known yet
             // (no real match report is logged), so only a value that can be a
             // new one is taken.

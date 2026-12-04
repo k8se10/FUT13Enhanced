@@ -279,7 +279,8 @@ impl Club {
         if l.ends <= now || watch.is_some_and(|w| w.item != 0) || (price < l.buy_now && price < least) {
             return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
         }
-        if at.is_none() && !self.make_watch_room(db, now) {
+        // A card bought outright never goes on the watch list.
+        if at.is_none() && price < l.buy_now && !self.make_watch_room(db, now) {
             return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
         }
         // Raising your own bid costs only the difference.
@@ -290,8 +291,12 @@ impl Club {
         self.coins -= price - held;
         let mut next = Watch { trade_id, state: LEADING, bid: price, bid_at: now, item: 0 };
         if price >= l.buy_now {
-            next.state = WON;
+            // Bought outright, it is a new item at once: the game goes to its
+            // unassigned cards for it (`FUT_UNASSIGNED_CARDS`, the search
+            // screen's script). A card won by bidding waits on the watch list.
+            next.state = COLLECTED;
             next.item = self.add_card(l.card);
+            self.pending.push(next.item);
         }
         match self.watches.iter().position(|w| w.trade_id == trade_id) {
             Some(i) => self.watches[i] = next,
@@ -313,7 +318,7 @@ impl Club {
                 w.item != 0 || w.state == LEADING || market::find(db, w.trade_id, now).is_some_and(|l| l.ends > now)
             });
         }
-        self.watches.len() < WATCH_LIST as usize
+        self.listed_watches().count() < WATCH_LIST as usize
     }
 
     /// Put a card in the trade pile. False if it is full or the card isn't
@@ -492,6 +497,7 @@ mod tests {
         let bought = format!("{{\"bid\":{},\"itemData\":[]}}", l.buy_now);
         club.market(&db, "POST", &offer, "", &bought, NOW).unwrap();
         let item = club.watches[0].item;
+        assert_eq!((club.pending.contains(&item), club.listed_watches().count()), (true, 0), "bought: a new item");
 
         // The requests the game sends next, naming the card by the listing.
         let to = |pile: &str| {
@@ -535,7 +541,7 @@ mod tests {
     }
 
     #[test]
-    fn buy_now_pays_and_the_card_can_be_collected() {
+    fn buy_now_pays_and_the_card_is_a_new_item() {
         let db = fake();
         let mut club = club(&db);
         let l = first_listing(&db);
@@ -543,11 +549,26 @@ mod tests {
         let reply = club.bid(&db, l.trade_id, l.buy_now, NOW).unwrap();
         assert!(reply.headers.is_empty(), "{}", reply.body);
         assert_eq!(club.coins, 100_000 - l.buy_now);
-        // On the watch list as won, not yet in the club.
-        assert_eq!((club.watches[0].state, club.in_club().count()), (WON, before));
+        // Among the new items, not the watch list, and not yet in the club.
+        let item = club.watches[0].item;
+        assert_eq!((club.pending.contains(&item), club.listed_watches().count(), club.in_club().count()), (true, 0, before));
         let moved = club.move_items(&db, &parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
         assert!(moved.contains("\"success\":true"), "{moved}");
         assert!(club.listed_watches().count() == 0 && club.in_club().count() == before + 1);
+    }
+
+    #[test]
+    fn many_purchases_do_not_fill_the_watch_list() {
+        let db = fake();
+        let mut club = club(&db);
+        club.coins = 100_000_000;
+        let (found, _) = market::search(&db, &market::Search::parse("start=0&num=100"), NOW);
+        let live: Vec<&Listing> = found.iter().filter(|l| l.ends > NOW).take(WATCH_LIST as usize + 3).collect();
+        assert!(live.len() > WATCH_LIST as usize, "{} live listings", live.len());
+        for l in live {
+            let reply = club.bid(&db, l.trade_id, l.buy_now, NOW).unwrap();
+            assert!(reply.headers.is_empty(), "{}", reply.body);
+        }
     }
 
     #[test]

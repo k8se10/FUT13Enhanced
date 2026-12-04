@@ -539,6 +539,18 @@ from the start. The end reply carries `seasonEndResult`, `seasonCoins` and
 `tournamentCoins`. Season and cup quit share the update path; the server takes
 HTTP DELETE as the quit (not yet seen live).
 
+Each `items[]` entry is `id` with `goals`, `yellowCards`, `redCards`,
+`fitness`, `morale`, `injuryType`, `injuryGames`; zeros are left out (seen in
+a live report). On a card, `statsList` and `lifetimeStats` places 0-3 are
+games played, goals, yellow cards and red cards (`0x100A7150`).
+
+### After Buy Now (2026-12-04)
+
+The search screen's script treats a card bought outright as unassigned
+(`FUT_UNASSIGNED_CARDS_CRITICAL_SECTION`) and the game goes to New Items,
+asking for `purchased/items`. So the server puts it in that pile itself; the
+game sends no move for it.
+
 ### Loading a competition save: no empty case (2026-12-03, crash dumps)
 
 - The loader (`0x100647D0`: 3 bytes, u32 count of 24-byte records, u32 count

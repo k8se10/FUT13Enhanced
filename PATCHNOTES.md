@@ -89,6 +89,9 @@
 47. **Squads were not being saved.** The game kept one card from its introduction squad in an empty place, and the server refused any save containing a card you don't own, so every squad change was thrown away. Such a place is now left empty and the rest is saved. Server warnings now reach the log.
 48. **The Team of the Week preview shows the Team of the Week.** It showed the Season Best squad, because the game previews the squad with the highest id. The week's name no longer has a countdown, which changed the name the game looks the squad up by; it now says the minute of the hour it changes ("TOTW 38 to :15").
 49. **Challenge squads line up properly.** Each week now takes whichever of the game's 17 formations suits its players, with everyone as near their own position as the squad allows, and starts the week's actual eleven instead of mixing in substitutes. Every one of them was in 4-4-2 before.
+50. **A player bought with Buy Now shows up straight away.** The game goes to your new items for him, but the server had put him on the watch list, so there was nothing there and you had to claim him from the watch list. Cards won by bidding still wait on the watch list.
+51. **Buying no longer stops working after many purchases in a day.** Cards already collected still counted against the watch list's size.
+52. **Player records are kept.** A card's games played, goals, yellow and red cards were always zero. They are now added up from each match's report; matches played before this don't count.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
