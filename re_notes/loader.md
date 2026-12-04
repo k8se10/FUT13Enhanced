@@ -86,3 +86,14 @@ the game's copy does.
   introduction. The real left-match warning is never used by this server.
 - Not used: the `FUT_TUT_*` tutorial popups. Theirs is picture content from
   `FUTDYNAMICMESSAGES_TUTORIAL_MSG_URL` (`0|count|file|x|y|`), with no text.
+
+## The game loads its text again (found live, 2026-12-04)
+
+- The loader changed the table 10 s after start. By the time FUT was open that
+  copy had been freed and a new one loaded, byte for byte the file's, so every
+  changed string showed its original wording. Read with a query-and-read
+  process handle; nothing written, no debugger.
+- The loader now remembers one rewritten record per copy and checks it every
+  250 ms. When it no longer holds, it searches again (every 500 ms for 10 s,
+  then every 2 s); while it holds, every 5 s for a second copy. Room for moved
+  strings is reused, as every pass writes the same bytes.

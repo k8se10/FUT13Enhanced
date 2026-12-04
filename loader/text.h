@@ -25,8 +25,15 @@ typedef struct {
     uint8_t code_len[256];
 } Table;
 
+#define MAX_COPIES 8
+
 typedef struct {
     unsigned in_place, moved, failed;
+    /* One rewritten record of each copy changed, to tell whether it is still
+     * there. */
+    const uint8_t *mark[MAX_COPIES];
+    uint32_t mark_value[MAX_COPIES];
+    unsigned marks;
 } Counts;
 
 typedef void (*LogFn)(const char *format, ...);
@@ -49,5 +56,9 @@ int text_change(const char *key, const char *text, char *out, size_t cap);
  * once done, 0 if the game has not loaded it (or, with `require_link`, has not
  * linked its two halves yet). */
 int patch_memory(const Table *t, int require_link, LogFn log, Counts *counts);
+
+/* 1 while every copy changed still holds the change. The game loads its text
+ * again at times, and the new copy has the original wording. */
+int patch_intact(const Counts *counts);
 
 #endif

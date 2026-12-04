@@ -47,7 +47,7 @@ tests exist but nobody has confirmed it in the game.
 | Single-player Seasons and cups | Divisions, promotion and prizes | Built; tournaments not yet reliable |
 | Team of the Week challenge | A rotating challenge club | Built |
 | Ball Points | A free second currency that replaces FIFA Points. Nothing is sold | Built |
-| Loader (`dinput8.dll`) | FUT13Enhanced wording in the game, Ball Points display | Wording seen in game; the rest built |
+| Loader (`dinput8.dll`) | FUT13Enhanced wording in the game, Ball Points display | Built; not yet confirmed in game |
 | Online modes and multiplayer | Planned | Not available yet |
 
 Details, open problems and their history are in

@@ -13,6 +13,7 @@
 #define WAIT_MS 1000
 #define TRIES 600       /* ten minutes */
 #define LINK_TRIES 20   /* how long to wait for the table to be linked */
+#define WATCH_MS 250    /* how often the changed text is checked */
 #define POINTS_MS 250   /* how often the card library is looked at */
 
 static HMODULE real;
@@ -42,21 +43,39 @@ static DWORD WINAPI change_text(LPVOID unused) {
     Table table;
     if (!table_load(&table, locale, say)) return 0;
     say("read %u strings from %s", table.rows, locale);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     Counts counts = { 0 };
-    int waited_for_link = 0;
-    for (int i = 0; i < TRIES; i++) {
+    int waited_for_link = 0, done = 0;
+    for (int i = 0; i < TRIES && !done; i++) {
         Sleep(WAIT_MS);
-        if (patch_memory(&table, waited_for_link < LINK_TRIES, say, &counts)) {
-            say("text changed: %u in place, %u moved, %u not changed", counts.in_place, counts.moved, counts.failed);
-            table_free(&table);
-            return 0;
-        }
+        done = patch_memory(&table, waited_for_link < LINK_TRIES, say, &counts);
         /* Count only once the game has had time to load something. */
         if (i >= 5) waited_for_link++;
     }
-    say("the game never loaded this language's text; nothing changed");
-    table_free(&table);
-    return 0;
+    if (!done) {
+        say("the game never loaded this language's text; nothing changed");
+        table_free(&table);
+        return 0;
+    }
+    say("text changed: %u in place, %u moved, %u not changed", counts.in_place, counts.moved, counts.failed);
+    /* The game loads its text again at times: keep watching for as long as it
+     * runs. A search reads much of the process, so it is done often only just
+     * after the changed copy has gone. */
+    unsigned since = 0, lost_for = 0;
+    for (;;) {
+        Sleep(WATCH_MS);
+        int lost = !patch_intact(&counts);
+        lost_for = lost ? lost_for + 1 : 0;
+        unsigned every = !lost ? 20 : lost_for < 40 ? 2 : 8;
+        if (++since < every) continue;
+        since = 0;
+        /* Linked copies only: an unlinked one could not be marked as done. */
+        Counts again = { 0 };
+        if (!patch_memory(&table, 1, say, &again)) continue;
+        counts = again;
+        say("the game loaded its text again: %u in place, %u moved, %u not changed", counts.in_place, counts.moved,
+            counts.failed);
+    }
 }
 
 /* The card library is loaded when it is first needed, and may be loaded

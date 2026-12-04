@@ -9,7 +9,6 @@
 #define DB_NAME "data/loc/eng_us.db"
 #define RECORD_SIZE 16
 #define ARENA_SIZE 0x20000
-#define MAX_COPIES 8
 
 static uint32_t le32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
@@ -280,6 +279,30 @@ static uint8_t *arena_above(const uint8_t *block) {
     return NULL;
 }
 
+/* The room used for `block` last time, if it is still within reach, or new
+ * room. Every pass writes the same strings in the same order, so sharing it
+ * between copies, past or present, changes nothing in it. */
+static uint8_t *arena_for(const uint8_t *block) {
+    static uint8_t *made[MAX_COPIES];
+    unsigned i = 0;
+    for (; i < MAX_COPIES && made[i]; i++)
+        if (made[i] > block && (uintptr_t)(made[i] - block) < 0x7F000000) return made[i];
+    uint8_t *got = arena_above(block);
+    if (got && i < MAX_COPIES) made[i] = got;
+    return got;
+}
+
+int patch_intact(const Counts *counts) {
+    for (unsigned i = 0; i < counts->marks; i++) {
+        __try {
+            if (le32(counts->mark[i]) != counts->mark_value[i]) return 0;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return 0;
+        }
+    }
+    return counts->marks > 0;
+}
+
 int patch_memory(const Table *t, int require_link, LogFn log, Counts *counts) {
     uint8_t *records[MAX_COPIES], *blocks[MAX_COPIES], *refs[64];
     size_t records_len = (size_t)t->rows * RECORD_SIZE;
@@ -318,7 +341,8 @@ int patch_memory(const Table *t, int require_link, LogFn log, Counts *counts) {
     uint8_t *arena[MAX_COPIES] = { 0 };
     size_t used_arena[MAX_COPIES] = { 0 };
     for (unsigned r = 0; r < n_records; r++)
-        if (paired[r]) arena[r] = arena_above(paired[r]);
+        if (paired[r]) arena[r] = arena_for(paired[r]);
+    int marked[MAX_COPIES] = { 0 };
 
     char *key = malloc(MAX_TEXT), *text = malloc(MAX_TEXT), *changed = malloc(MAX_TEXT);
     uint8_t *packed = malloc(MAX_TEXT);
@@ -352,7 +376,14 @@ int patch_memory(const Table *t, int require_link, LogFn log, Counts *counts) {
             uint32_t new_off = (uint32_t)(place - paired[r]);
             memcpy(place, packed, size);
             used_arena[r] += size;
-            moved |= write_bytes(records[r] + (size_t)row * RECORD_SIZE, &new_off, 4);
+            uint8_t *record_at = records[r] + (size_t)row * RECORD_SIZE;
+            if (!write_bytes(record_at, &new_off, 4)) continue;
+            moved = 1;
+            if (!marked[r] && counts->marks < MAX_COPIES) {
+                marked[r] = 1;
+                counts->mark[counts->marks] = record_at;
+                counts->mark_value[counts->marks++] = new_off;
+            }
         }
         if (moved) {
             counts->moved++;

@@ -88,6 +88,54 @@ static int points_test(void) {
     return wrong;
 }
 
+/* Every string, read back from a stand-in as the game would read it. */
+static unsigned verify(const Table *t, const uint8_t *records, const uint8_t *block, unsigned *changed_out,
+                       int *shown_out) {
+    static const char *const KEYS[] = {
+        "ENTER_FUT_POPUP_PROBLEM", "OSDK_BLAZE_SERVER_ERROR", "FUT_EASERVER_OPERATION_FAIL",
+        "OSDK_LOST_CON", "OSDK_SIGNIN_REQUIRED", "TXT_SIGN_IN_TITLE", "STORE_ERROR_DOWNLOADING",
+    };
+    static char key[MAX_TEXT], text[MAX_TEXT], want[MAX_TEXT], now[MAX_TEXT];
+    unsigned wrong = 0, changed = 0;
+    int shown = 0;
+    for (uint32_t r = 0; r < t->rows; r++) {
+        const uint8_t *before = t->records + r * t->record_size;
+        if (table_decode(t, t->block, le32(before), 1, text, MAX_TEXT, NULL) < 0) continue;
+        if (table_decode(t, t->block, le32(before + 8), 0, key, MAX_TEXT, NULL) < 0) key[0] = 0;
+        const char *expect = text_change(key, text, want, MAX_TEXT) ? want : text;
+        changed += expect == want;
+        /* Read the way the game does: the record's offset from the block,
+         * which a moved string has beyond the block's end. */
+        uint32_t off = le32(records + r * t->record_size);
+        const uint8_t *at = block + off;
+        size_t length = at[0] << 8 | at[1], done = 0;
+        unsigned node = 0;
+        for (const uint8_t *p = at + 2; done < length; p++) {
+            for (int b = 7; b >= 0 && done < length; b--) {
+                unsigned bit = *p >> b & 1;
+                if (block[node * 4 + 2 * bit]) {
+                    node = block[node * 4 + 2 * bit];
+                } else {
+                    now[done++] = (char)block[node * 4 + 2 * bit + 1];
+                    node = 0;
+                }
+            }
+        }
+        now[done] = 0;
+        if (strcmp(now, expect)) {
+            if (wrong++ < 5) printf("WRONG %s: \"%.80s\" not \"%.80s\"\n", key, now, expect);
+        }
+        for (size_t k = 0; k < sizeof KEYS / sizeof *KEYS; k++)
+            if (!strcmp(key, KEYS[k])) {
+                if (shown_out) printf("%s: %s\n", key, now);
+                shown++;
+            }
+    }
+    if (changed_out) *changed_out = changed;
+    if (shown_out) *shown_out = shown;
+    return wrong;
+}
+
 int main(int argc, char **argv) {
     Table t;
     if (argc != 2 || !table_load(&t, argv[1], say)) return 2;
@@ -112,50 +160,32 @@ int main(int argc, char **argv) {
     SetEnvironmentVariableA("FUT13ENHANCED_LOCALE", argv[1]);
     if (!LoadLibraryA("dinput8.dll")) return 3;
 
-    static const char *const KEYS[] = {
-        "ENTER_FUT_POPUP_PROBLEM", "OSDK_BLAZE_SERVER_ERROR", "FUT_EASERVER_OPERATION_FAIL",
-        "OSDK_LOST_CON", "OSDK_SIGNIN_REQUIRED", "TXT_SIGN_IN_TITLE", "STORE_ERROR_DOWNLOADING",
-    };
     Sleep(6000);
     if (!table_load(&t, argv[1], say) || t.rows != rows) return 4;
 
-    static char key[MAX_TEXT], text[MAX_TEXT], want[MAX_TEXT], now[MAX_TEXT];
-    unsigned wrong = 0, changed = 0;
+    unsigned changed = 0;
     int shown = 0;
-    for (uint32_t r = 0; r < t.rows; r++) {
-        const uint8_t *before = t.records + r * t.record_size;
-        if (table_decode(&t, t.block, le32(before), 1, text, MAX_TEXT, NULL) < 0) continue;
-        if (table_decode(&t, t.block, le32(before + 8), 0, key, MAX_TEXT, NULL) < 0) key[0] = 0;
-        const char *expect = text_change(key, text, want, MAX_TEXT) ? want : text;
-        changed += expect == want;
-        /* Read the way the game does: the record's offset from the block,
-         * which a moved string has beyond the block's end. */
-        uint32_t off = le32(records + r * t.record_size);
-        const uint8_t *at = block + off;
-        size_t length = at[0] << 8 | at[1], done = 0;
-        unsigned node = 0;
-        for (const uint8_t *p = at + 2; done < length; p++) {
-            for (int b = 7; b >= 0 && done < length; b--) {
-                unsigned bit = *p >> b & 1;
-                if (block[node * 4 + 2 * bit]) {
-                    node = block[node * 4 + 2 * bit];
-                } else {
-                    now[done++] = (char)block[node * 4 + 2 * bit + 1];
-                    node = 0;
-                }
-            }
-        }
-        now[done] = 0;
-        if (strcmp(now, expect)) {
-            if (wrong++ < 5) printf("WRONG %s: \"%.80s\" not \"%.80s\"\n", key, now, expect);
-        }
-        for (size_t k = 0; k < sizeof KEYS / sizeof *KEYS; k++)
-            if (!strcmp(key, KEYS[k])) {
-                printf("%s: %s\n", key, now);
-                shown++;
-            }
-    }
+    unsigned wrong = verify(&t, records, block, &changed, &shown);
     printf("%u strings should change, %u read back wrong, %d samples\n", changed, wrong, shown);
+
+    /* The game loads its text again: a new copy, and the old one gone. */
+    uint8_t *records2 = VirtualAlloc(NULL, records_len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    uint8_t *block2 = VirtualAlloc(NULL, t.block_len + after, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    uint32_t *object2 = VirtualAlloc(NULL, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    memcpy(block2, t.block, t.block_len);
+    for (size_t i = 0; i < after; i++) block2[t.block_len + i] = (uint8_t)~t.block[t.block_len + i];
+    memcpy(records2, t.records, records_len);
+    table_free(&t);
+    memset(object, 0, 8);
+    memset(records, 0, records_len);
+    object2[0] = (uint32_t)(uintptr_t)records2;
+    object2[1] = (uint32_t)(uintptr_t)block2;
+    Sleep(4000);
+    if (!table_load(&t, argv[1], say)) return 4;
+    unsigned changed2 = 0;
+    unsigned wrong2 = verify(&t, records2, block2, &changed2, NULL);
+    printf("reloaded copy: %u strings should change, %u read back wrong\n", changed2, wrong2);
+    wrong += wrong2;
 
     /* DirectInput still reaches Windows. */
     typedef HRESULT(WINAPI * Create)(HINSTANCE, DWORD, REFIID, LPVOID *, void *);
