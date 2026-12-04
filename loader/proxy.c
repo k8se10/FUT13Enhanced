@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "icon.h"
 #include "points.h"
 #include "text.h"
 
@@ -76,6 +77,13 @@ static DWORD WINAPI keep_points(LPVOID unused) {
     }
 }
 
+/* Once, and early, before the game has made much of its picture. */
+static DWORD WINAPI hook_icon(LPVOID unused) {
+    (void)unused;
+    if (icon_install(say, NULL)) say("watching for the FIFA Points icon");
+    return 0;
+}
+
 static FARPROC windows_export(const char *name) {
     if (!real) {
         char path[MAX_PATH + 16];
@@ -130,6 +138,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     HANDLE thread = CreateThread(NULL, 0, change_text, NULL, 0, NULL);
     if (thread) CloseHandle(thread);
     thread = CreateThread(NULL, 0, keep_points, NULL, 0, NULL);
+    if (thread) CloseHandle(thread);
+    thread = CreateThread(NULL, 0, hook_icon, NULL, 0, NULL);
     if (thread) CloseHandle(thread);
     return TRUE;
 }

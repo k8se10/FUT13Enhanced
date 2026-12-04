@@ -4,12 +4,17 @@
  *     build\test.exe "<game folder>\data\loc\locale.big"
  *
  * Only reads the file. */
+#define COBJMACROS
+#define CINTERFACE
 #include <windows.h>
+#include <d3d9.h>
+#pragma comment(lib, "d3d9.lib")
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "icon.h"
 #include "points.h"
 #include "text.h"
 
@@ -22,6 +27,39 @@ static void say(const char *format, ...) {
 }
 
 static uint32_t le32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+
+/* A stand-in for the game drawing its icon: a texture of our own, green, is
+ * given to SetTexture and read back. Returns the number of failures. */
+static int icon_test(void) {
+    static uint32_t green[16 * 16];
+    for (int i = 0; i < 16 * 16; i++) green[i] = i % 2 ? 0xFF10A020 : 0xFF808080;
+    Icon ours = { 16, 16, D3DFMT_A8R8G8B8, icon_hash(green, 64, 64, 16), "test" };
+    if (!icon_install(say, &ours)) return 1;
+    IDirect3D9 *api = Direct3DCreate9(D3D_SDK_VERSION);
+    HWND window = CreateWindowExA(0, "STATIC", "", WS_POPUP, 0, 0, 8, 8, NULL, NULL, NULL, NULL);
+    D3DPRESENT_PARAMETERS p = { 0 };
+    p.Windowed = TRUE;
+    p.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    p.hDeviceWindow = window;
+    IDirect3DDevice9 *device = NULL;
+    IDirect3D9_CreateDevice(api, 0, D3DDEVTYPE_HAL, window, D3DCREATE_SOFTWARE_VERTEXPROCESSING, &p, &device);
+    IDirect3DTexture9 *texture = NULL;
+    D3DLOCKED_RECT lock;
+    if (!device || FAILED(IDirect3DDevice9_CreateTexture(device, 16, 16, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, NULL))) return 1;
+    IDirect3DTexture9_LockRect(texture, 0, &lock, NULL, 0);
+    for (int y = 0; y < 16; y++) memcpy((uint8_t *)lock.pBits + y * lock.Pitch, green + y * 16, 64);
+    IDirect3DTexture9_UnlockRect(texture, 0);
+    int wrong = 0;
+    wrong += FAILED(IDirect3DDevice9_SetTexture(device, 0, (IDirect3DBaseTexture9 *)texture));
+    wrong += FAILED(IDirect3DDevice9_SetTexture(device, 0, (IDirect3DBaseTexture9 *)texture)); /* once only */
+    IDirect3DTexture9_LockRect(texture, 0, &lock, NULL, D3DLOCK_READONLY);
+    uint32_t grey = ((uint32_t *)lock.pBits)[0], now = ((uint32_t *)lock.pBits)[1];
+    IDirect3DTexture9_UnlockRect(texture, 0);
+    wrong += grey != 0xFF808080;
+    wrong += (now & 0xFF) != 0xA0 || (now >> 8 & 0xFF) >= 0xA0;
+    printf("icon stand-in: %08X became %08X, %d wrong\n", 0xFF10A020u, now, wrong);
+    return wrong;
+}
 
 /* A stand-in card library: the getter's first bytes, a store and a data
  * manager at the places the loader looks. Returns the number of failures. */
@@ -126,5 +164,7 @@ int main(int argc, char **argv) {
     void *input = NULL;
     HRESULT result = create ? create(GetModuleHandleA(NULL), 0x0800, &IID_A, &input, NULL) : E_FAIL;
     printf("DirectInput8Create: 0x%08lX\n", (unsigned long)result);
-    return wrong || !changed || result != S_OK || points_test();
+    int failed = points_test();
+    failed += icon_test();
+    return wrong || !changed || result != S_OK || failed;
 }

@@ -598,7 +598,7 @@ refused, and `tournament/user/list` is answered. **Not retested live.**
 ---
 
 ## Issue #9 — Replace FIFA Points with a daily currency
-**Status:** Partially Resolved: built 2026-12-04, untested in game; the icon is still green.
+**Status:** Partially Resolved: built 2026-12-04, untested in game.
 
 2026-12-03 (user): FIFA Points will be replaced by a currency of our own that
 players are given daily. Nothing built, and amounts and name are undecided.
@@ -615,11 +615,11 @@ balance before buying, so this waits on the same lookup.
 2026-12-04 (user): "Ball Points": nothing sold, a daily amount and a small
 reward per win; 2,500 when a club is first made. Chosen: 200 a day, 20 a win.
 The logo is to be the FIFA Points one tinted blue. Built: server wallet and
-prices, loader wording and balance (loader.md). Not built: the icon. It is a
+prices, loader wording, balance and icon (loader.md). The icon was the hard part. It is a
 texture inside compressed screen files (`playeridentity:22`,
 `purchaseoptionspopup:6`, `cardstoreitem:30`; the `purchaseoptionspopup:33`
-banner also reads "FIFA POINTS"), so it has to be recoloured as the game
-hands it to Direct3D 9.
+banner also reads "FIFA POINTS", and is left as it is), so it is recoloured as
+the game hands it to Direct3D 9.
 
 ---
 

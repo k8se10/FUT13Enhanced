@@ -61,3 +61,16 @@ the game's copy does.
   logged and nothing is changed.
 - Pay-with-points purchases already reach the server
   (`"currency":"POINTS"`, seen live 2026-12-03).
+
+## Ball Points icon (2026-12-04)
+
+- Copies of the icon in `cards0.big` screens: `playeridentity:22` (32x32
+  DXT5), `purchaseoptionspopup:6` (128x128 DXT5), `cardstoreitem:30` (32x32
+  A8R8G8B8). Screen archives are chunkzip-compressed, so they can't be changed
+  on the way in.
+- The game draws with Direct3D 9. `icon.c` finds `SetTexture` through a
+  throwaway device and detours it; a texture of matching size whose top level
+  matches the FNV-1a fingerprint is recoloured once (marked with private data).
+- The stand-in test passes on this machine. Not yet seen: that the game's
+  textures keep the file's bytes and are in a pool that can be locked. The log
+  says "Ball Points icon tinted (...)" for each one, or that one can't be read.
