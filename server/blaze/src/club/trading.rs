@@ -320,10 +320,6 @@ impl Club {
     /// the club's.
     pub(super) fn to_trade_pile(&mut self, item: i64) -> bool {
         let Some(card) = self.card(item) else { return false };
-        // The trade pile can't show a used-up card yet, so it stays put.
-        if super::condition::stacks(card) {
-            return false;
-        }
         if self.sales.iter().any(|s| s.item == item && s.sold == 0) {
             return true;
         }
@@ -501,12 +497,12 @@ mod tests {
         let to = |pile: &str| {
             parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"{pile}\",\"swap\":0,\"tradeId\":0}}]}}", l.trade_id)).unwrap()
         };
-        let moved = club.move_items(&to("purchased")).unwrap();
+        let moved = club.move_items(&db, &to("purchased")).unwrap();
         assert!(moved.contains("\"pile\":\"purchased\",\"success\":true"), "{moved}");
         assert_eq!((club.pending.contains(&item), club.listed_watches().count()), (true, 0));
         assert_eq!(club.in_club().count(), before);
 
-        assert!(club.move_items(&to("trade")).unwrap().contains("\"success\":true"));
+        assert!(club.move_items(&db, &to("trade")).unwrap().contains("\"success\":true"));
         let ask = format!("{{\"itemData\":{{\"id\":{}}},\"startingBid\":200,\"buyNowPrice\":500,\"duration\":3600}}", l.trade_id);
         let listed = club.market(&db, "POST", "auctionhouse", "", &ask, NOW).unwrap();
         assert_eq!(listed.body, "{\"id\":1}");
@@ -549,7 +545,7 @@ mod tests {
         assert_eq!(club.coins, 100_000 - l.buy_now);
         // On the watch list as won, not yet in the club.
         assert_eq!((club.watches[0].state, club.in_club().count()), (WON, before));
-        let moved = club.move_items(&parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
+        let moved = club.move_items(&db, &parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
         assert!(moved.contains("\"success\":true"), "{moved}");
         assert!(club.listed_watches().count() == 0 && club.in_club().count() == before + 1);
     }

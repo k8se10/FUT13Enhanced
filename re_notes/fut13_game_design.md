@@ -169,6 +169,8 @@ Balls: 14 (bronze column of the page). Managers have per-name values (about 11 t
 
 ### Store packs
 
+Superseded by `fut13_packs.md`, which is fuller.
+
 | Pack | Coins / FP | Contents | Status |
 |---|---|---|---|
 | Bronze | 400 | not found (mixed items: players, kits, crests, coaches, training) | **[C]** price [PSI snippet] [JPS] |

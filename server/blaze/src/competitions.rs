@@ -215,6 +215,8 @@ mod tests {
         CardDb {
             players,
             consumables: Vec::new(),
+            coaches: Vec::new(),
+            grades: Default::default(),
             specials: Vec::new(),
             test_cards: Vec::new(),
             totw: Vec::new(),

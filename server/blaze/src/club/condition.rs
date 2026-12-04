@@ -3,7 +3,7 @@
 //! right.
 
 use super::{CONTRACTS, Club, MANAGER_ITEM};
-use crate::cards::{CardDb, Consumable, tier};
+use crate::cards::{CardDb, tier};
 use crate::json::Value;
 
 /// The client's `injuryType` names. A one-injury healing card's `cardsubtype`
@@ -51,9 +51,10 @@ pub fn stacks(card: i64) -> bool {
     (5_001_000..5_005_000).contains(&card)
 }
 
-/// Quick sell value of a used-up card. This project's own figures.
-pub fn consumable_value(c: &Consumable) -> i64 {
-    match (tier(c.rating), c.rare) {
+/// Quick sell value of a card that isn't a player's. This project's own
+/// figures.
+pub fn item_value(rating: i64, rare: bool) -> i64 {
+    match (tier(rating), rare) {
         (0, false) => 5,
         (0, true) => 15,
         (1, false) => 15,

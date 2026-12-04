@@ -68,6 +68,10 @@ pub struct Player {
     pub attributes: [i64; 6],
 }
 
+/// The coach and physio tables, with the client's `itemType` for each.
+const COACH_TABLES: [(&str, &str); 4] =
+    [("headcoachcards", "headCoach"), ("gkcoachcards", "gkCoach"), ("physiocards", "physio"), ("fitnesscoachcards", "fitnessCoach")];
+
 /// A card that is used up: a contract, or a fitness, healing or team talk
 /// card (`fcc_contractcards`, `fcc_healingcards`).
 pub struct Consumable {
@@ -92,6 +96,10 @@ impl Consumable {
 
 pub struct CardDb {
     pub consumables: Vec<Consumable>,
+    /// Coaches and physios, each with the client's `itemType` for it.
+    pub coaches: Vec<(i64, &'static str)>,
+    /// Rating and rarity of every staff and club item.
+    pub grades: HashMap<i64, (i64, bool)>,
     pub players: Vec<Player>,
     /// Special versions of players. The id is the player's with a version in
     /// bits 24-27 (the card's `resourceId`, 0x100B3720), and `rare` holds the
@@ -409,8 +417,23 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
             .into_iter()
             .map(|[id, subtype, rating, weight, amount]| Consumable { id, subtype, rating, rare: weight > 0, amount: [amount; 3] }),
     );
+    let mut grades = HashMap::new();
+    let item_tables =
+        [("managercards", "rare"), ("fcc_kitcards", "weightrare"), ("fcc_badgecards", "weightrare"), ("fcc_stadium", "weightrare"), ("fcc_balls", "rare")];
+    for (table, rare) in item_tables {
+        grades.extend(rows(db, &meta, table, ["carddbid", "value", rare])?.into_iter().map(|[id, value, rare]| (id, (value, rare > 0))));
+    }
+    let mut coaches = Vec::new();
+    for (table, kind) in COACH_TABLES {
+        for [id, value, rare] in rows(db, &meta, table, ["carddbid", "value", "rare"])? {
+            coaches.push((id, kind));
+            grades.insert(id, (value, rare > 0));
+        }
+    }
     let out = CardDb {
         consumables,
+        coaches,
+        grades,
         specials: Vec::new(),
         test_cards: Vec::new(),
         totw: Vec::new(),
@@ -483,6 +506,8 @@ impl CardDb {
             Some("ball")
         } else if let Some(c) = self.consumable(id) {
             Some(c.kind())
+        } else if let Some(&(_, kind)) = self.coaches.iter().find(|c| c.0 == id) {
+            Some(kind)
         } else {
             None
         }
@@ -607,7 +632,7 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { consumables: Vec::new(), specials: Vec::new(), test_cards: Vec::new(), totw: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
+        CardDb { consumables: Vec::new(), coaches: Vec::new(), grades: Default::default(), specials: Vec::new(), test_cards: Vec::new(), totw: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
     }
 
     #[test]

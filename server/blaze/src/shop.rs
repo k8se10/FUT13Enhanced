@@ -5,29 +5,41 @@
 //! `displayGroup.value` (0x10030090); names come from
 //! `packs/loc/storepackdescriptions.<lang>.xml`, read by 0x1015AD20.
 //!
-//! Which packs exist follows FUT 13 (re_notes/fut13_game_design.md, "Store
-//! packs"). Its prices are known for Bronze, Gold, Premium Gold, Premium Gold
-//! Jumbo (24 items, 7 rare), Gold Players Premium (3 rare), Mega (30 items)
-//! and Jumbo Rare Players; the other prices and counts are taken from later
-//! games or are this project's own. The "Players" packs hold only
-//! players; the others are half players, half contracts, fitness, healing and
-//! team talk cards, in this project's own proportions.
+//! Which packs exist, their sizes, rare counts and contents are FUT 13's
+//! (re_notes/fut13_packs.md). The odds are not: EA never published them, so
+//! how a slot is filled follows that file's reconstruction, which is an
+//! estimate.
 
 use crate::cards::{CardDb, Player};
 
+/// What a pack's slots can hold.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Holds {
+    /// Players, consumables, staff and club items, slot by slot.
+    Mixed,
+    Players,
+    Consumables,
+    Contracts,
+    /// Eleven players and a manager, sold once.
+    Team,
+    /// This project's own packs for looking at cards.
+    Test,
+}
+
 pub struct Pack {
-    /// Stored by the client as 16 bits; id 20 is treated specially.
+    /// The game's own id for the pack. Stored by the client as 16 bits; id 20
+    /// is treated specially.
     pub id: i64,
     /// One of the client's category keys (0x1002A800).
     pub category: &'static str,
     pub name: &'static str,
     pub text: &'static str,
     pub coins: i64,
+    pub holds: Holds,
     ratings: (i64, i64),
     size: usize,
+    /// How many of its slots are guaranteed rare.
     rares: usize,
-    /// Half of it is cards that are used up.
-    mixed: bool,
     /// The pack's artwork. The install has a background and an icon for 1-6,
     /// but the player picture on the pack only for 1-4: above that the game
     /// draws "not found".
@@ -100,6 +112,7 @@ fn weight(rating: i64) -> u64 {
 const BRONZE: (i64, i64) = (0, 64);
 const SILVER: (i64, i64) = (65, 74);
 const GOLD: (i64, i64) = (75, 99);
+const ANY: (i64, i64) = (0, 99);
 
 /// Packs for looking at every card, in the store only while
 /// `server/data/test_packs.txt` exists.
@@ -113,34 +126,65 @@ pub fn test_packs_enabled() -> bool {
 
 impl Pack {
     pub fn is_test(&self) -> bool {
-        self.id == TEST_PLAYERS || self.id == TEST_ITEMS
+        self.holds == Holds::Test
+    }
+
+    /// Sold only once to a club.
+    pub fn once(&self) -> bool {
+        self.holds == Holds::Team
     }
 }
 
-/// In store order: by category, then by price. Ids stay with their packs.
+macro_rules! pack {
+    ($id:expr, $category:literal, $name:literal, $text:literal, $coins:literal, $holds:ident, $ratings:ident, $size:literal, $rares:literal, $art:literal) => {
+        Pack { id: $id, category: $category, name: $name, text: $text, coins: $coins, holds: Holds::$holds, ratings: $ratings, size: $size, rares: $rares, art: $art }
+    };
+}
+
+/// In store order: by category, then by price. Prices are FUT 13's where
+/// re_notes/fut13_packs.md has them; the others are this project's own.
 pub const PACKS: &[Pack] = &[
-    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze items, 1 rare", coins: 400, ratings: BRONZE, size: 12, rares: 1, mixed: true, art: 1 },
-    Pack { id: 5, category: "bronze", name: "Premium Bronze Pack", text: "12 bronze items, 3 rare", coins: 750, ratings: BRONZE, size: 12, rares: 3, mixed: true, art: 1 },
-    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver items, 1 rare", coins: 2500, ratings: SILVER, size: 12, rares: 1, mixed: true, art: 2 },
-    Pack { id: 6, category: "silver", name: "Premium Silver Pack", text: "12 silver items, 3 rare", coins: 3750, ratings: SILVER, size: 12, rares: 3, mixed: true, art: 2 },
-    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold items, 1 rare", coins: 5000, ratings: GOLD, size: 12, rares: 1, mixed: true, art: 3 },
-    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold items, 3 rare", coins: 7500, ratings: GOLD, size: 12, rares: 3, mixed: true, art: 4 },
-    Pack { id: 7, category: "special", name: "Silver Players Premium Pack", text: "12 silver players, all rare", coins: 15000, ratings: SILVER, size: 12, rares: 12, mixed: false, art: 2 },
-    Pack { id: 8, category: "special", name: "Jumbo Premium Gold Pack", text: "24 gold items, 7 rare", coins: 15000, ratings: GOLD, size: 24, rares: 7, mixed: true, art: 4 },
-    Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, mixed: false, art: 4 },
-    Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold items, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, mixed: true, art: 4 },
-    Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, mixed: false, art: 4 },
-    Pack { id: TEST_PLAYERS, category: "special", name: "Test: Every Player Card", text: "One card of every design, for testing", coins: 1, ratings: GOLD, size: 19, rares: 19, mixed: false, art: 4 },
-    Pack { id: TEST_ITEMS, category: "special", name: "Test: Staff And Club Items", text: "A manager, kits, badge, stadium and ball, for testing", coins: 1, ratings: GOLD, size: 6, rares: 6, mixed: false, art: 4 },
+    pack!(803, "bronze", "Bronze Contracts Pack", "4 bronze contracts", 150, Contracts, BRONZE, 4, 0, 1),
+    pack!(101, "bronze", "Bronze Pack", "12 bronze items, 1 rare", 400, Mixed, BRONZE, 12, 1, 1),
+    pack!(103, "bronze", "Premium Bronze Pack", "12 bronze items, 3 rare", 750, Mixed, BRONZE, 12, 3, 1),
+    pack!(102, "bronze", "Jumbo Bronze Pack", "24 bronze items, 3 rare", 800, Mixed, BRONZE, 24, 3, 1),
+    pack!(508, "bronze", "Bronze Players Pack", "12 bronze players, 1 rare", 900, Players, BRONZE, 12, 1, 1),
+    pack!(105, "bronze", "Premium Bronze Jumbo Pack", "24 bronze items, 7 rare", 1500, Mixed, BRONZE, 24, 7, 1),
+    pack!(804, "silver", "Silver Contracts Pack", "4 silver contracts", 300, Contracts, SILVER, 4, 0, 2),
+    pack!(201, "silver", "Silver Pack", "12 silver items, 1 rare", 2500, Mixed, SILVER, 12, 1, 2),
+    pack!(203, "silver", "Premium Silver Pack", "12 silver items, 3 rare", 3750, Mixed, SILVER, 12, 3, 2),
+    pack!(504, "silver", "Silver Players Pack", "12 silver players, 1 rare", 4500, Players, SILVER, 12, 1, 2),
+    pack!(202, "silver", "Jumbo Silver Pack", "24 silver items, 3 rare", 5000, Mixed, SILVER, 24, 3, 2),
+    pack!(205, "silver", "Premium Silver Jumbo Pack", "24 silver items, 7 rare", 7500, Mixed, SILVER, 24, 7, 2),
+    pack!(805, "gold", "Gold Contracts Pack", "4 gold contracts", 600, Contracts, GOLD, 4, 0, 3),
+    pack!(301, "gold", "Gold Pack", "12 gold items, 1 rare", 5000, Mixed, GOLD, 12, 1, 3),
+    pack!(304, "gold", "Premium Gold Pack", "12 gold items, 3 rare", 7500, Mixed, GOLD, 12, 3, 4),
+    pack!(302, "gold", "Jumbo Gold Pack", "24 gold items, 3 rare", 10000, Mixed, GOLD, 24, 3, 3),
+    pack!(500, "gold", "Gold Players Pack", "12 gold players, 1 rare", 12000, Players, GOLD, 12, 1, 3),
+    pack!(806, "special", "Mixed Contracts Pack", "4 contracts of any quality", 400, Contracts, ANY, 4, 0, 3),
+    pack!(509, "special", "Bronze Players Premium Pack", "12 bronze players, 3 rare", 1800, Players, BRONZE, 12, 3, 1),
+    pack!(400, "special", "Consumables Pack", "12 consumables, 1 rare", 3000, Consumables, ANY, 12, 1, 3),
+    pack!(506, "special", "Silver Players Premium Pack", "12 silver players, 3 rare", 8500, Players, SILVER, 12, 3, 2),
+    pack!(306, "special", "Premium Gold Jumbo Pack", "24 gold items, 7 rare", 15000, Mixed, GOLD, 24, 7, 4),
+    pack!(401, "special", "Silver Upgrade Pack", "11 silver players and a manager, once only", 15000, Team, SILVER, 12, 0, 2),
+    pack!(402, "special", "Rare Consumables Pack", "12 gold consumables, all rare", 20000, Consumables, GOLD, 12, 12, 4),
+    pack!(502, "special", "Gold Players Premium Pack", "12 gold players, 3 rare", 25000, Players, GOLD, 12, 3, 4),
+    pack!(403, "special", "Rare Gold Pack", "12 gold items, all rare", 25000, Mixed, GOLD, 12, 12, 4),
+    pack!(407, "special", "Gold Upgrade Pack", "11 gold players and a manager, once only", 30000, Team, GOLD, 12, 0, 4),
+    pack!(404, "special", "Mega Pack", "30 gold items, 18 rare", 35000, Mixed, GOLD, 30, 18, 4),
+    pack!(405, "special", "Rare Players Pack", "12 gold players, all rare", 50000, Players, GOLD, 12, 12, 4),
+    pack!(406, "special", "Jumbo Rare Players Pack", "24 gold players, all rare", 100000, Players, GOLD, 24, 24, 4),
+    pack!(TEST_PLAYERS, "special", "Test: Every Player Card", "One card of every design, for testing", 1, Test, GOLD, 19, 19, 4),
+    pack!(TEST_ITEMS, "special", "Test: Staff And Club Items", "A manager, kits, badge, stadium and ball, for testing", 1, Test, GOLD, 6, 6, 4),
 ];
 
 const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold"), ("special", "Special Offers")];
 
 /// `GET store/purchasegroup` (`FutStoreGetPackTypesServerResponse`).
-pub fn pack_types(now: u64, tests: bool) -> String {
+pub fn pack_types(now: u64, tests: bool, bought: &[i64]) -> String {
     let packs: Vec<String> = PACKS
         .iter()
-        .filter(|p| tests || !p.is_test())
+        .filter(|p| (tests || !p.is_test()) && !(p.once() && bought.contains(&p.id)))
         .zip(1..)
         .map(|(p, place)| {
             // Categories are listed by their priority.
@@ -148,9 +192,9 @@ pub fn pack_types(now: u64, tests: bool) -> String {
             // The card tier inside, which for a special offer isn't its
             // category.
             let tier = match p.ratings {
-                GOLD => "gold",
+                BRONZE => "bronze",
                 SILVER => "silver",
-                _ => "bronze",
+                _ => "gold",
             };
             let money = |name: &str, v: i64| format!("{{\"name\":\"{name}\",\"funds\":{v},\"finalFunds\":{v}}}");
             // FIFA Points are free. The balance the store shows is the Origin
@@ -214,74 +258,191 @@ fn test_items(db: &CardDb) -> Vec<i64> {
     items.into_iter().flatten().collect()
 }
 
-/// What a used-up slot holds: each kind's share, by `cardsubtype`. This
-/// project's own figures.
-const CONSUMABLE_SHARES: &[(&[i64], u64)] =
-    &[(&[201], 45), (&[202], 5), (&[219, 220], 25), (&[211, 212, 213, 214, 215, 216, 217, 218], 15), (&[221, 222], 10)];
-
-/// A contract, fitness, healing or team talk card of the pack's tier: the kind
-/// first, then a card of it, rare if the slot is. A pack can hold several of
-/// the same one.
-fn draw_consumable(db: &CardDb, (low, high): (i64, i64), rare: bool, kind_roll: u64, card_roll: u64) -> Option<i64> {
-    let fits = |subtypes: &[i64]| {
-        let all: Vec<&crate::cards::Consumable> =
-            db.consumables.iter().filter(|c| subtypes.contains(&c.subtype) && (low..=high).contains(&c.rating)).collect();
-        let wanted: Vec<&crate::cards::Consumable> = all.iter().copied().filter(|c| c.rare == rare).collect();
-        if wanted.is_empty() { all } else { wanted }
-    };
-    let present: Vec<(Vec<&crate::cards::Consumable>, u64)> =
-        CONSUMABLE_SHARES.iter().map(|&(subtypes, share)| (fits(subtypes), share)).filter(|(cards, _)| !cards.is_empty()).collect();
-    let mut left = kind_roll.checked_rem(present.iter().map(|(_, share)| share).sum())?;
-    for (cards, share) in present {
-        match left.checked_sub(share) {
-            Some(rest) => left = rest,
-            None => return cards.get((card_roll % cards.len() as u64) as usize).map(|c| c.id),
-        }
-    }
-    None
+/// The four things a mixed pack's slot can be.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Category {
+    Player,
+    Consumable,
+    Staff,
+    ClubItem,
 }
 
-/// The cards of one opened pack. A pack never holds the same card twice, but
-/// it can hold one the club already has: a duplicate.
+/// What a slot of a mixed pack holds, in shares (re_notes/fut13_packs.md,
+/// an estimate).
+const COMMON_SLOT: &[(Category, u64)] =
+    &[(Category::Player, 35), (Category::Consumable, 45), (Category::Staff, 5), (Category::ClubItem, 15)];
+/// A rare slot is a player half the time; the rest keeps the shares above.
+const RARE_SLOT: &[(Category, u64)] =
+    &[(Category::Player, 65), (Category::Consumable, 45), (Category::Staff, 5), (Category::ClubItem, 15)];
+
+/// How often a gold player falls in each rating band, in thousandths (the same
+/// file's estimate). Within a band `weight` decides.
+const GOLD_BANDS: &[((i64, i64), u64)] =
+    &[((75, 79), 650), ((80, 82), 230), ((83, 84), 80), ((85, 86), 25), ((87, 89), 10), ((90, 99), 5)];
+
+/// Kinds of consumable, by `cardsubtype`; of staff and club item, by
+/// `itemType`. This project's own shares. A kind with no card of the slot's
+/// tier and rarity is left out.
+const CONSUMABLE_SHARES: &[(&[i64], u64)] =
+    &[(&[201], 45), (&[202], 5), (&[219, 220], 25), (&[211, 212, 213, 214, 215, 216, 217, 218], 15), (&[221, 222], 10)];
+const CONTRACT_SHARES: &[(&[i64], u64)] = &[(&[201], 85), (&[202], 15)];
+const STAFF_SHARES: &[(&str, u64)] = &[("manager", 60), ("headCoach", 10), ("gkCoach", 10), ("physio", 10), ("fitnessCoach", 10)];
+const CLUB_ITEM_SHARES: &[(&str, u64)] = &[("kit", 45), ("custom", 33), ("stadium", 10), ("ball", 12)];
+
+/// An upgrade pack's eleven: a keeper, four defenders, four midfielders and
+/// two attackers.
+const TEAM_LINES: [u8; 11] = [0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3];
+
+/// xorshift: the picks only need to look random.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+}
+
+/// One of `options`, each as likely as its share says.
+fn pick<T: Copy>(options: &[(T, u64)], roll: u64) -> Option<T> {
+    let mut left = roll.checked_rem(options.iter().map(|(_, share)| share).sum())?;
+    options.iter().find_map(|&(option, share)| match left.checked_sub(share) {
+        Some(rest) => {
+            left = rest;
+            None
+        }
+        None => Some(option),
+    })
+}
+
+/// An ordinary player of the tier from `pool`; gold ones by rating band first.
+fn draw_rated<'a>(pool: &[&'a Player], ratings: (i64, i64), dice: &mut Dice) -> Option<&'a Player> {
+    if ratings == GOLD {
+        let present: Vec<((i64, i64), u64)> = GOLD_BANDS
+            .iter()
+            .copied()
+            .filter(|&((low, high), _)| pool.iter().any(|p| (low..=high).contains(&p.rating)))
+            .collect();
+        if let Some((low, high)) = pick(&present, dice.roll()) {
+            let band: Vec<&Player> = pool.iter().copied().filter(|p| (low..=high).contains(&p.rating)).collect();
+            return draw(&band, weight, dice.roll());
+        }
+    }
+    draw(pool, weight, dice.roll())
+}
+
+/// A player the pack doesn't hold yet. `rare` None takes either kind, and so
+/// does a pool that has none of the kind wanted.
+fn draw_player(db: &CardDb, ratings: (i64, i64), rare: Option<bool>, line: Option<u8>, taken: &[i64], dice: &mut Dice) -> Option<i64> {
+    let fits = |p: &&Player| {
+        (ratings.0..=ratings.1).contains(&p.rating)
+            && !taken.contains(&p.id)
+            && line.is_none_or(|l| crate::cards::line(p.position) == l)
+    };
+    let mut pool: Vec<&Player> = db.players.iter().filter(fits).filter(|p| rare.is_none_or(|r| (p.rare != 0) == r)).collect();
+    if pool.is_empty() {
+        pool = db.players.iter().filter(fits).collect();
+    }
+    draw_rated(&pool, ratings, dice).map(|p| p.id)
+}
+
+/// A consumable: the kind first, then a card of it. A pack can hold several of
+/// the same one.
+fn draw_consumable(db: &CardDb, shares: &[(&[i64], u64)], (low, high): (i64, i64), rare: Option<bool>, dice: &mut Dice) -> Option<i64> {
+    let fits = |c: &&crate::cards::Consumable| (low..=high).contains(&c.rating) && rare.is_none_or(|r| c.rare == r);
+    let present: Vec<(&[i64], u64)> = shares
+        .iter()
+        .copied()
+        .filter(|(subtypes, _)| db.consumables.iter().filter(fits).any(|c| subtypes.contains(&c.subtype)))
+        .collect();
+    let subtypes = pick(&present, dice.roll())?;
+    let cards: Vec<i64> = db.consumables.iter().filter(fits).filter(|c| subtypes.contains(&c.subtype)).map(|c| c.id).collect();
+    cards.get(dice.roll().checked_rem(cards.len() as u64)? as usize).copied()
+}
+
+/// The ids of one kind of staff or club item.
+fn of_kind(db: &CardDb, kind: &str) -> Vec<i64> {
+    match kind {
+        "manager" => db.managers.iter().map(|m| m.0).collect(),
+        "kit" => db.kits.iter().map(|k| k.0).collect(),
+        "custom" => db.badges.clone(),
+        "stadium" => db.stadiums.clone(),
+        "ball" => db.balls.clone(),
+        coach => db.coaches.iter().filter(|c| c.1 == coach).map(|c| c.0).collect(),
+    }
+}
+
+/// A staff or club item the pack doesn't hold yet.
+fn draw_graded(db: &CardDb, shares: &[(&str, u64)], (low, high): (i64, i64), rare: Option<bool>, taken: &[i64], dice: &mut Dice) -> Option<i64> {
+    let fits = |id: &i64| {
+        !taken.contains(id) && db.grades.get(id).is_some_and(|&(value, r)| (low..=high).contains(&value) && rare.is_none_or(|w| r == w))
+    };
+    let present: Vec<(&str, u64)> = shares.iter().copied().filter(|(kind, _)| of_kind(db, kind).iter().any(fits)).collect();
+    let kind = pick(&present, dice.roll())?;
+    let cards: Vec<i64> = of_kind(db, kind).into_iter().filter(fits).collect();
+    cards.get(dice.roll().checked_rem(cards.len() as u64)? as usize).copied()
+}
+
+/// An upgrade pack: eleven players and a manager of its tier.
+fn team(db: &CardDb, pack: &Pack, dice: &mut Dice) -> Vec<i64> {
+    let mut out = Vec::with_capacity(pack.size);
+    for line in TEAM_LINES {
+        let player = draw_player(db, pack.ratings, None, Some(line), &out, dice)
+            .or_else(|| draw_player(db, pack.ratings, None, None, &out, dice));
+        out.extend(player);
+    }
+    out.extend(draw_graded(db, &[("manager", 1)], pack.ratings, None, &out, dice));
+    out
+}
+
+/// The cards of one opened pack, the guaranteed rares first. A pack never
+/// holds the same player, staff or club card twice, but it can hold one the
+/// club already has: a duplicate.
 pub fn open(db: &CardDb, pack: &Pack, seed: u64) -> Vec<i64> {
-    match pack.id {
-        TEST_PLAYERS => return test_players(db),
-        TEST_ITEMS => return test_items(db),
+    let mut dice = Dice(seed);
+    match pack.holds {
+        Holds::Test if pack.id == TEST_PLAYERS => return test_players(db),
+        Holds::Test => return test_items(db),
+        Holds::Team => return team(db, pack, &mut dice),
         _ => {}
     }
     let mut out: Vec<i64> = Vec::with_capacity(pack.size);
-    let mut state = seed;
-    // Players first, and so the pack's rares go to them first.
-    let players = if pack.mixed && !db.consumables.is_empty() { pack.size.div_ceil(2) } else { pack.size };
     for i in 0..pack.size {
-        let rare = i64::from(i < pack.rares);
-        let fresh = |p: &&Player| !out.contains(&p.id);
-        let tier = |p: &&Player| (pack.ratings.0..=pack.ratings.1).contains(&p.rating);
-        let mut pool: Vec<&Player> = db.players.iter().filter(tier).filter(|p| p.rare == rare).filter(fresh).collect();
-        if pool.is_empty() {
-            pool = db.players.iter().filter(tier).filter(fresh).collect();
-        }
-        // xorshift: the picks only need to look random.
-        let mut roll = || {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            state
-        };
-        if i >= players
-            && let Some(card) = draw_consumable(db, pack.ratings, rare == 1, roll(), roll())
-        {
-            out.push(card);
-            continue;
-        }
-        if rare == 1 && roll().is_multiple_of(SPECIAL_ODDS) {
-            let specials: Vec<&Player> = db.specials.iter().filter(tier).filter(fresh).collect();
-            if let Some(won) = draw_special(&specials, roll(), roll()) {
+        let rare = i < pack.rares;
+        // A rare slot of a pack with players can be a special card.
+        if rare && matches!(pack.holds, Holds::Mixed | Holds::Players) && dice.roll().is_multiple_of(SPECIAL_ODDS) {
+            let specials: Vec<&Player> = db
+                .specials
+                .iter()
+                .filter(|p| (pack.ratings.0..=pack.ratings.1).contains(&p.rating) && !out.contains(&p.id))
+                .collect();
+            let (kind_roll, card_roll) = (dice.roll(), dice.roll());
+            if let Some(won) = draw_special(&specials, kind_roll, card_roll) {
                 out.push(won.id);
                 continue;
             }
         }
-        out.extend(draw(&pool, weight, roll()).map(|p| p.id));
+        let wanted = Some(rare);
+        let card = match pack.holds {
+            Holds::Mixed => {
+                let category = pick(if rare { RARE_SLOT } else { COMMON_SLOT }, dice.roll()).unwrap_or(Category::Player);
+                let item = match category {
+                    Category::Player => None,
+                    Category::Consumable => draw_consumable(db, CONSUMABLE_SHARES, pack.ratings, wanted, &mut dice),
+                    Category::Staff => draw_graded(db, STAFF_SHARES, pack.ratings, wanted, &out, &mut dice),
+                    Category::ClubItem => draw_graded(db, CLUB_ITEM_SHARES, pack.ratings, wanted, &out, &mut dice),
+                };
+                item.or_else(|| draw_player(db, pack.ratings, wanted, None, &out, &mut dice))
+            }
+            // A contracts pack promises no rare: any of its tier.
+            Holds::Contracts => draw_consumable(db, CONTRACT_SHARES, pack.ratings, None, &mut dice),
+            Holds::Consumables => draw_consumable(db, CONSUMABLE_SHARES, pack.ratings, wanted, &mut dice)
+                .or_else(|| draw_consumable(db, CONSUMABLE_SHARES, pack.ratings, None, &mut dice)),
+            _ => draw_player(db, pack.ratings, wanted, None, &out, &mut dice),
+        };
+        out.extend(card);
     }
     out
 }
@@ -311,6 +472,8 @@ mod tests {
             .collect();
         let db = CardDb {
             consumables: Vec::new(),
+            coaches: Vec::new(),
+            grades: Default::default(),
             specials: Vec::new(),
             test_cards: Vec::new(),
             totw: Vec::new(),
@@ -323,16 +486,16 @@ mod tests {
             stadiums: Vec::new(),
             leagues: Default::default(),
         };
-        let pack = by_id(3);
+        let pack = by_id(301);
         let mut top = 0;
         for seed in 1..=500u64 {
             let won = open(&db, pack, seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
             assert_eq!(won.len(), 12);
             top += won.iter().filter(|&&id| id > 100).count();
         }
-        // Equal numbers, weights 100 to 7: about 7% of draws, not 50%.
-        let share = top * 100 / (500 * 12);
-        assert!((4..=10).contains(&share), "{share}%");
+        // Equal numbers, bands 650 to 5: under 1 draw in 100, not 1 in 2.
+        let share = top * 1000 / (500 * 12);
+        assert!((2..=15).contains(&share), "{share} in 1000");
         assert!((75..99).all(|r| weight(r + 1) <= weight(r) && weight(r + 1) > 0));
     }
 
@@ -358,6 +521,8 @@ mod tests {
         let db = CardDb {
             players: (1..=200).map(|id| card(id, 76, i64::from(id <= 100))).collect(),
             consumables: Vec::new(),
+            coaches: Vec::new(),
+            grades: Default::default(),
             specials: vec![card(1 << 24 | 1, 97, 11)],
             test_cards: Vec::new(),
             totw: Vec::new(),
@@ -375,10 +540,10 @@ mod tests {
                 .count()
         };
         // Premium Gold, three rare slots at 1 in 100: about 90 of 3000 packs.
-        let premium = found(by_id(4));
+        let premium = found(by_id(304));
         assert!((60..=125).contains(&premium), "{premium}");
         // Never from a pack whose tier has no special.
-        assert_eq!(found(by_id(1)), 0);
+        assert_eq!(found(by_id(101)), 0);
     }
 
     #[test]
@@ -411,39 +576,128 @@ mod tests {
     fn every_pack_has_a_category_and_names() {
         let text = descriptions();
         for p in PACKS {
-            assert!(p.id != 20 && (1..=4).contains(&p.art) && p.rares <= p.size && p.size <= 30);
+            assert!(p.id != 20 && p.id < 65_536 && (1..=4).contains(&p.art) && p.rares <= p.size && p.size <= 30);
             assert_eq!(PACKS.iter().filter(|o| o.id == p.id).count(), 1);
             assert!(CATEGORIES.iter().any(|(k, _)| *k == p.category));
             assert!(text.contains(&format!("FUT_STORE_PACK_{}_NAME", p.id)));
         }
-        let types = pack_types(1, true);
-        assert_eq!(pack_types(1, false).matches("\"displayGroup\":").count(), PACKS.len() - 2);
+        let types = pack_types(1, true, &[]);
+        assert_eq!(pack_types(1, false, &[]).matches("\"displayGroup\":").count(), PACKS.len() - 2);
+        // An upgrade pack leaves the store once bought.
+        assert_eq!(pack_types(1, false, &[401, 301]).matches("\"displayGroup\":").count(), PACKS.len() - 3);
         assert_eq!(types.matches("\"displayGroup\":").count(), PACKS.len());
         assert_eq!(types.matches("{\"name\":\"points\",\"funds\":0,\"finalFunds\":0}").count(), PACKS.len());
     }
 
-    #[test]
-    fn mixed_packs_are_half_used_up_cards() {
-        let player = |id| Player { id, name: String::new(), nation: 1, rating: 80, position: 25, team: 1, rare: 0, attributes: [50; 6] };
-        let card = |id, subtype, rare| crate::cards::Consumable { id, subtype, rating: 80, rare, amount: [1; 3] };
-        let db = CardDb {
-            consumables: vec![card(5_001_001, 201, false), card(5_002_001, 219, false), card(5_001_005, 201, true)],
-            specials: Vec::new(),
-            test_cards: Vec::new(),
-            totw: Vec::new(),
-            players: (1..40).map(player).collect(),
-            managers: Vec::new(),
-            starter_manager: 0,
-            balls: Vec::new(),
-            kits: Vec::new(),
-            badges: Vec::new(),
-            stadiums: Vec::new(),
-            leagues: Default::default(),
+    /// A small database with every kind of card in every tier and rarity.
+    fn full() -> CardDb {
+        let mut db = crate::club::tests::fake();
+        db.players.clear();
+        db.consumables.clear();
+        db.coaches.clear();
+        db.grades.clear();
+        db.managers.clear();
+        db.kits.clear();
+        db.badges.clear();
+        db.stadiums.clear();
+        db.balls.clear();
+        db.specials.clear();
+        let mut next = 0;
+        let mut id = || {
+            next += 1;
+            next
         };
-        let won = open(&db, by_id(3), 12345);
-        assert_eq!(won.len(), 12);
-        assert_eq!(won.iter().filter(|&&c| c >= 5_000_000).count(), 6);
-        // The "Players" packs stay players only.
-        assert!(open(&db, by_id(9), 12345).iter().all(|&c| c < 5_000_000));
+        for rating in [60, 70, 80] {
+            for rare in [false, true] {
+                for n in 0..40 {
+                    db.players.push(Player {
+                        id: id(),
+                        name: String::new(),
+                        nation: 1,
+                        rating,
+                        position: [0, 5, 14, 25][n % 4],
+                        team: 1,
+                        rare: i64::from(rare),
+                        attributes: [50; 6],
+                    });
+                }
+                for subtype in [201, 202, 219, 220, 211, 221] {
+                    db.consumables.push(crate::cards::Consumable { id: 5_000_000 + id(), subtype, rating, rare, amount: [1; 3] });
+                }
+                for n in 0..30 {
+                    let card = 6_000_000 + id();
+                    db.grades.insert(card, (rating, rare));
+                    match n % 6 {
+                        0 => db.managers.push((card, 1)),
+                        1 => db.coaches.push((card, "physio")),
+                        2 => db.kits.push((card, 2, 1)),
+                        3 => db.badges.push(card),
+                        4 => db.stadiums.push(card),
+                        _ => db.balls.push(card),
+                    }
+                }
+            }
+        }
+        db
+    }
+
+    #[test]
+    fn every_pack_keeps_its_size_tier_rares_and_contents() {
+        let db = full();
+        let facts = |id: i64| -> (i64, bool, &str) {
+            if let Some(p) = db.player(id) {
+                (p.rating, p.rare != 0, "player")
+            } else if let Some(c) = db.consumable(id) {
+                (c.rating, c.rare, c.kind())
+            } else {
+                let &(rating, rare) = db.grades.get(&id).unwrap();
+                (rating, rare, db.item_kind(id).unwrap())
+            }
+        };
+        for pack in PACKS.iter().filter(|p| !p.is_test()) {
+            for seed in 1..=60u64 {
+                let won = open(&db, pack, seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+                assert_eq!(won.len(), pack.size, "{}", pack.name);
+                let cards: Vec<(i64, bool, &str)> = won.iter().map(|&c| facts(c)).collect();
+                assert!(cards.iter().all(|c| (pack.ratings.0..=pack.ratings.1).contains(&c.0)), "{}", pack.name);
+                // A contracts or upgrade pack draws either rarity.
+                if matches!(pack.holds, Holds::Mixed | Holds::Players | Holds::Consumables) {
+                    assert_eq!(cards.iter().filter(|c| c.1).count(), pack.rares, "{}", pack.name);
+                }
+                let players = cards.iter().filter(|c| c.2 == "player").count();
+                match pack.holds {
+                    Holds::Players => assert_eq!(players, pack.size),
+                    Holds::Consumables => assert_eq!(players, 0),
+                    Holds::Contracts => assert!(cards.iter().all(|c| c.2 == "contract")),
+                    Holds::Team => {
+                        assert_eq!(players, 11);
+                        assert_eq!(cards.iter().filter(|c| c.2 == "manager").count(), 1);
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn mixed_packs_follow_the_slot_shares() {
+        let db = full();
+        let (mut players, mut consumables, mut staff, mut club) = (0, 0, 0, 0);
+        for seed in 1..=2000u64 {
+            for card in open(&db, by_id(301), seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1) {
+                match db.item_kind(card) {
+                    _ if db.player(card).is_some() => players += 1,
+                    Some("contract" | "health") => consumables += 1,
+                    Some("manager" | "physio") => staff += 1,
+                    _ => club += 1,
+                }
+            }
+        }
+        let share = |n: usize| n * 100 / (2000 * 12);
+        // 35, 45, 5 and 15 in a common slot; the one rare slot nudges players up.
+        assert!((34..=39).contains(&share(players)), "{}", share(players));
+        assert!((42..=47).contains(&share(consumables)), "{}", share(consumables));
+        assert!((3..=7).contains(&share(staff)), "{}", share(staff));
+        assert!((12..=17).contains(&share(club)), "{}", share(club));
     }
 }

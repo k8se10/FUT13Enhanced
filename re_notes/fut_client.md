@@ -609,3 +609,6 @@ reply's `gameModeAward.coins`. The values of `matchDifficulty` are not seen.
   or changes. The server takes 1-99 as new values.
 - Not yet served: training, position and formation cards, staff cards, and
   consumables in the trade pile or market.
+
+**Update (2026-12-04):** the server now gives a consumables pile size of 50 (the
+figure a contemporary FIFA 13 guide states), not 60.

@@ -42,7 +42,7 @@ const WATCH_LIST: i64 = 30;
 /// Pile key 3. With it unsent the game shows Consumables "FULL!" at none
 /// owned; that 3 is the consumables pile is inferred from that. The size is
 /// this project's own.
-const CONSUMABLES: i64 = 60;
+const CONSUMABLES: i64 = 50;
 
 /// Unique item ids: players from here by their place in `Club::cards`, then
 /// the manager and the five active club items, far above any player's.
@@ -110,6 +110,8 @@ pub struct Club {
     /// Team of the Week challenge: the rotation being played (0 if none) and
     /// the last one whose prize was paid.
     pub totw: [i64; 2],
+    /// Once-only packs already bought.
+    pub upgrades: Vec<i64>,
     /// Contracts, fitness and the rest of each card that differs from a new
     /// one, by item id.
     pub conditions: std::collections::BTreeMap<i64, Condition>,
@@ -299,6 +301,7 @@ impl Club {
             fixture: [0; 3],
             totw: [0; 2],
             conditions: Default::default(),
+            upgrades: Vec::new(),
         }
     }
 
@@ -315,7 +318,9 @@ impl Club {
             })
             .collect();
         let conditions: String = self.conditions.iter().map(|(&item, c)| c.line(item)).collect();
-        let trades: String = self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).chain([conditions]).collect();
+        let upgrades: String = self.upgrades.iter().map(|id| format!("upgrade={id}\n")).collect();
+        let trades: String =
+            self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).chain([conditions, upgrades]).collect();
         format!(
             "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\n{others}{trades}",
             self.name,
@@ -383,6 +388,7 @@ impl Club {
             fixture: list("fixture").and_then(|v| v.try_into().ok()).unwrap_or([0; 3]),
             totw: list("totw").and_then(|v| v.try_into().ok()).unwrap_or([0; 2]),
             conditions: text.lines().filter_map(|l| Condition::parse(l.strip_prefix("cond=")?)).collect(),
+            upgrades: text.lines().filter_map(|l| l.strip_prefix("upgrade=")?.parse().ok()).collect(),
         })
     }
 
@@ -424,11 +430,17 @@ impl Club {
     fn buy(&mut self, db: &CardDb, request: &Value, seed: u64) -> Option<String> {
         let id = request.get("packId")?.int()?;
         let pack = shop::PACKS.iter().find(|p| p.id == id && (!p.is_test() || shop::test_packs_enabled()))?;
+        if pack.once() && self.upgrades.contains(&id) {
+            return None;
+        }
         if request.get("currency").and_then(Value::str).is_none_or(|c| c == "COINS") {
             if self.coins < pack.coins {
                 return None;
             }
             self.coins -= pack.coins;
+        }
+        if pack.once() {
+            self.upgrades.push(id);
         }
         let first = self.cards.len();
         let won = shop::open(db, pack, seed | 1);
@@ -485,7 +497,7 @@ impl Club {
     /// Move items (request built by 0x100CA0D0, reply parser 0x100CA420)
     /// to the club or the trade pile. A refused move gives the one reason
     /// the client knows.
-    fn move_items(&mut self, request: &Value) -> Option<String> {
+    fn move_items(&mut self, db: &CardDb, request: &Value) -> Option<String> {
         let results: Vec<String> = request
             .get("itemData")?
             .items()
@@ -499,6 +511,8 @@ impl Club {
                 let duplicate = self.duplicate_of(item);
                 let swap = entry.get("swap").and_then(Value::int).unwrap_or(0) != 0;
                 let ok = match pile {
+                    // The consumables pile holds so many.
+                    "club" if self.consumables_full(item) => false,
                     // A card on sale stays where it is until the auction ends.
                     "club" if self.card(item).is_some() && !self.on_sale(item) => match duplicate {
                         Some(old) if swap && self.in_club().any(|o| o == old) => {
@@ -513,7 +527,9 @@ impl Club {
                             true
                         }
                     },
-                    "trade" => self.to_trade_pile(item),
+                    // The trade pile can only show players so far, so
+                    // anything else stays where it is.
+                    "trade" if self.card(item).is_some_and(|c| db.player(c).is_some()) => self.to_trade_pile(item),
                     // Back to the new items: where the game puts a card it
                     // has just bought.
                     "purchased" if self.card(item).is_some() && !self.on_sale(item) => {
@@ -538,6 +554,13 @@ impl Club {
             })
             .collect();
         Some(format!("{{\"itemData\":[{}]}}", results.join(",")))
+    }
+
+    /// Whether `item` is a used-up card on its way into a full consumables
+    /// pile.
+    fn consumables_full(&self, item: i64) -> bool {
+        let stacked = |i: i64| self.card(i).is_some_and(condition::stacks);
+        stacked(item) && self.pending.contains(&item) && self.in_club().filter(|&i| stacked(i)).count() >= CONSUMABLES as usize
     }
 
     fn on_sale(&self, item: i64) -> bool {
@@ -577,16 +600,17 @@ impl Club {
             Some(p) => card_json(item, p, "free", &self.formation, self.established, 0, &self.condition(item)),
             None => {
                 let kind = db.item_kind(card).unwrap_or("player");
-                let extra = match db.consumable(card) {
-                    Some(c) => format!(
-                        ",\"rating\":{},\"rareflag\":{},\"discardValue\":{}",
-                        c.rating,
-                        i64::from(c.rare),
-                        condition::consumable_value(c)
+                let mut extra = match item_grade(db, card) {
+                    Some((rating, rare)) => format!(
+                        ",\"rating\":{rating},\"rareflag\":{},\"discardValue\":{}",
+                        i64::from(rare),
+                        condition::item_value(rating, rare)
                     ),
-                    None if kind == "manager" => format!(",\"contract\":{}", self.condition(item).contract),
                     None => String::new(),
                 };
+                if kind == "manager" {
+                    extra += &format!(",\"contract\":{}", self.condition(item).contract);
+                }
                 self.item(item, card, kind, "free", &extra)
             }
         }
@@ -835,7 +859,8 @@ impl Club {
             if self.on_sale(item) {
                 continue;
             }
-            self.coins += db.player(card).map(discard_value).or_else(|| db.consumable(card).map(condition::consumable_value)).unwrap_or(0);
+            let other = || item_grade(db, card).map(|(rating, rare)| condition::item_value(rating, rare));
+            self.coins += db.player(card).map(discard_value).or_else(other).unwrap_or(0);
             self.drop_trades(item);
             self.remove_card(item);
         }
@@ -848,7 +873,7 @@ impl Club {
         let param = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('='));
         let kinds: &[&str] = match param("type") {
             None | Some("player" | "1") => &["player"],
-            Some("staff") => &["manager"],
+            Some("staff") => &["manager", "headCoach", "gkCoach", "physio", "fitnessCoach"],
             Some("clubInfo") => &["kit", "custom"],
             Some("stadium") => &["stadium"],
             Some("ball") => &["ball"],
@@ -868,7 +893,7 @@ impl Club {
             .collect();
         // Best first, as the game's searches have always listed them.
         found.sort_by_key(|&item| {
-            let rating = |c| db.player(c).map(|p| p.rating).or_else(|| db.consumable(c).map(|c| c.rating));
+            let rating = |c| db.player(c).map(|p| p.rating).or_else(|| item_grade(db, c).map(|g| g.0));
             std::cmp::Reverse(self.card(item).and_then(rating).unwrap_or(0))
         });
         let items: Vec<String> = found
@@ -907,12 +932,12 @@ impl Club {
             ("playersSilver", count(&|p| (65..75).contains(&p.rating))),
             ("playersGold", count(&|p| p.rating >= 75)),
             ("rarePlayers", count(&|p| p.rare != 0)),
-            ("staff", 1 + managers),
+            ("staff", 1 + managers + others("headCoach") + others("gkCoach") + others("physio") + others("fitnessCoach")),
             ("staffManager", 1 + managers),
-            ("staffHeadCoach", 0),
-            ("staffGKCoach", 0),
-            ("staffPhysio", 0),
-            ("staffFitnessCoach", 0),
+            ("staffHeadCoach", others("headCoach")),
+            ("staffGKCoach", others("gkCoach")),
+            ("staffPhysio", others("physio")),
+            ("staffFitnessCoach", others("fitnessCoach")),
             ("stadia", 1 + stadia),
             ("balls", 1 + balls),
             ("kits", 2 + kits),
@@ -1004,6 +1029,11 @@ impl Club {
             self.market_summary(db, now()),
         )
     }
+}
+
+/// Rating and rarity of a card that isn't a player's.
+fn item_grade(db: &CardDb, card: i64) -> Option<(i64, bool)> {
+    db.consumable(card).map(|c| (c.rating, c.rare)).or_else(|| db.grades.get(&card).copied())
 }
 
 /// A player card as the client reads it.
@@ -1379,7 +1409,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "purchased/items" | "item" if method != "GET" => {
             let request = json::parse(body)?;
             let reply = if call == "item" {
-                club.move_items(&request)?
+                club.move_items(db, &request)?
             } else {
                 let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
                 club.buy(db, &request, seed)?
@@ -1402,7 +1432,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json(reply)
         }
-        _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(now(), shop::test_packs_enabled())),
+        _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(now(), shop::test_packs_enabled(), &club.upgrades)),
         // Nothing has happened to this club that the feed would report
         // (parser 0x10041FF0).
         "eventfeed" if method == "GET" => json(format!(
@@ -1438,6 +1468,8 @@ pub mod tests {
             .collect();
         CardDb {
             consumables: Vec::new(),
+            coaches: Vec::new(),
+            grades: Default::default(),
             specials: Vec::new(),
             test_cards: Vec::new(),
             totw: Vec::new(),
@@ -1584,13 +1616,13 @@ pub mod tests {
         let to_club = |item: i64, swap: i64| {
             json::parse(&format!("{{\"itemData\":[{{\"id\":{item},\"pile\":\"club\",\"swap\":{swap}}}]}}")).unwrap()
         };
-        assert!(club.move_items(&to_club(copy, 0)).unwrap().contains("\"success\":false"));
+        assert!(club.move_items(&db, &to_club(copy, 0)).unwrap().contains("\"success\":false"));
         assert_eq!(club.pending, vec![copy, other]);
         // Swapping puts the new copy in the old one's place.
-        assert!(club.move_items(&to_club(copy, 1)).unwrap().contains("\"success\":true"));
+        assert!(club.move_items(&db, &to_club(copy, 1)).unwrap().contains("\"success\":true"));
         assert_eq!((club.slots[0], club.captain), (copy, copy));
         assert_eq!(club.pending, vec![other, first]);
-        assert!(club.move_items(&to_club(other, 0)).unwrap().contains("\"success\":true"));
+        assert!(club.move_items(&db, &to_club(other, 0)).unwrap().contains("\"success\":true"));
 
         // Cards that aren't players keep their own type.
         let manager = club.add_card(db.managers[0].0);
@@ -1682,9 +1714,9 @@ pub mod tests {
         let packs = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/store/purchasegroup", "").unwrap();
         assert!(balanced(&packs.body), "{}", packs.body);
         let purchased = "/futweb/ut/game/fifa13/purchased/items";
-        assert!(route_at(&file, &db, "POST", purchased, "{\"packId\":4,\"currency\":\"COINS\"}").is_none());
+        assert!(route_at(&file, &db, "POST", purchased, "{\"packId\":304,\"currency\":\"COINS\"}").is_none());
         let before = Club::load(&file).unwrap();
-        let opened = route_at(&file, &db, "POST", purchased, "{\"packId\":1,\"currency\":\"COINS\"}").unwrap();
+        let opened = route_at(&file, &db, "POST", purchased, "{\"packId\":101,\"currency\":\"COINS\"}").unwrap();
         assert!(balanced(&opened.body) && opened.body.contains("\"numberItems\":12"), "{}", opened.body);
         let bought = Club::load(&file).unwrap();
         assert_eq!((bought.coins, bought.pending.len()), (before.coins - 400, 12));

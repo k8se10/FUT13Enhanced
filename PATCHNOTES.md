@@ -28,8 +28,12 @@
 21. **Winning the challenge pays a one-off prize for each 15-minute turn (untested live):** 150 to 1,000 coins by difficulty.
 22. **Run `python -I tools/import_specials.py <your spreadsheet zip>` again to get the weeks.** Without it there is no challenge club. (Already done on this PC.)
 23. **FUT13SP loader: a `dinput8.dll` that goes beside `fifa13.exe` (untested in game).** It changes the game's error messages to our own and shows "OfficialK8 servers" wherever the game names EA's servers or Origin. It changes only the text the running game holds: no game file is edited and none of the game's code is patched. It writes `fut13sp.log` beside the exe. To remove it, delete `dinput8.dll`. English (US) only.
-24. **Contract, fitness, healing and team talk cards (untested live).** Bronze, Silver, Gold, Premium and Mega packs are now half players and half these cards (the "Players" packs stay players only). They appear in your consumables, can be applied to a player or manager, and can be quick sold. They can't be traded yet.
+24. **Contract, fitness, healing and team talk cards (untested live).** They come in packs, appear in your consumables, can be applied to a player or manager, and can be quick sold. They can't be traded yet.
 25. **Matches now cost something (untested live).** Each finished match uses one contract for your starting eleven and manager, and keeps the fitness, morale and injuries the game reports. New cards start with 7 contracts, so you'll need contract cards from packs after a few matches.
+26. **FIFA 13's real packs (untested live).** The store now has 29 packs with the game's own ids, sizes and rare counts: standard, premium and jumbo packs, player-only packs, contracts and consumables packs, the two once-only upgrade packs, Rare Gold, Mega and the rare player packs. This replaces the earlier made-up half-and-half split.
+27. **Mixed packs hold everything:** players, consumables, managers, coaches, physios, kits, badges, stadiums and balls, slot by slot (about 35% players, 45% consumables, 5% staff, 15% club items; an estimate, not EA's odds).
+28. **New gold rating odds.** Gold players are now drawn by rating band. Top players are more common than before: a Premium Gold Pack holds a 90+ about 1 time in 70 and an 85+ about 1 in 14.
+29. **Only players can go to the trade pile for now.** Staff, club items and consumables stay where they are (the game will say the pile is full) instead of disappearing from view. The consumables pile holds 50.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -129,3 +133,4 @@
 25. **Name and install plan.** The mod is FUT13SP (FUT13 Singleplayer Project), to be installed by dropping it beside the game.
 26. **How the game holds its text, and how the loader changes it, is in `re_notes/loader.md`.**
 27. **CLAUDE.md and AGENTS.md showed the loader build command garbled.** It is `loader\build.cmd`.
+28. **FUT 13 pack catalogue added** (`re_notes/fut13_packs.md`), with what the game's own text confirms and the odds measured on a real card database.
