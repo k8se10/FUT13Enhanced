@@ -1406,6 +1406,24 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             let items: Vec<String> = club.pending.iter().map(|&item| club.player_item(db, item)).collect();
             json(format!("{{\"itemData\":[{}],\"duplicateItemIdList\":[{}]}}", items.join(","), club.duplicates(&club.pending)))
         }
+        // Look at particular cards (`item?idList=a,b`,
+        // `FutViewCardsServerResponse`, 0x100C6DA0): the game asks for a new
+        // duplicate and the copy already owned.
+        "item" if method == "GET" => {
+            let ids = query.split('&').find_map(|p| p.strip_prefix("idList="))?;
+            let items: Vec<String> = ids
+                .split(',')
+                .filter_map(|v| v.parse().ok())
+                .map(|sent| club.resolve(sent))
+                .filter(|&item| club.card(item).is_some())
+                .map(|item| club.player_item(db, item))
+                .collect();
+            // An empty list is never safe to send.
+            if items.is_empty() {
+                return unavailable();
+            }
+            json(format!("{{\"itemData\":[{}]}}", items.join(",")))
+        }
         "purchased/items" | "item" if method != "GET" => {
             let request = json::parse(body)?;
             let reply = if call == "item" {
@@ -1827,6 +1845,22 @@ pub mod tests {
         let refused = route_at(&file, &db, "PUT", &format!("/futweb/ut/game/fifa13/item/{second}"), "{\"apply\":[]}").unwrap();
         assert!(refused.body.contains("461"));
         assert_eq!(Club::load(&file).unwrap().card(second), Some(5_001_001));
+        std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn particular_cards_can_be_looked_at() {
+        let db = fake();
+        let file = std::env::temp_dir().join(format!("fut13-view-{}.txt", std::process::id()));
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let first = club.add_card(db.players[0].id);
+        let copy = club.add_card(db.players[0].id);
+        club.save(&file).unwrap();
+        let path = format!("/futweb/ut/game/fifa13/item?idList={copy},{first}");
+        let reply = route_at(&file, &db, "GET", &path, "").unwrap();
+        assert_eq!(reply.body.matches("\"resourceId\"").count(), 2, "{}", reply.body);
+        let none = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/item?idList=999999", "").unwrap();
+        assert!(none.body.contains("461"));
         std::fs::remove_file(&file).ok();
     }
 

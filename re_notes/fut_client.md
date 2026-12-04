@@ -612,3 +612,8 @@ reply's `gameModeAward.coins`. The values of `matchDifficulty` are not seen.
 
 **Update (2026-12-04):** the server now gives a consumables pile size of 50 (the
 figure a contemporary FIFA 13 guide states), not 60.
+
+## Viewing cards (seen live 2026-12-04)
+
+`GET item?idList=a,b` (ViewCards, reply parser `0x100C6DA0`,
+`{itemData[<item>]}`), asked for a new duplicate and the copy owned.
