@@ -7,7 +7,9 @@
 //! 500 coins. Which players, kits, badge, stadium and ball are this
 //! project's own choices, as are the free FIFA Points.
 
+mod condition;
 mod trading;
+pub(crate) use condition::Condition;
 
 use crate::competitions;
 use crate::totw;
@@ -108,6 +110,9 @@ pub struct Club {
     /// Team of the Week challenge: the rotation being played (0 if none) and
     /// the last one whose prize was paid.
     pub totw: [i64; 2],
+    /// Contracts, fitness and the rest of each card that differs from a new
+    /// one, by item id.
+    pub conditions: std::collections::BTreeMap<i64, Condition>,
 }
 
 /// One saved squad. The manager and the club items are shared by all of them.
@@ -293,6 +298,7 @@ impl Club {
             trophies: 0,
             fixture: [0; 3],
             totw: [0; 2],
+            conditions: Default::default(),
         }
     }
 
@@ -308,7 +314,8 @@ impl Club {
                 )
             })
             .collect();
-        let trades: String = self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).collect();
+        let conditions: String = self.conditions.iter().map(|(&item, c)| c.line(item)).collect();
+        let trades: String = self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).chain([conditions]).collect();
         format!(
             "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\n{others}{trades}",
             self.name,
@@ -375,6 +382,7 @@ impl Club {
             trophies: get("trophies").and_then(|v| v.parse().ok()).unwrap_or(0),
             fixture: list("fixture").and_then(|v| v.try_into().ok()).unwrap_or([0; 3]),
             totw: list("totw").and_then(|v| v.try_into().ok()).unwrap_or([0; 2]),
+            conditions: text.lines().filter_map(|l| Condition::parse(l.strip_prefix("cond=")?)).collect(),
         })
     }
 
@@ -440,7 +448,8 @@ impl Club {
     /// the club, or an earlier one still waiting to be moved there.
     fn duplicate_of(&self, item: i64) -> Option<i64> {
         let card = self.card(item)?;
-        if self.in_club().any(|o| o == item) {
+        // Contracts and the like are simply held in numbers.
+        if condition::stacks(card) || self.in_club().any(|o| o == item) {
             return None;
         }
         let same = || self.owned().filter(|&o| o != item && self.card(o) == Some(card));
@@ -557,6 +566,7 @@ impl Club {
             return;
         }
         self.unpick(item);
+        self.conditions.remove(&item);
         self.cards[(item - PLAYER_ITEM) as usize] = 0;
         self.pending.retain(|&p| p != item);
     }
@@ -564,10 +574,19 @@ impl Club {
     fn player_item(&self, db: &CardDb, item: i64) -> String {
         let card = self.card(item).unwrap_or(0);
         match db.player(card) {
-            Some(p) => card_json(item, p, "free", &self.formation, self.established, 0),
+            Some(p) => card_json(item, p, "free", &self.formation, self.established, 0, &self.condition(item)),
             None => {
                 let kind = db.item_kind(card).unwrap_or("player");
-                let extra = if kind == "manager" { format!(",\"contract\":{CONTRACTS}") } else { String::new() };
+                let extra = match db.consumable(card) {
+                    Some(c) => format!(
+                        ",\"rating\":{},\"rareflag\":{},\"discardValue\":{}",
+                        c.rating,
+                        i64::from(c.rare),
+                        condition::consumable_value(c)
+                    ),
+                    None if kind == "manager" => format!(",\"contract\":{}", self.condition(item).contract),
+                    None => String::new(),
+                };
                 self.item(item, card, kind, "free", &extra)
             }
         }
@@ -582,7 +601,8 @@ impl Club {
     }
 
     fn manager_item(&self) -> String {
-        self.item(MANAGER_ITEM, self.manager, "manager", "free", &format!(",\"contract\":{CONTRACTS}"))
+        let extra = format!(",\"contract\":{}", self.condition(MANAGER_ITEM).contract);
+        self.item(MANAGER_ITEM, self.manager, "manager", "free", &extra)
     }
 
     fn active_items(&self) -> Vec<String> {
@@ -784,6 +804,9 @@ impl Club {
                 Outcome::Void => {}
             }
         }
+        if self.playing != 0 && reward.outcome != Outcome::Void {
+            self.wear(report);
+        }
         let (season_coins, cup_coins, season_over) =
             if self.playing != 0 { self.count_result(reward.outcome) } else { (0, 0, None) };
         let rotation = std::mem::take(&mut self.totw[0]);
@@ -812,7 +835,7 @@ impl Club {
             if self.on_sale(item) {
                 continue;
             }
-            self.coins += db.player(card).map_or(0, discard_value);
+            self.coins += db.player(card).map(discard_value).or_else(|| db.consumable(card).map(condition::consumable_value)).unwrap_or(0);
             self.drop_trades(item);
             self.remove_card(item);
         }
@@ -829,18 +852,25 @@ impl Club {
             Some("clubInfo") => &["kit", "custom"],
             Some("stadium") => &["stadium"],
             Some("ball") => &["ball"],
+            Some("development") => &["contract", "health"],
             Some(_) => &[],
         };
         let wanted = crate::market::Search::club(query);
         let passes = |card: i64| db.player(card).is_none_or(|p| wanted.wants(db, p));
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
-        let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
+        // The game asks for its consumables without a count: give it as many
+        // as the pile holds.
+        let usual = if param("type") == Some("development") { CONSUMABLES as usize } else { 50 };
+        let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(usual);
         let mut found: Vec<i64> = self
             .in_club()
             .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player")) && passes(c)))
             .collect();
         // Best first, as the game's searches have always listed them.
-        found.sort_by_key(|&item| std::cmp::Reverse(self.card(item).and_then(|c| db.player(c)).map_or(0, |p| p.rating)));
+        found.sort_by_key(|&item| {
+            let rating = |c| db.player(c).map(|p| p.rating).or_else(|| db.consumable(c).map(|c| c.rating));
+            std::cmp::Reverse(self.card(item).and_then(rating).unwrap_or(0))
+        });
         let items: Vec<String> = found
             .into_iter()
             .skip(start)
@@ -861,6 +891,13 @@ impl Club {
             let cards = self.in_club().filter_map(|item| self.card(item));
             cards.filter(|&c| db.item_kind(c) == Some(kind)).count() as i64
         };
+        let used = |wanted: &[i64]| {
+            let cards = self.in_club().filter_map(|item| self.card(item));
+            cards.filter_map(|c| db.consumable(c)).filter(|c| wanted.contains(&c.subtype)).count() as i64
+        };
+        let contracts = used(&[201, 202]);
+        let (talks, fitness, healing) =
+            (used(&[221, 222]), used(&[219, 220]), used(&[211, 212, 213, 214, 215, 216, 217, 218]));
         let (managers, stadia, balls, kits, badges) =
             (others("manager"), others("stadium"), others("ball"), others("kit"), others("custom"));
         let count = |f: &dyn Fn(&Player) -> bool| players.iter().filter(|p| f(p)).count() as i64;
@@ -891,12 +928,12 @@ impl Club {
             ("trophiesFeaturedOnline", 0),
             ("trophiesSeasonOffline", 0),
             ("trophiesSeasonOnline", 0),
-            ("consumables", 0),
-            ("consumablesContract", 0),
+            ("consumables", contracts + talks + fitness + healing),
+            ("consumablesContract", contracts),
             ("consumablesTraining", 0),
-            ("consumablesTeamTalks", 0),
-            ("consumablesFitness", 0),
-            ("consumablesHealing", 0),
+            ("consumablesTeamTalks", talks),
+            ("consumablesFitness", fitness),
+            ("consumablesHealing", healing),
         ];
         let stats: Vec<String> = stats
             .iter()
@@ -963,25 +1000,30 @@ impl Club {
         format!(
             "{{\"squad\":{},\"clubPlayers\":{},{},\"offlineSeason\":{offline},\"onlineSeason\":{online},\"activeMessage\":{{\"count\":\"0\"}},\"tournament\":[],\"leaderboard\":[]}}",
             self.squad(db),
-            self.in_club().count(),
+            self.in_club().filter(|&item| self.card(item).is_some_and(|c| db.player(c).is_some())).count(),
             self.market_summary(db, now()),
         )
     }
 }
 
 /// A player card as the client reads it.
-pub(crate) fn card_json(id: i64, p: &Player, state: &str, formation: &str, timestamp: u64, last_sale: i64) -> String {
+pub(crate) fn card_json(id: i64, p: &Player, state: &str, formation: &str, timestamp: u64, last_sale: i64, c: &Condition) -> String {
     let attributes: Vec<String> =
         p.attributes.iter().enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
     let zeros: Vec<String> = (0..5).map(|i| format!("{{\"index\":{i},\"value\":0}}")).collect();
     format!(
-        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{CONTRACTS},\"fitness\":99,\"morale\":50,\"training\":0,\"injuryType\":\"none\",\"injuryGames\":0,\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{zeros}],\"lifetimeStats\":[{zeros}]}}",
+        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{},\"fitness\":{},\"morale\":{},\"training\":0,\"injuryType\":\"{}\",\"injuryGames\":{},\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{zeros}],\"lifetimeStats\":[{zeros}]}}",
         p.id,
         p.rating,
         p.rare,
         p.team,
         position_name(p.position),
         discard_value(p),
+        c.contract,
+        c.fitness,
+        c.morale,
+        c.injury_name(),
+        c.injury_games,
         attributes.join(","),
         zeros = zeros.join(","),
     )
@@ -1348,6 +1390,18 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json(reply)
         }
+        // Using a contract, fitness, healing or team talk card: `item/<id>`
+        // with an `apply[{id}]` body (0x100C7000, 0x100C72A0). Other calls
+        // share the path, so the body decides.
+        _ if method != "GET" && call.starts_with("item/") && json::parse(body).is_some_and(|v| v.get("apply").is_some()) => {
+            let which = call.rsplit('/').next()?.parse().ok()?;
+            let Some(reply) = club.apply(db, which, &json::parse(body)?) else { return unavailable() };
+            if let Err(e) = club.save(file) {
+                eprintln!("could not save the club: {e}");
+                return None;
+            }
+            json(reply)
+        }
         _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(now(), shop::test_packs_enabled())),
         // Nothing has happened to this club that the feed would report
         // (parser 0x10041FF0).
@@ -1383,6 +1437,7 @@ pub mod tests {
             })
             .collect();
         CardDb {
+            consumables: Vec::new(),
             specials: Vec::new(),
             test_cards: Vec::new(),
             totw: Vec::new(),
@@ -1700,5 +1755,66 @@ pub mod tests {
 
         route_at(&file, &db, "POST", "/futweb/ut/delete/game/fifa13/user", "").unwrap();
         assert!(Club::load(&file).is_none());
+    }
+
+    #[test]
+    fn used_up_cards_are_listed_and_applied() {
+        let mut db = fake();
+        let card = |id, subtype, amount| crate::cards::Consumable { id, subtype, rating: 80, rare: false, amount };
+        db.consumables = vec![card(5_001_001, 201, [2, 4, 8]), card(5_002_001, 219, [20; 3])];
+        let file = std::env::temp_dir().join(format!("fut13-consumables-{}.txt", std::process::id()));
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let player = club.add_card(db.players[0].id);
+        let contract = club.add_card(5_001_001);
+        let second = club.add_card(5_001_001);
+        let fitness = club.add_card(5_002_001);
+        // Two of the same used-up card are not a duplicate.
+        assert_eq!(club.duplicate_of(second), None);
+        club.conditions.insert(player, Condition { contract: 3, fitness: 60, ..Default::default() });
+        club.save(&file).unwrap();
+
+        let list = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/club?year=2013&type=development&level=any", "").unwrap();
+        assert!(list.body.contains("\"itemType\":\"contract\"") && list.body.contains("\"itemType\":\"health\""), "{}", list.body);
+        assert!(!list.body.contains("\"itemType\":\"player\""), "{}", list.body);
+
+        let target = format!("{{\"apply\":[{{\"id\":{player}}}]}}");
+        let reply = route_at(&file, &db, "PUT", &format!("/futweb/ut/game/fifa13/item/{contract}"), &target).unwrap();
+        let gained = [2, 4, 8][usize::from(crate::cards::tier(db.players[0].rating))];
+        assert!(reply.body.contains(&format!("\"contract\":{}", 3 + gained)), "{}", reply.body);
+        // By the card's database id too.
+        let reply = route_at(&file, &db, "POST", "/futweb/ut/game/fifa13/item/5002001", &target).unwrap();
+        assert!(reply.body.contains("\"fitness\":80"), "{}", reply.body);
+
+        let saved = Club::load(&file).unwrap();
+        assert_eq!(saved.card(contract), None);
+        assert_eq!(saved.card(fitness), None);
+        assert_eq!(saved.card(second), Some(5_001_001));
+        assert_eq!(saved.condition(player).fitness, 80);
+
+        // A card that would do nothing is refused and kept.
+        let refused = route_at(&file, &db, "PUT", &format!("/futweb/ut/game/fifa13/item/{second}"), "{\"apply\":[]}").unwrap();
+        assert!(refused.body.contains("461"));
+        assert_eq!(Club::load(&file).unwrap().card(second), Some(5_001_001));
+        std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn a_match_uses_contracts_and_keeps_the_report_on_fitness() {
+        let mut club = Club::new(&fake(), "Mine", "MIN", 1_000);
+        club.slots = [0; 23];
+        let player = club.add_card(7);
+        let bench = club.add_card(8);
+        club.slots[0] = player;
+        club.slots[11] = bench;
+        let report = json::parse(&format!(
+            "{{\"items\":[{{\"id\":{player},\"fitness\":71,\"morale\":55,\"injuryType\":\"hip\",\"injuryGames\":2}}]}}"
+        ))
+        .unwrap();
+        club.wear(&report);
+        let c = club.condition(player);
+        assert_eq!((c.contract, c.fitness, c.morale, c.injury_name(), c.injury_games), (CONTRACTS - 1, 71, 55, "hip", 2));
+        assert_eq!(club.condition(bench).contract, CONTRACTS);
+        assert_eq!(club.condition(MANAGER_ITEM).contract, CONTRACTS - 1);
+        assert_eq!(Condition::parse(c.line(player).trim().strip_prefix("cond=").unwrap()), Some((player, c)));
     }
 }

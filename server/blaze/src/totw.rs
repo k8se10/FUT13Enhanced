@@ -166,7 +166,7 @@ pub fn squad(db: &CardDb, id: Option<i64>, now: u64) -> Option<String> {
         .players
         .iter()
         .enumerate()
-        .map(|(i, p)| format!("{{\"index\":{i},\"itemData\":{}}}", card_json(first + i as i64, p, "free", "f442", now, 0)))
+        .map(|(i, p)| format!("{{\"index\":{i},\"itemData\":{}}}", card_json(first + i as i64, p, "free", "f442", now, 0, &Default::default())))
         .collect();
     // The armband and the set pieces go to the best of the eleven.
     let captain = first + (0..XI).max_by_key(|&i| squad.players[i].rating)? as i64;

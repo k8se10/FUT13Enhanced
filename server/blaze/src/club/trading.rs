@@ -225,7 +225,7 @@ impl Club {
             true if current > 0 => "closed",
             true => "expired",
         };
-        let item = card_json(l.trade_id, p, if over { "free" } else { "forSale" }, &self.formation, l.ends, 0);
+        let item = card_json(l.trade_id, p, if over { "free" } else { "forSale" }, &self.formation, l.ends, 0, &Default::default());
         let expires = if over { -1 } else { (l.ends - now) as i64 };
         let prices = (l.starting_bid, current, l.buy_now);
         let watched = watch.is_some_and(|w| w.state != COLLECTED);
@@ -246,7 +246,7 @@ impl Club {
             ("expired", 0, -1)
         };
         let shown = if state == "active" { "forSale" } else { "free" };
-        let item = card_json(sale.item, p, shown, &self.formation, sale.listed, sale.sold);
+        let item = card_json(sale.item, p, shown, &self.formation, sale.listed, sale.sold, &self.condition(sale.item));
         let prices = (sale.starting_bid, current, sale.buy_now);
         Some(entry(sale.trade_id, &item, state, "none", prices, expires, false, &self.name))
     }
@@ -320,6 +320,10 @@ impl Club {
     /// the club's.
     pub(super) fn to_trade_pile(&mut self, item: i64) -> bool {
         let Some(card) = self.card(item) else { return false };
+        // The trade pile can't show a used-up card yet, so it stays put.
+        if super::condition::stacks(card) {
+            return false;
+        }
         if self.sales.iter().any(|s| s.item == item && s.sold == 0) {
             return true;
         }

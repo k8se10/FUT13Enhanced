@@ -28,6 +28,8 @@
 21. **Winning the challenge pays a one-off prize for each 15-minute turn (untested live):** 150 to 1,000 coins by difficulty.
 22. **Run `python -I tools/import_specials.py <your spreadsheet zip>` again to get the weeks.** Without it there is no challenge club. (Already done on this PC.)
 23. **FUT13SP loader: a `dinput8.dll` that goes beside `fifa13.exe` (untested in game).** It changes the game's error messages to our own and shows "OfficialK8 servers" wherever the game names EA's servers or Origin. It changes only the text the running game holds: no game file is edited and none of the game's code is patched. It writes `fut13sp.log` beside the exe. To remove it, delete `dinput8.dll`. English (US) only.
+24. **Contract, fitness, healing and team talk cards (untested live).** Bronze, Silver, Gold, Premium and Mega packs are now half players and half these cards (the "Players" packs stay players only). They appear in your consumables, can be applied to a player or manager, and can be quick sold. They can't be traded yet.
+25. **Matches now cost something (untested live).** Each finished match uses one contract for your starting eleven and manager, and keeps the fitness, morale and injuries the game reports. New cards start with 7 contracts, so you'll need contract cards from packs after a few matches.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

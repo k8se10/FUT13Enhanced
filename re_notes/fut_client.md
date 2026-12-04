@@ -588,3 +588,24 @@ week number is the card object's field `+0x10C` (`CARD_TOTW`); where that is
 filled from is not traced. A match from here starts with `gameMode`
 `TOTW_CHALLENGE` and `grantsGameModePrizes`; the prize goes back in the end
 reply's `gameModeAward.coins`. The values of `matchDifficulty` are not seen.
+
+## Consumables (2026-12-04, not yet seen live)
+
+- The game lists owned ones with `GET club?type=development&level=any`, with no
+  `count`. Their `itemType` is `contract`, `health`, `training` or `misc`; the
+  client looks the subtype up in its own database from `resourceId`.
+- `cardsubtype`: 201 player contract (`bronze`/`silver`/`gold` columns are the
+  contracts added by the player's tier), 202 manager contract, 211-217 one
+  injury (211 head ... 215 knee, 216 leg, 217 foot; no 214 card), 218 any
+  injury, 219 fitness, 220 squad fitness, 221 team talk, 222 squad team talk.
+  Descriptions are built at `0x101233D0`. The injury names a card shows and the
+  `injuryType` values are matched by order (`knee` card, `hip` type); that
+  pairing is inferred.
+- Apply: `item/<id>` with `apply[{id}]` (`0x100C7000`, `0x100C72A0`), reply
+  `itemData[<item>]` (`0x100C7400`). ActivateCard shares the path and sends a
+  different body (`0x100D0660`). Not known: the HTTP method, and whether `<id>`
+  is the card's item id or its database id (the server takes either).
+- Not known: whether the match report's `fitness` and `morale` are new values
+  or changes. The server takes 1-99 as new values.
+- Not yet served: training, position and formation cards, staff cards, and
+  consumables in the trade pile or market.

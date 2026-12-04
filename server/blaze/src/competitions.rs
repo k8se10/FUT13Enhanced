@@ -214,6 +214,7 @@ mod tests {
             .collect();
         CardDb {
             players,
+            consumables: Vec::new(),
             specials: Vec::new(),
             test_cards: Vec::new(),
             totw: Vec::new(),

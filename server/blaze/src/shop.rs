@@ -9,8 +9,9 @@
 //! packs"). Its prices are known for Bronze, Gold, Premium Gold, Premium Gold
 //! Jumbo (24 items, 7 rare), Gold Players Premium (3 rare), Mega (30 items)
 //! and Jumbo Rare Players; the other prices and counts are taken from later
-//! games or are this project's own. The server only makes player cards, so
-//! every pack holds players.
+//! games or are this project's own. The "Players" packs hold only
+//! players; the others are half players, half contracts, fitness, healing and
+//! team talk cards, in this project's own proportions.
 
 use crate::cards::{CardDb, Player};
 
@@ -25,6 +26,8 @@ pub struct Pack {
     ratings: (i64, i64),
     size: usize,
     rares: usize,
+    /// Half of it is cards that are used up.
+    mixed: bool,
     /// The pack's artwork. The install has a background and an icon for 1-6,
     /// but the player picture on the pack only for 1-4: above that the game
     /// draws "not found".
@@ -116,19 +119,19 @@ impl Pack {
 
 /// In store order: by category, then by price. Ids stay with their packs.
 pub const PACKS: &[Pack] = &[
-    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players, 1 rare", coins: 400, ratings: BRONZE, size: 12, rares: 1, art: 1 },
-    Pack { id: 5, category: "bronze", name: "Premium Bronze Pack", text: "12 bronze players, 3 rare", coins: 750, ratings: BRONZE, size: 12, rares: 3, art: 1 },
-    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver players, 1 rare", coins: 2500, ratings: SILVER, size: 12, rares: 1, art: 2 },
-    Pack { id: 6, category: "silver", name: "Premium Silver Pack", text: "12 silver players, 3 rare", coins: 3750, ratings: SILVER, size: 12, rares: 3, art: 2 },
-    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold players, 1 rare", coins: 5000, ratings: GOLD, size: 12, rares: 1, art: 3 },
-    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold players, 3 rare", coins: 7500, ratings: GOLD, size: 12, rares: 3, art: 4 },
-    Pack { id: 7, category: "special", name: "Silver Players Premium Pack", text: "12 silver players, all rare", coins: 15000, ratings: SILVER, size: 12, rares: 12, art: 2 },
-    Pack { id: 8, category: "special", name: "Jumbo Premium Gold Pack", text: "24 gold players, 7 rare", coins: 15000, ratings: GOLD, size: 24, rares: 7, art: 4 },
-    Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, art: 4 },
-    Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold players, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, art: 4 },
-    Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, art: 4 },
-    Pack { id: TEST_PLAYERS, category: "special", name: "Test: Every Player Card", text: "One card of every design, for testing", coins: 1, ratings: GOLD, size: 19, rares: 19, art: 4 },
-    Pack { id: TEST_ITEMS, category: "special", name: "Test: Staff And Club Items", text: "A manager, kits, badge, stadium and ball, for testing", coins: 1, ratings: GOLD, size: 6, rares: 6, art: 4 },
+    Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze items, 1 rare", coins: 400, ratings: BRONZE, size: 12, rares: 1, mixed: true, art: 1 },
+    Pack { id: 5, category: "bronze", name: "Premium Bronze Pack", text: "12 bronze items, 3 rare", coins: 750, ratings: BRONZE, size: 12, rares: 3, mixed: true, art: 1 },
+    Pack { id: 2, category: "silver", name: "Silver Pack", text: "12 silver items, 1 rare", coins: 2500, ratings: SILVER, size: 12, rares: 1, mixed: true, art: 2 },
+    Pack { id: 6, category: "silver", name: "Premium Silver Pack", text: "12 silver items, 3 rare", coins: 3750, ratings: SILVER, size: 12, rares: 3, mixed: true, art: 2 },
+    Pack { id: 3, category: "gold", name: "Gold Pack", text: "12 gold items, 1 rare", coins: 5000, ratings: GOLD, size: 12, rares: 1, mixed: true, art: 3 },
+    Pack { id: 4, category: "gold", name: "Premium Gold Pack", text: "12 gold items, 3 rare", coins: 7500, ratings: GOLD, size: 12, rares: 3, mixed: true, art: 4 },
+    Pack { id: 7, category: "special", name: "Silver Players Premium Pack", text: "12 silver players, all rare", coins: 15000, ratings: SILVER, size: 12, rares: 12, mixed: false, art: 2 },
+    Pack { id: 8, category: "special", name: "Jumbo Premium Gold Pack", text: "24 gold items, 7 rare", coins: 15000, ratings: GOLD, size: 24, rares: 7, mixed: true, art: 4 },
+    Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, mixed: false, art: 4 },
+    Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold items, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, mixed: true, art: 4 },
+    Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, mixed: false, art: 4 },
+    Pack { id: TEST_PLAYERS, category: "special", name: "Test: Every Player Card", text: "One card of every design, for testing", coins: 1, ratings: GOLD, size: 19, rares: 19, mixed: false, art: 4 },
+    Pack { id: TEST_ITEMS, category: "special", name: "Test: Staff And Club Items", text: "A manager, kits, badge, stadium and ball, for testing", coins: 1, ratings: GOLD, size: 6, rares: 6, mixed: false, art: 4 },
 ];
 
 const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold"), ("special", "Special Offers")];
@@ -211,6 +214,33 @@ fn test_items(db: &CardDb) -> Vec<i64> {
     items.into_iter().flatten().collect()
 }
 
+/// What a used-up slot holds: each kind's share, by `cardsubtype`. This
+/// project's own figures.
+const CONSUMABLE_SHARES: &[(&[i64], u64)] =
+    &[(&[201], 45), (&[202], 5), (&[219, 220], 25), (&[211, 212, 213, 214, 215, 216, 217, 218], 15), (&[221, 222], 10)];
+
+/// A contract, fitness, healing or team talk card of the pack's tier: the kind
+/// first, then a card of it, rare if the slot is. A pack can hold several of
+/// the same one.
+fn draw_consumable(db: &CardDb, (low, high): (i64, i64), rare: bool, kind_roll: u64, card_roll: u64) -> Option<i64> {
+    let fits = |subtypes: &[i64]| {
+        let all: Vec<&crate::cards::Consumable> =
+            db.consumables.iter().filter(|c| subtypes.contains(&c.subtype) && (low..=high).contains(&c.rating)).collect();
+        let wanted: Vec<&crate::cards::Consumable> = all.iter().copied().filter(|c| c.rare == rare).collect();
+        if wanted.is_empty() { all } else { wanted }
+    };
+    let present: Vec<(Vec<&crate::cards::Consumable>, u64)> =
+        CONSUMABLE_SHARES.iter().map(|&(subtypes, share)| (fits(subtypes), share)).filter(|(cards, _)| !cards.is_empty()).collect();
+    let mut left = kind_roll.checked_rem(present.iter().map(|(_, share)| share).sum())?;
+    for (cards, share) in present {
+        match left.checked_sub(share) {
+            Some(rest) => left = rest,
+            None => return cards.get((card_roll % cards.len() as u64) as usize).map(|c| c.id),
+        }
+    }
+    None
+}
+
 /// The cards of one opened pack. A pack never holds the same card twice, but
 /// it can hold one the club already has: a duplicate.
 pub fn open(db: &CardDb, pack: &Pack, seed: u64) -> Vec<i64> {
@@ -221,6 +251,8 @@ pub fn open(db: &CardDb, pack: &Pack, seed: u64) -> Vec<i64> {
     }
     let mut out: Vec<i64> = Vec::with_capacity(pack.size);
     let mut state = seed;
+    // Players first, and so the pack's rares go to them first.
+    let players = if pack.mixed && !db.consumables.is_empty() { pack.size.div_ceil(2) } else { pack.size };
     for i in 0..pack.size {
         let rare = i64::from(i < pack.rares);
         let fresh = |p: &&Player| !out.contains(&p.id);
@@ -236,6 +268,12 @@ pub fn open(db: &CardDb, pack: &Pack, seed: u64) -> Vec<i64> {
             state ^= state << 17;
             state
         };
+        if i >= players
+            && let Some(card) = draw_consumable(db, pack.ratings, rare == 1, roll(), roll())
+        {
+            out.push(card);
+            continue;
+        }
         if rare == 1 && roll().is_multiple_of(SPECIAL_ODDS) {
             let specials: Vec<&Player> = db.specials.iter().filter(tier).filter(fresh).collect();
             if let Some(won) = draw_special(&specials, roll(), roll()) {
@@ -272,6 +310,7 @@ mod tests {
             })
             .collect();
         let db = CardDb {
+            consumables: Vec::new(),
             specials: Vec::new(),
             test_cards: Vec::new(),
             totw: Vec::new(),
@@ -318,6 +357,7 @@ mod tests {
         let card = |id, rating, rare| Player { id, name: String::new(), nation: 0, rating, position: 0, team: 0, rare, attributes: [0; 6] };
         let db = CardDb {
             players: (1..=200).map(|id| card(id, 76, i64::from(id <= 100))).collect(),
+            consumables: Vec::new(),
             specials: vec![card(1 << 24 | 1, 97, 11)],
             test_cards: Vec::new(),
             totw: Vec::new(),
@@ -380,5 +420,30 @@ mod tests {
         assert_eq!(pack_types(1, false).matches("\"displayGroup\":").count(), PACKS.len() - 2);
         assert_eq!(types.matches("\"displayGroup\":").count(), PACKS.len());
         assert_eq!(types.matches("{\"name\":\"points\",\"funds\":0,\"finalFunds\":0}").count(), PACKS.len());
+    }
+
+    #[test]
+    fn mixed_packs_are_half_used_up_cards() {
+        let player = |id| Player { id, name: String::new(), nation: 1, rating: 80, position: 25, team: 1, rare: 0, attributes: [50; 6] };
+        let card = |id, subtype, rare| crate::cards::Consumable { id, subtype, rating: 80, rare, amount: [1; 3] };
+        let db = CardDb {
+            consumables: vec![card(5_001_001, 201, false), card(5_002_001, 219, false), card(5_001_005, 201, true)],
+            specials: Vec::new(),
+            test_cards: Vec::new(),
+            totw: Vec::new(),
+            players: (1..40).map(player).collect(),
+            managers: Vec::new(),
+            starter_manager: 0,
+            balls: Vec::new(),
+            kits: Vec::new(),
+            badges: Vec::new(),
+            stadiums: Vec::new(),
+            leagues: Default::default(),
+        };
+        let won = open(&db, by_id(3), 12345);
+        assert_eq!(won.len(), 12);
+        assert_eq!(won.iter().filter(|&&c| c >= 5_000_000).count(), 6);
+        // The "Players" packs stay players only.
+        assert!(open(&db, by_id(9), 12345).iter().all(|&c| c < 5_000_000));
     }
 }
