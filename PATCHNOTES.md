@@ -126,3 +126,4 @@
 24. **Bot players' matches.** The plan now says bots play matches with the game's AI in control, at a weighted random difficulty.
 25. **Name and install plan.** The mod is FUT13SP (FUT13 Singleplayer Project), to be installed by dropping it beside the game.
 26. **How the game holds its text, and how the loader changes it, is in `re_notes/loader.md`.**
+27. **CLAUDE.md and AGENTS.md showed the loader build command garbled.** It is `loaderuild.cmd`.
