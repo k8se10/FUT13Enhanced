@@ -232,7 +232,26 @@ impl<'a> Search<'a> {
         }
     }
 
-    fn wants(&self, db: &CardDb, p: &Player) -> bool {
+    /// A club search (`ut/<game>/club`): `level`, `position` (a position or
+    /// a zone name), `nation`, `league` and `team`, -1 for any.
+    pub fn club(query: &'a str) -> Search<'a> {
+        let text = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('=')).unwrap_or("");
+        let number = |key: &str| text(key).parse().unwrap_or(0);
+        let position = text("position");
+        let zone = matches!(position, "goalKeeper" | "defense" | "midfield" | "attacker");
+        Search {
+            level: text("level"),
+            position: if zone { "" } else { position },
+            zone: if zone { position } else { text("zone") },
+            nation: number("nation"),
+            league: number("league"),
+            team: number("team"),
+            ..Search::default()
+        }
+    }
+
+    /// Whether a player passes the card filters (not the prices).
+    pub fn wants(&self, db: &CardDb, p: &Player) -> bool {
         let level = match self.level {
             "bronze" => p.rating < 65,
             "silver" => (65..75).contains(&p.rating),

@@ -805,8 +805,8 @@ impl Club {
     }
 
     /// Club search (`ut/<game>/club`, `FutStickerBookSearchServerResponse`
-    /// `itemData`): owned players, paged by `start` and `count`. The values
-    /// of `type` are not traced; other card types give an empty list.
+    /// `itemData`): owned cards of the `type` asked for, filtered, then paged
+    /// by `start` and `count`. Only the player filters are seen live.
     fn search(&self, db: &CardDb, query: &str) -> String {
         let param = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('='));
         let kinds: &[&str] = match param("type") {
@@ -817,11 +817,13 @@ impl Club {
             Some("ball") => &["ball"],
             Some(_) => &[],
         };
+        let wanted = crate::market::Search::club(query);
+        let passes = |card: i64| db.player(card).is_none_or(|p| wanted.wants(db, p));
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
         let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
         let items: Vec<String> = self
             .in_club()
-            .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player"))))
+            .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player")) && passes(c)))
             .skip(start)
             .take(count)
             .map(|item| self.player_item(db, item))
@@ -1424,6 +1426,29 @@ pub mod tests {
         assert!(get("tournament/user/1").body.contains("\"tournamentData\":\"AAAAAAECAwQ=\""));
         let _ = std::fs::remove_file(file.with_extension("tournament1.json"));
         let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn a_club_search_obeys_its_filters() {
+        let mut db = fake();
+        // Card 7: a gold striker of nation 52 at team 241, league 53.
+        let p = &mut db.players[6];
+        (p.rating, p.position, p.nation, p.team) = (86, 25, 52, 241);
+        db.leagues.insert(241, 53);
+        let mut club = Club::new(&db, "A", "A", 0);
+        club.cards.clear();
+        club.slots = [0; 23];
+        club.add_card(7);
+        club.add_card(8);
+        let found = |filters: &str| {
+            let query = format!("year=2013&type=player&{filters}&start=0&count=50");
+            club.search(&db, &query).matches("\"resourceId\":").count()
+        };
+        assert_eq!(found("position=any&level=any&nation=-1&league=-1&team=-1"), 2);
+        for filters in ["position=ST&level=gold", "nation=52", "league=53", "team=241", "position=attacker&level=gold"] {
+            assert_eq!(found(filters), 1, "{filters}");
+        }
+        assert_eq!(found("position=ST&level=bronze"), 0);
     }
 
     #[test]
