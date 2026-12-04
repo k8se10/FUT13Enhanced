@@ -128,6 +128,9 @@ pub struct Club {
     /// Ball Points, and the day the last daily ones were given.
     pub points: i64,
     pub points_day: i64,
+    /// The Ball Points introduction is still to be shown, on the first visit
+    /// to the hub (so only after FUT's own introduction).
+    pub points_intro: bool,
 }
 
 /// One saved squad. The manager and the club items are shared by all of them.
@@ -318,6 +321,7 @@ impl Club {
             // The welcome is the first day's; daily ones start the day after.
             points: WELCOME_POINTS,
             points_day: day(now),
+            points_intro: true,
         }
     }
 
@@ -349,7 +353,7 @@ impl Club {
         let trades: String =
             self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).chain([conditions, upgrades]).collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\npoints={}\npoints_day={}\n{others}{trades}",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\npoints={}\npoints_day={}\npoints_intro={}\n{others}{trades}",
             self.name,
             self.abbr,
             self.established,
@@ -379,6 +383,7 @@ impl Club {
             list(&self.totw),
             self.points,
             self.points_day,
+            i64::from(self.points_intro),
         )
     }
 
@@ -420,6 +425,7 @@ impl Club {
             upgrades: text.lines().filter_map(|l| l.strip_prefix("upgrade=")?.parse().ok()).collect(),
             points: get("points").and_then(|v| v.parse().ok()).unwrap_or(0),
             points_day: get("points_day").and_then(|v| v.parse().ok()).unwrap_or(0),
+            points_intro: get("points_intro") != Some("0"),
         })
     }
 
@@ -1017,7 +1023,7 @@ impl Club {
 
     pub fn user_info(&self, db: &CardDb) -> String {
         format!(
-            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":{},\"divisionOffline\":{},\"divisionOnline\":5,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":0}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
+            "{{\"personaId\":{PERSONA_ID},\"clubName\":\"{}\",\"clubAbbr\":\"{}\",\"established\":\"{}\",\"accountCreatedPlatformName\":\"pc\",\"clubNameChangeAllowed\":{},\"currencies\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":{},\"divisionOffline\":{},\"divisionOnline\":5,\"purchased\":false,\"seasonTicket\":false,\"bidTokens\":{{\"count\":0,\"updateTime\":{}}},\"reliability\":{{\"reliability\":100,\"matchUnfinishedTime\":{}}},\"unopenedPacks\":{UNOPENED},\"actives\":[{}],\"squadList\":{}}}",
             self.name,
             self.abbr,
             self.established,
@@ -1029,6 +1035,9 @@ impl Club {
             self.trophies,
             self.division,
             self.established,
+            // An "unfinished match" makes the hub show one popup, which the
+            // loader words as the Ball Points introduction.
+            i64::from(self.points_intro),
             self.active_items().join(","),
             self.squad_list(db),
         )
@@ -1277,7 +1286,17 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         // `FutGetUTStatsServerCallServerResponse` (parser 0x100425F0).
         "utStats" => json(format!("{{\"auctionCount\":{},\"platform\":\"pc\"}}", market::live(db, now()))),
         "user/credits" => json(format!("{{\"currencies\":{},\"unopenedPacks\":{UNOPENED}}}", club.currencies())),
-        "hub" => json(club.hub(db)),
+        // The hub is where the introduction's popup shows: once it has been
+        // loaded, stop asking for it.
+        "hub" => {
+            let reply = json(club.hub(db));
+            if std::mem::take(&mut club.points_intro)
+                && let Err(e) = club.save(file)
+            {
+                eprintln!("could not save the club: {e}");
+            }
+            reply
+        }
         "squad/list" => json(club.squad_list(db)),
         // Naming the club. The reply parser (0x100CA7F0) reads nothing.
         "user/club" if method != "GET" => {
@@ -1942,6 +1961,22 @@ pub mod tests {
         assert_eq!(club.points, 99);
         let saved = Club::parse(&club.text()).unwrap();
         assert_eq!((saved.points, saved.points_day), (club.points, club.points_day));
+    }
+
+    #[test]
+    fn the_ball_points_introduction_is_asked_for_until_the_hub_loads() {
+        let db = fake();
+        let file = std::env::temp_dir().join(format!("fut13-intro-{}.txt", std::process::id()));
+        std::fs::remove_file(&file).ok();
+        let flag = |on: i64| format!("\"matchUnfinishedTime\":{on}}}");
+        let created = route_at(&file, &db, "POST", "/futweb/ut/game/fifa13/user", "{}").unwrap();
+        assert!(created.body.contains(&flag(1)), "{}", created.body);
+        let again = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/user", "").unwrap();
+        assert!(again.body.contains(&flag(1)));
+        route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/hub", "").unwrap();
+        let after = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/user", "").unwrap();
+        assert!(after.body.contains(&flag(0)), "{}", after.body);
+        std::fs::remove_file(&file).ok();
     }
 
     #[test]

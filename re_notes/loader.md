@@ -74,3 +74,15 @@ the game's copy does.
 - The stand-in test passes on this machine. Not yet seen: that the game's
   textures keep the file's bytes and are in a pool that can be locked. The log
   says "Ball Points icon tinted (...)" for each one, or that one can't be read.
+
+## Ball Points introduction popup (2026-12-04)
+
+- The hub shows one `gStdPopup` with a Continue button when
+  `CardsGetLastUserReliability` reports `PREVIOUS_MATCH_UNFINISHED`, then the
+  game clears the flag. It is set by user info's
+  `reliability.matchUnfinishedTime` being nonzero (parser `0x1005AA50`).
+- The server sends 1 (user info and the club creation reply) until the hub has
+  been loaded once; the loader replaces `FUT_LeftPreviousMatch` with the
+  introduction. The real left-match warning is never used by this server.
+- Not used: the `FUT_TUT_*` tutorial popups. Theirs is picture content from
+  `FUTDYNAMICMESSAGES_TUTORIAL_MSG_URL` (`0|count|file|x|y|`), with no text.

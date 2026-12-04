@@ -8,6 +8,12 @@
 /* Ball Points: the server's amounts (server/blaze/src/club.rs). */
 #define NO_POINTS_SALE "Ball Points are free and can't be bought. You get 200 every day and 20 for every match you win."
 #define ABOUT_POINTS "About Ball Points"
+/* Shown once, on the first visit to the hub. The server raises it as an
+ * unfinished match, which it never otherwise reports. */
+#define POINTS_INTRO                                                                      \
+    "WELCOME TO BALL POINTS\r\n\r\n"                                                      \
+    "A new club starts with 2,500 BP. You get 200 more every day and 20 for every match " \
+    "you win.\r\nBuy packs with Ball Points or coins. Ball Points are free and never sold."
 
 /* Whole messages, by the game's key. */
 static const struct { const char *key, *text; } MESSAGES[] = {
@@ -31,6 +37,7 @@ static const struct { const char *key, *text; } MESSAGES[] = {
     { "FUT_STORE_CAT_POINTS_DESC", NO_POINTS_SALE },
     { "STORE_WELCOME", "Welcome to the FIFA 13 Store!" },
     { "FUT_GH_FIFAPOINTS_0", "^H^BALL" },
+    { "FUT_LeftPreviousMatch", POINTS_INTRO },
 };
 
 /* Names replaced wherever they appear, longest first. */
