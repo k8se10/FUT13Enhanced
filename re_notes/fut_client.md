@@ -588,6 +588,22 @@ filled from is not traced. A match from here starts with `gameMode`
 `TOTW_CHALLENGE` and `grantsGameModePrizes`; the prize goes back in the end
 reply's `gameModeAward.coins`. The values of `matchDifficulty` are not seen.
 
+Two rules come from the screens' own scripts (2026-12-04):
+
+- `futtotwsquad` (the preview) shows the squad with the **highest id**
+  (`GetTOTWSquadId`), so the week's squad must outrank the others. The squad
+  name is the week text on screen.
+- `futtotwchallenges` takes each tab's squads, asks for lineups by **exact
+  name** (`RequestSquadsLineup`, DLL `0x10096B50`) and looks up a challenge's
+  result by name, so a name must not change while the squad is the same.
+
+The screen scripts are Apt movies (EA's ActionScript 2) inside each screen
+package; a linear listing is enough to follow them.
+
+Squad places in each formation are in the order of the game database's
+`formations` table (`data0.big`, `data/db/fifa_ng_db.db`): keeper, defence
+from the right, midfield, attack. Checked against a saved 4-3-2-1 squad.
+
 ## Consumables (2026-12-04, not yet seen live)
 
 - The game lists owned ones with `GET club?type=development&level=any`, with no
