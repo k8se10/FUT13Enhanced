@@ -27,6 +27,7 @@
 20. **The Team of the Week challenge has teams to play (untested live).** A made-up club, "OfficialK8 TOTW", appears among your friends' clubs, and the challenge reads its squads. The Team of the Week squad changes every 15 minutes and goes round all 46 weeks in your special-card list. Its name carries the time left when the screen asked (it does not tick while you look at it). Team of the Year and Team of the Season squads sit in the other tabs.
 21. **Winning the challenge pays a one-off prize for each 15-minute turn (untested live):** 150 to 1,000 coins by difficulty.
 22. **Run `python -I tools/import_specials.py <your spreadsheet zip>` again to get the weeks.** Without it there is no challenge club. (Already done on this PC.)
+23. **FUT13SP loader: a `dinput8.dll` that goes beside `fifa13.exe` (untested in game).** It changes the game's error messages to our own and shows "OfficialK8 servers" wherever the game names EA's servers or Origin. It changes only the text the running game holds: no game file is edited and none of the game's code is patched. It writes `fut13sp.log` beside the exe. To remove it, delete `dinput8.dll`. English (US) only.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -124,3 +125,4 @@
 23. The game no longer left Ultimate Team after the new-card and leaderboard replies were added; the entry above marked that untested.
 24. **Bot players' matches.** The plan now says bots play matches with the game's AI in control, at a weighted random difficulty.
 25. **Name and install plan.** The mod is FUT13SP (FUT13 Singleplayer Project), to be installed by dropping it beside the game.
+26. **How the game holds its text, and how the loader changes it, is in `re_notes/loader.md`.**

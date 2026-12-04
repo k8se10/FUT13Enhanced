@@ -1,0 +1,113 @@
+/* FUT13SP's loader: a dinput8.dll placed beside fifa13.exe. It hands every
+ * DirectInput call to Windows' own copy, and on a thread of its own changes
+ * the game's text once the game has loaded it. */
+#include <windows.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "text.h"
+
+#define WAIT_MS 1000
+#define TRIES 600       /* ten minutes */
+#define LINK_TRIES 20   /* how long to wait for the table to be linked */
+
+static HMODULE real;
+static char folder[MAX_PATH];
+
+static void say(const char *format, ...) {
+    char path[MAX_PATH + 16];
+    snprintf(path, sizeof path, "%sfut13sp.log", folder);
+    FILE *f = fopen(path, "a");
+    if (!f) return;
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    fprintf(f, "[%02d:%02d:%02d] ", now.wHour, now.wMinute, now.wSecond);
+    va_list args;
+    va_start(args, format);
+    vfprintf(f, format, args);
+    va_end(args);
+    fputc('\n', f);
+    fclose(f);
+}
+
+static DWORD WINAPI change_text(LPVOID unused) {
+    (void)unused;
+    char locale[MAX_PATH + 32];
+    if (!GetEnvironmentVariableA("FUT13SP_LOCALE", locale, sizeof locale))
+        snprintf(locale, sizeof locale, "%sdata\\loc\\locale.big", folder);
+    Table table;
+    if (!table_load(&table, locale, say)) return 0;
+    say("read %u strings from %s", table.rows, locale);
+    Counts counts = { 0 };
+    int waited_for_link = 0;
+    for (int i = 0; i < TRIES; i++) {
+        Sleep(WAIT_MS);
+        if (patch_memory(&table, waited_for_link < LINK_TRIES, say, &counts)) {
+            say("text changed: %u in place, %u moved, %u not changed", counts.in_place, counts.moved, counts.failed);
+            table_free(&table);
+            return 0;
+        }
+        /* Count only once the game has had time to load something. */
+        if (i >= 5) waited_for_link++;
+    }
+    say("the game never loaded this language's text; nothing changed");
+    table_free(&table);
+    return 0;
+}
+
+static FARPROC windows_export(const char *name) {
+    if (!real) {
+        char path[MAX_PATH + 16];
+        UINT n = GetSystemDirectoryA(path, MAX_PATH);
+        if (!n || n >= MAX_PATH) return NULL;
+        strcat(path, "\\dinput8.dll");
+        real = LoadLibraryA(path);
+    }
+    return real ? GetProcAddress(real, name) : NULL;
+}
+
+HRESULT WINAPI DirectInput8Create(HINSTANCE instance, DWORD version, REFIID iid, LPVOID *out, void *outer) {
+    typedef HRESULT(WINAPI * Fn)(HINSTANCE, DWORD, REFIID, LPVOID *, void *);
+    Fn fn = (Fn)windows_export("DirectInput8Create");
+    return fn ? fn(instance, version, iid, out, outer) : E_FAIL;
+}
+
+HRESULT WINAPI DllCanUnloadNow(void) {
+    typedef HRESULT(WINAPI * Fn)(void);
+    Fn fn = (Fn)windows_export("DllCanUnloadNow");
+    return fn ? fn() : S_FALSE;
+}
+
+HRESULT WINAPI DllGetClassObject(REFCLSID clsid, REFIID iid, LPVOID *out) {
+    typedef HRESULT(WINAPI * Fn)(REFCLSID, REFIID, LPVOID *);
+    Fn fn = (Fn)windows_export("DllGetClassObject");
+    return fn ? fn(clsid, iid, out) : CLASS_E_CLASSNOTAVAILABLE;
+}
+
+HRESULT WINAPI DllRegisterServer(void) {
+    typedef HRESULT(WINAPI * Fn)(void);
+    Fn fn = (Fn)windows_export("DllRegisterServer");
+    return fn ? fn() : E_FAIL;
+}
+
+HRESULT WINAPI DllUnregisterServer(void) {
+    typedef HRESULT(WINAPI * Fn)(void);
+    Fn fn = (Fn)windows_export("DllUnregisterServer");
+    return fn ? fn() : E_FAIL;
+}
+
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
+    (void)reserved;
+    if (reason != DLL_PROCESS_ATTACH) return TRUE;
+    DisableThreadLibraryCalls(instance);
+    DWORD n = GetModuleFileNameA(NULL, folder, sizeof folder);
+    while (n && folder[n - 1] != '\\') n--;
+    folder[n] = 0;
+    char path[MAX_PATH + 16];
+    snprintf(path, sizeof path, "%sfut13sp.log", folder);
+    DeleteFileA(path);
+    HANDLE thread = CreateThread(NULL, 0, change_text, NULL, 0, NULL);
+    if (thread) CloseHandle(thread);
+    return TRUE;
+}

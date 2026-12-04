@@ -7,3 +7,4 @@ server/blaze/target/
 dumps/
 server/data/
 tools/wer_localdumps.last.txt
+loader/build/
