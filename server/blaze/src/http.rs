@@ -402,6 +402,9 @@ async fn serve(mut stream: TcpStream, name: &str, log: &Logger) {
         let keep_alive = !head.to_ascii_lowercase().contains("connection: close");
 
         let club = crate::club::route(method, path, &String::from_utf8_lossy(&body));
+        for note in crate::club::take_notes() {
+            log.log(&format!("[{name}] CLUB {note}"));
+        }
         let picture = crate::art::image(path);
         let found = match &picture {
             Some(_) => Some(Reply { ctype: "image/png", headers: vec![], body: String::new() }),

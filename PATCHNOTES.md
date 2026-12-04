@@ -85,6 +85,7 @@
 44. **The server runs from any folder.** Its log and settings paths were fixed to one PC's folder; they now follow the source tree.
 45. **The game still said "FIFA Points" (fix untested in game).** The game loads its text again after starting, and the loader had only changed the first copy, so all of its wording was lost, including the Ball Points introduction. It now keeps watching and changes each new copy.
 46. **A new squad filled itself with your previous squad (untested in game).** It now starts empty.
+47. **Squads were not being saved.** The game kept one card from its introduction squad in an empty place, and the server refused any save containing a card you don't own, so every squad change was thrown away. Such a place is now left empty and the rest is saved. Server warnings now reach the log.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.

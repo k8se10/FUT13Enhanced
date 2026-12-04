@@ -7,6 +7,20 @@
 //! 500 coins. Which players, kits, badge, stadium and ball are this
 //! project's own choices, as are the free FIFA Points.
 
+/// Things that went wrong while answering, for the server log (http.rs writes
+/// them there; the console alone is not seen).
+static NOTES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+macro_rules! note {
+    ($($arg:tt)*) => {
+        NOTES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(format!($($arg)*))
+    };
+}
+
+pub fn take_notes() -> Vec<String> {
+    std::mem::take(&mut *NOTES.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+}
+
 mod condition;
 mod trading;
 pub(crate) use condition::Condition;
@@ -763,16 +777,30 @@ impl Club {
         let item_id = |v: &Value| v.get("id").and_then(Value::int);
         let mut next = [0i64; 23];
         let players = request.get("players")?.items();
+        // The game can name a card the club doesn't have (one it kept from the
+        // introduction squad, or has just sold). That place is left empty and
+        // the rest is still saved.
+        let mut refused = Vec::new();
         for player in players {
             let index = usize::try_from(player.get("index")?.int()?).ok().filter(|&i| i < 23)?;
-            let item = player.get("itemData").and_then(item_id).unwrap_or(0);
-            if item != 0 && (self.card(item).is_none() || next.contains(&item)) {
-                return None;
+            let sent = player.get("itemData").and_then(item_id).unwrap_or(0);
+            // A card just won on the market still goes by its listing's id.
+            let item = self.resolve(sent);
+            if item == 0 {
+                continue;
+            }
+            if self.card(item).is_none() || next.contains(&item) {
+                refused.push((index, sent));
+                continue;
             }
             next[index] = item;
         }
-        // A save that lists no places at all changes no places.
-        if !players.is_empty() {
+        if !refused.is_empty() {
+            note!("squad save: left empty the places (index, id) naming cards the club doesn't have: {refused:?}");
+        }
+        // A save that lists no places, or none with a card the club has where
+        // some were refused, changes no places.
+        if !players.is_empty() && (refused.is_empty() || next.iter().any(|&c| c != 0)) {
             self.slots = next;
         }
         if let Some(name) = request.get("squadName").and_then(Value::str) {
@@ -1189,7 +1217,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
     // Deleting the club: nothing of it carries over to the next one.
     if path == "/futweb/ut/delete/game/fifa13/user" {
         if let Err(e) = delete_club(file) {
-            eprintln!("could not delete the club: {e}");
+            note!("could not delete the club: {e}");
             return None;
         }
         return json("{}".into());
@@ -1202,7 +1230,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             return None;
         }
         if let Err(e) = club.save(file) {
-            eprintln!("could not delete the squad: {e}");
+            note!("could not delete the squad: {e}");
             return None;
         }
         return json("{}".into());
@@ -1223,7 +1251,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         let ids: Vec<i64> = ids.split(',').filter_map(|v| v.parse().ok()).collect();
         club.discard(db, &ids);
         if let Err(e) = club.save(file) {
-            eprintln!("could not save the club: {e}");
+            note!("could not save the club: {e}");
             return None;
         }
         return json(format!("{{\"totalCredits\":{}}}", club.coins));
@@ -1238,7 +1266,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             return None;
         }
         if let Err(e) = club.save(file) {
-            eprintln!("could not save the club: {e}");
+            note!("could not save the club: {e}");
             return None;
         }
         return json("{}".into());
@@ -1256,7 +1284,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             let abbr = text("clubAbbr", "FUT");
             let club = Club::new(db, &name, &abbr, now());
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the club: {e}");
+                note!("could not save the club: {e}");
             }
             club
         });
@@ -1273,14 +1301,14 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
     if (club.settle(db, now()) || today)
         && let Err(e) = club.save(file)
     {
-        eprintln!("could not save the club: {e}");
+        note!("could not save the club: {e}");
     }
     if call == "auctionhouse" || call == "tradePile" || call == "watchList" || call == "trade" || call.starts_with("trade/") {
         let reply = club.market(db, method, call, query, body, now())?;
         if method != "GET"
             && let Err(e) = club.save(file)
         {
-            eprintln!("could not save the market: {e}");
+            note!("could not save the market: {e}");
             return None;
         }
         return Some(reply);
@@ -1297,7 +1325,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             if std::mem::take(&mut club.points_intro)
                 && let Err(e) = club.save(file)
             {
-                eprintln!("could not save the club: {e}");
+                note!("could not save the club: {e}");
             }
             reply
         }
@@ -1306,7 +1334,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "user/club" if method != "GET" => {
             club.rename(body)?;
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the club name: {e}");
+                note!("could not save the club name: {e}");
                 return None;
             }
             json("{}".into())
@@ -1325,7 +1353,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "squad" if method != "GET" => {
             let id = club.create_squad(body)?;
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the new squad: {e}");
+                note!("could not save the new squad: {e}");
                 return None;
             }
             json(format!("{{\"id\":{id}}}"))
@@ -1347,12 +1375,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 club.squad(db)
             } else {
                 if club.save_squad(body).is_none() {
-                    eprintln!("squad save not understood, kept the old squad");
+                    note!("squad save not understood, kept the old squad");
                 }
                 format!("{{\"id\":{id}}}")
             };
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the squad: {e}");
+                note!("could not save the squad: {e}");
                 return None;
             }
             json(reply)
@@ -1408,7 +1436,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 if season {
                     (club.season_games, club.season_points) = (0, 0);
                     if let Err(e) = club.save(file) {
-                        eprintln!("could not save the club: {e}");
+                        note!("could not save the club: {e}");
                     }
                 }
                 return json("{}".into());
@@ -1417,7 +1445,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 if competitions::progress(body).is_some()
                     && let Err(e) = std::fs::write(saved(id), body)
                 {
-                    eprintln!("could not save the {kind}: {e}");
+                    note!("could not save the {kind}: {e}");
                 }
                 return json("{}".into());
             }
@@ -1456,7 +1484,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 format!("{{\"squad\":{}}}", club.squad(db))
             };
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the match: {e}");
+                note!("could not save the match: {e}");
                 return None;
             }
             json(reply)
@@ -1475,7 +1503,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             if json::parse(body).is_some_and(|v| v.get("entries").is_some())
                 && let Err(e) = std::fs::write(&kept, body)
             {
-                eprintln!("could not save {name}: {e}");
+                note!("could not save {name}: {e}");
             }
             json("{}".into())
         }
@@ -1510,7 +1538,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 club.buy(db, &request, seed)?
             };
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the club: {e}");
+                note!("could not save the club: {e}");
                 return None;
             }
             json(reply)
@@ -1522,7 +1550,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             let which = call.rsplit('/').next()?.parse().ok()?;
             let Some(reply) = club.apply(db, which, &json::parse(body)?) else { return unavailable() };
             if let Err(e) = club.save(file) {
-                eprintln!("could not save the club: {e}");
+                note!("could not save the club: {e}");
                 return None;
             }
             json(reply)
@@ -1770,7 +1798,7 @@ pub mod tests {
         route_at(&file, &db, "PUT", quest, sent).unwrap();
         assert_eq!(route_at(&file, &db, "GET", quest, "").unwrap().body, sent);
         let _ = std::fs::remove_file(file.with_extension("managerquest.json"));
-        // A player the club does not own, or used twice, changes nothing.
+        // A save with nothing usable in it changes nothing.
         for bad in ["{\"players\":[{\"index\":0,\"itemData\":{\"id\":5}}]}", "{\"players\":[]}", "not json"] {
             route_at(&file, &db, "PUT", squad, bad).unwrap();
             assert_eq!(Club::load(&file).unwrap(), saved);
@@ -1995,6 +2023,21 @@ pub mod tests {
             assert!(squad.contains(&format!("{{\"index\":{place}}}")), "{place}: {squad}");
         }
         assert!(!squad.contains("itemData"), "{squad}");
+    }
+
+    #[test]
+    fn a_stray_card_does_not_lose_the_squad() {
+        let db = fake();
+        let mut club = Club::new(&db, "Mine", "MIN", 100);
+        let (a, b) = (club.slots[0], club.slots[9]);
+        let body = format!(
+            "{{\"id\":0,\"formation\":\"f4321\",\"players\":[{{\"index\":0,\"itemData\":{{\"id\":{b}}}}},{{\"index\":1,\"itemData\":{{\"id\":{a}}}}},{{\"index\":2,\"itemData\":{{\"id\":{a}}}}},{{\"index\":22,\"itemData\":{{\"id\":171975}}}}]}}"
+        );
+        assert_eq!(club.save_squad(&body), Some(()));
+        assert_eq!((club.slots[0], club.slots[1], club.slots[2], club.slots[22]), (b, a, 0, 0));
+        assert_eq!(club.formation, "f4321");
+        let notes = take_notes().join("\n");
+        assert!(notes.contains("(2, ") && notes.contains("(22, 171975)"), "{notes}");
     }
 
     #[test]

@@ -625,3 +625,9 @@ figure a contemporary FIFA 13 guide states), not 60.
 - Parser `0x10058AB0`: each listed player is written to `squad->players[index]`
   (index under 23). A place with no `itemData` writes a null card, which
   empties it. Places not listed keep what the object already holds.
+
+- The same omission kept the introduction squad's card at place 22 (an id the
+  club never had). Every squad save carried it and the server refused them all
+  (93 in one session). Such places are now left empty and the rest saved.
+- Quick sells arrive as `GET ut/delete/<game>/item/<id>` or
+  `?itemIds=a,b,...`.
