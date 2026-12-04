@@ -22,6 +22,8 @@
 15. **The transfer market works.** Search with the usual filters, bid, Buy Now, watch auctions, send cards to the trade pile, list them and sell them (5% tax). Other sellers and buyers are simulated by the server; only player cards are on sale so far.
 16. **Seasons and cups count.** Season results add up over 10 games, with promotion, relegation, title coins and trophies; winning a cup final pays its prize.
 17. **Special card mix (untested live).** The type of a special is now drawn first: in-forms 42%, Team of the Season 35%, Team of the Year 15%, Man of the Match 6%, record breaker 2%. Within a type, high ratings are much less buried than before. Team of the Year cards go from almost unseen to about 1 special in 7; in-forms and MOTMs are rarer. These shares are this project's own.
+18. **Duplicates (untested live).** Packs can now give players you already have. The game is told they are duplicates, and moving one to your club is refused; quick sell it or send it to the trade pile. Before, the server silently left owned players out of packs, so duplicates never appeared.
+19. **Test packs (untested live).** Two packs under Special Offers, shown only while `server/data/test_packs.txt` exists: **Every Player Card** (one card of each of the 19 designs) and **Staff And Club Items** (a manager, home and away kits, badge, stadium and ball). Purple, green, pink and teal use made-up stand-in cards, never found in normal packs or the market.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

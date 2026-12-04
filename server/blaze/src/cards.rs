@@ -75,6 +75,9 @@ pub struct CardDb {
     /// type's `rareflag`. A non-zero version makes the client use the rating
     /// and numbers it is sent instead of its own (0x1005670D).
     pub specials: Vec<Player>,
+    /// Stand-ins for the special designs the player's list has none of, for
+    /// the test pack only: never packed or sold otherwise.
+    pub test_cards: Vec<Player>,
     /// (card id, nation)
     pub managers: Vec<(i64, i64)>,
     /// The manager card with the lowest `value`, for new clubs.
@@ -117,7 +120,43 @@ fn load(path: PathBuf) -> Result<CardDb, String> {
     if let Ok(text) = std::fs::read_to_string(SPECIALS_FILE) {
         cards.specials = specials(&text, &cards.players);
     }
+    cards.test_cards = stand_ins(&cards.players, &cards.specials);
     Ok(cards)
+}
+
+/// Every player-card design FUT 13 has, as (`rareflag`, tier 0 bronze, 1
+/// silver, 2 gold): common 0 and rare 1; in-form 3 and Team of the Season 11
+/// in three tiers; purple 4, TOTY 5, blue/red 6, green 7, orange (Man of the
+/// Match) 8, pink 9 and teal 10, which have one design each.
+pub const DESIGNS: [(i64, u8); 19] = [
+    (0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (3, 0), (3, 1), (3, 2), (11, 0), (11, 1), (11, 2),
+    (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (9, 2), (10, 2),
+];
+
+pub fn tier(rating: i64) -> u8 {
+    match rating {
+        ..65 => 0,
+        65..75 => 1,
+        _ => 2,
+    }
+}
+
+/// A made-up version (number 15) of an ordinary player for each special
+/// design `specials` lacks, so each design can be looked at.
+fn stand_ins(players: &[Player], specials: &[Player]) -> Vec<Player> {
+    let mut out: Vec<Player> = Vec::new();
+    for &(rare, wanted) in DESIGNS.iter().filter(|(rare, _)| *rare > 1) {
+        if specials.iter().any(|p| p.rare == rare && tier(p.rating) == wanted) {
+            continue;
+        }
+        let free = |p: &&Player| {
+            tier(p.rating) == wanted && !specials.iter().chain(&out).any(|s| s.id & 0xFF_FFFF == p.id)
+        };
+        if let Some(base) = players.iter().filter(free).max_by_key(|p| (p.rating, -p.id)) {
+            out.push(Player { name: base.name.clone(), rare, nation: base.nation, rating: base.rating, position: base.position, team: base.team, id: 15 << 24 | base.id, attributes: base.attributes });
+        }
+    }
+    out
 }
 
 /// The special cards listed in `text`. A line that can't be used is reported
@@ -326,6 +365,7 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
     ];
     let out = CardDb {
         specials: Vec::new(),
+        test_cards: Vec::new(),
         players: rows(db, &meta, "fcc_playercards", columns)?
             .into_iter()
             .zip(names)
@@ -374,7 +414,24 @@ impl CardDb {
     /// The player card with this id, ordinary or special.
     pub fn player(&self, id: i64) -> Option<&Player> {
         let list = if id >> 24 == 0 { &self.players } else { &self.specials };
-        list.iter().find(|p| p.id == id)
+        list.iter().chain(&self.test_cards).find(|p| p.id == id)
+    }
+
+    /// The item type of a card id that isn't a player's.
+    pub fn item_kind(&self, id: i64) -> Option<&'static str> {
+        if self.managers.iter().any(|m| m.0 == id) {
+            Some("manager")
+        } else if self.kits.iter().any(|k| k.0 == id) {
+            Some("kit")
+        } else if self.badges.contains(&id) {
+            Some("custom")
+        } else if self.stadiums.contains(&id) {
+            Some("stadium")
+        } else if self.balls.contains(&id) {
+            Some("ball")
+        } else {
+            None
+        }
     }
 
     /// The first home kit that has an away kit for the same team.
@@ -496,7 +553,7 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { specials: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
+        CardDb { specials: Vec::new(), test_cards: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
     }
 
     #[test]

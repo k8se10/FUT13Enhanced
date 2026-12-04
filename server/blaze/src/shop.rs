@@ -98,6 +98,22 @@ const BRONZE: (i64, i64) = (0, 64);
 const SILVER: (i64, i64) = (65, 74);
 const GOLD: (i64, i64) = (75, 99);
 
+/// Packs for looking at every card, in the store only while
+/// `server/data/test_packs.txt` exists.
+const TEST_PLAYERS: i64 = 12;
+const TEST_ITEMS: i64 = 13;
+const TEST_PACKS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/test_packs.txt");
+
+pub fn test_packs_enabled() -> bool {
+    std::path::Path::new(TEST_PACKS_FILE).exists()
+}
+
+impl Pack {
+    pub fn is_test(&self) -> bool {
+        self.id == TEST_PLAYERS || self.id == TEST_ITEMS
+    }
+}
+
 /// In store order: by category, then by price. Ids stay with their packs.
 pub const PACKS: &[Pack] = &[
     Pack { id: 1, category: "bronze", name: "Bronze Pack", text: "12 bronze players, 1 rare", coins: 400, ratings: BRONZE, size: 12, rares: 1, art: 1 },
@@ -111,14 +127,17 @@ pub const PACKS: &[Pack] = &[
     Pack { id: 9, category: "special", name: "Gold Players Premium Pack", text: "12 gold players, 3 rare", coins: 25000, ratings: GOLD, size: 12, rares: 3, art: 4 },
     Pack { id: 10, category: "special", name: "Mega Pack", text: "30 gold players, 18 rare", coins: 35000, ratings: GOLD, size: 30, rares: 18, art: 4 },
     Pack { id: 11, category: "special", name: "Jumbo Rare Players Pack", text: "24 gold players, all rare", coins: 100000, ratings: GOLD, size: 24, rares: 24, art: 4 },
+    Pack { id: TEST_PLAYERS, category: "special", name: "Test: Every Player Card", text: "One card of every design, for testing", coins: 1, ratings: GOLD, size: 19, rares: 19, art: 4 },
+    Pack { id: TEST_ITEMS, category: "special", name: "Test: Staff And Club Items", text: "A manager, kits, badge, stadium and ball, for testing", coins: 1, ratings: GOLD, size: 6, rares: 6, art: 4 },
 ];
 
 const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold"), ("special", "Special Offers")];
 
 /// `GET store/purchasegroup` (`FutStoreGetPackTypesServerResponse`).
-pub fn pack_types(now: u64) -> String {
+pub fn pack_types(now: u64, tests: bool) -> String {
     let packs: Vec<String> = PACKS
         .iter()
+        .filter(|p| tests || !p.is_test())
         .zip(1..)
         .map(|(p, place)| {
             // Categories are listed by their priority.
@@ -166,13 +185,45 @@ pub fn descriptions() -> String {
     format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><xliff version=\"1.0\"><file><body>{units}</body></file></xliff>")
 }
 
-/// Players for one opened pack, none of them already in `owned`.
-pub fn open(db: &CardDb, pack: &Pack, owned: &[i64], seed: u64) -> Vec<i64> {
+/// The best card of every player-card design.
+fn test_players(db: &CardDb) -> Vec<i64> {
+    let cards = || db.players.iter().chain(&db.specials).chain(&db.test_cards);
+    crate::cards::DESIGNS
+        .iter()
+        .filter_map(|&(rare, tier)| {
+            cards().filter(|p| p.rare == rare && crate::cards::tier(p.rating) == tier).max_by_key(|p| (p.rating, -p.id))
+        })
+        .map(|p| p.id)
+        .collect()
+}
+
+/// One of each kind of card that isn't a player.
+fn test_items(db: &CardDb) -> Vec<i64> {
+    let kits = db.kit_pair();
+    let items = [
+        db.managers.first().map(|m| m.0),
+        kits.map(|k| k.0),
+        kits.map(|k| k.1),
+        db.badges.first().copied(),
+        db.stadiums.first().copied(),
+        db.balls.first().copied(),
+    ];
+    items.into_iter().flatten().collect()
+}
+
+/// The cards of one opened pack. A pack never holds the same card twice, but
+/// it can hold one the club already has: a duplicate.
+pub fn open(db: &CardDb, pack: &Pack, seed: u64) -> Vec<i64> {
+    match pack.id {
+        TEST_PLAYERS => return test_players(db),
+        TEST_ITEMS => return test_items(db),
+        _ => {}
+    }
     let mut out: Vec<i64> = Vec::with_capacity(pack.size);
     let mut state = seed;
     for i in 0..pack.size {
         let rare = i64::from(i < pack.rares);
-        let fresh = |p: &&Player| !owned.contains(&p.id) && !out.contains(&p.id);
+        let fresh = |p: &&Player| !out.contains(&p.id);
         let tier = |p: &&Player| (pack.ratings.0..=pack.ratings.1).contains(&p.rating);
         let mut pool: Vec<&Player> = db.players.iter().filter(tier).filter(|p| p.rare == rare).filter(fresh).collect();
         if pool.is_empty() {
@@ -222,6 +273,7 @@ mod tests {
             .collect();
         let db = CardDb {
             specials: Vec::new(),
+            test_cards: Vec::new(),
             players,
             managers: Vec::new(),
             starter_manager: 0,
@@ -234,7 +286,7 @@ mod tests {
         let pack = by_id(3);
         let mut top = 0;
         for seed in 1..=500u64 {
-            let won = open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+            let won = open(&db, pack, seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
             assert_eq!(won.len(), 12);
             top += won.iter().filter(|&&id| id > 100).count();
         }
@@ -266,6 +318,7 @@ mod tests {
         let db = CardDb {
             players: (1..=200).map(|id| card(id, 76, i64::from(id <= 100))).collect(),
             specials: vec![card(1 << 24 | 1, 97, 11)],
+            test_cards: Vec::new(),
             managers: Vec::new(),
             starter_manager: 0,
             balls: Vec::new(),
@@ -276,7 +329,7 @@ mod tests {
         };
         let found = |pack: &Pack| {
             (1..=3000u64)
-                .filter(|seed| open(&db, pack, &[], seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1).contains(&(1 << 24 | 1)))
+                .filter(|seed| open(&db, pack, seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1).contains(&(1 << 24 | 1)))
                 .count()
         };
         // Premium Gold, three rare slots at 1 in 100: about 90 of 3000 packs.
@@ -284,6 +337,32 @@ mod tests {
         assert!((60..=125).contains(&premium), "{premium}");
         // Never from a pack whose tier has no special.
         assert_eq!(found(by_id(1)), 0);
+    }
+
+    #[test]
+    fn the_test_packs_show_every_design_and_item() {
+        let mut db = crate::club::tests::fake();
+        // One ordinary player per design's tier, then the special designs.
+        for (i, rating) in [70, 80].into_iter().enumerate() {
+            db.players[i].rating = rating;
+        }
+        db.players[2].rare = 1;
+        db.test_cards = crate::cards::DESIGNS
+            .iter()
+            .enumerate()
+            .filter(|(_, (rare, _))| *rare > 1)
+            .map(|(i, &(rare, tier))| {
+                let rating = [60, 70, 80][usize::from(tier)];
+                Player { id: 15 << 24 | (i as i64 + 1), name: String::new(), nation: 0, rating, position: 0, team: 0, rare, attributes: [0; 6] }
+            })
+            .collect();
+        let players = open(&db, by_id(TEST_PLAYERS), 1);
+        assert!(players.iter().all(|&id| db.player(id).is_some()));
+        // Every special design, and the ordinary ones this data has.
+        assert!(players.len() >= 15, "{}", players.len());
+        let items = open(&db, by_id(TEST_ITEMS), 1);
+        assert_eq!(items.len(), 6);
+        assert!(items.iter().all(|&id| db.item_kind(id).is_some()));
     }
 
     #[test]
@@ -295,7 +374,8 @@ mod tests {
             assert!(CATEGORIES.iter().any(|(k, _)| *k == p.category));
             assert!(text.contains(&format!("FUT_STORE_PACK_{}_NAME", p.id)));
         }
-        let types = pack_types(1);
+        let types = pack_types(1, true);
+        assert_eq!(pack_types(1, false).matches("\"displayGroup\":").count(), PACKS.len() - 2);
         assert_eq!(types.matches("\"displayGroup\":").count(), PACKS.len());
         assert_eq!(types.matches("{\"name\":\"points\",\"funds\":0,\"finalFunds\":0}").count(), PACKS.len());
     }

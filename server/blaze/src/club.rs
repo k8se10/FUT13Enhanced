@@ -408,7 +408,7 @@ impl Club {
     /// free. None if the pack is unknown or there aren't enough coins.
     fn buy(&mut self, db: &CardDb, request: &Value, seed: u64) -> Option<String> {
         let id = request.get("packId")?.int()?;
-        let pack = shop::PACKS.iter().find(|p| p.id == id)?;
+        let pack = shop::PACKS.iter().find(|p| p.id == id && (!p.is_test() || shop::test_packs_enabled()))?;
         if request.get("currency").and_then(Value::str).is_none_or(|c| c == "COINS") {
             if self.coins < pack.coins {
                 return None;
@@ -416,16 +416,54 @@ impl Club {
             self.coins -= pack.coins;
         }
         let first = self.cards.len();
-        let won = shop::open(db, pack, &self.cards, seed | 1);
+        let won = shop::open(db, pack, seed | 1);
         self.cards.extend(&won);
         let new: Vec<i64> = (first..self.cards.len()).map(|i| PLAYER_ITEM + i as i64).collect();
         self.pending.extend(&new);
         let items: Vec<String> = new.iter().map(|&item| self.player_item(db, item)).collect();
         Some(format!(
-            "{{\"purchasedPackId\":{id},\"numberItems\":{},\"itemList\":[{}],\"duplicateItemIdList\":[]}}",
+            "{{\"purchasedPackId\":{id},\"numberItems\":{},\"itemList\":[{}],\"duplicateItemIdList\":[{}]}}",
             items.len(),
-            items.join(",")
+            items.join(","),
+            self.duplicates(&new)
         ))
+    }
+
+    /// The copy already owned that makes `item` a duplicate: the same card in
+    /// the club, or an earlier one still waiting to be moved there.
+    fn duplicate_of(&self, item: i64) -> Option<i64> {
+        let card = self.card(item)?;
+        if self.in_club().any(|o| o == item) {
+            return None;
+        }
+        let same = || self.owned().filter(|&o| o != item && self.card(o) == Some(card));
+        same()
+            .find(|&o| self.in_club().any(|c| c == o))
+            .or_else(|| same().find(|&o| o < item && self.pending.contains(&o)))
+    }
+
+    /// `duplicateItemIdList` entries for these items.
+    fn duplicates(&self, items: &[i64]) -> String {
+        let entries: Vec<String> = items
+            .iter()
+            .filter_map(|&item| {
+                let of = self.duplicate_of(item)?;
+                Some(format!("{{\"itemId\":{item},\"duplicateItemId\":{of}}}"))
+            })
+            .collect();
+        entries.join(",")
+    }
+
+    /// Put `new` where `old` was: in every squad, and in the club while `old`
+    /// goes back to the new items.
+    fn swap(&mut self, old: i64, new: i64) {
+        let others = self.others.iter_mut().flat_map(|q| q.slots.iter_mut().chain(q.kicktakers.iter_mut()).chain([&mut q.captain]));
+        let active = self.slots.iter_mut().chain(self.kicktakers.iter_mut()).chain([&mut self.captain]);
+        for slot in active.chain(others).filter(|s| **s == old) {
+            *slot = new;
+        }
+        self.pending.retain(|&p| p != new);
+        self.pending.push(old);
     }
 
     /// Move items (request built by 0x100CA0D0, reply parser 0x100CA420)
@@ -440,13 +478,25 @@ impl Club {
                 let sent = entry.get("id")?.int()?;
                 let item = self.resolve(sent);
                 let pile = entry.get("pile").and_then(Value::str).unwrap_or("");
+                // A duplicate can't join the club; the game's `swap` trades
+                // it for the copy that is there.
+                let duplicate = self.duplicate_of(item);
+                let swap = entry.get("swap").and_then(Value::int).unwrap_or(0) != 0;
                 let ok = match pile {
                     // A card on sale stays where it is until the auction ends.
-                    "club" if self.card(item).is_some() && !self.on_sale(item) => {
-                        self.pending.retain(|&p| p != item);
-                        self.drop_trades(item);
-                        true
-                    }
+                    "club" if self.card(item).is_some() && !self.on_sale(item) => match duplicate {
+                        Some(old) if swap && self.in_club().any(|o| o == old) => {
+                            self.drop_trades(item);
+                            self.swap(old, item);
+                            true
+                        }
+                        Some(_) => false,
+                        None => {
+                            self.pending.retain(|&p| p != item);
+                            self.drop_trades(item);
+                            true
+                        }
+                    },
                     "trade" => self.to_trade_pile(item),
                     _ => false,
                 };
@@ -495,7 +545,11 @@ impl Club {
         let card = self.card(item).unwrap_or(0);
         match db.player(card) {
             Some(p) => card_json(item, p, "free", &self.formation, self.established, 0),
-            None => self.item(item, card, "player", "free", ""),
+            None => {
+                let kind = db.item_kind(card).unwrap_or("player");
+                let extra = if kind == "manager" { format!(",\"contract\":{CONTRACTS}") } else { String::new() };
+                self.item(item, card, kind, "free", &extra)
+            }
         }
     }
 
@@ -742,12 +796,19 @@ impl Club {
     /// of `type` are not traced; other card types give an empty list.
     fn search(&self, db: &CardDb, query: &str) -> String {
         let param = |key: &str| query.split('&').find_map(|p| p.strip_prefix(key)?.strip_prefix('='));
-        let players = matches!(param("type"), None | Some("player" | "1"));
+        let kinds: &[&str] = match param("type") {
+            None | Some("player" | "1") => &["player"],
+            Some("staff") => &["manager"],
+            Some("clubInfo") => &["kit", "custom"],
+            Some("stadium") => &["stadium"],
+            Some("ball") => &["ball"],
+            Some(_) => &[],
+        };
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
         let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
         let items: Vec<String> = self
             .in_club()
-            .filter(|_| players)
+            .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player"))))
             .skip(start)
             .take(count)
             .map(|item| self.player_item(db, item))
@@ -762,6 +823,12 @@ impl Club {
     fn club_stats(&self, db: &CardDb) -> String {
         let players: Vec<&Player> =
             self.in_club().filter_map(|item| self.card(item)).filter_map(|id| db.player(id)).collect();
+        let others = |kind: &str| {
+            let cards = self.in_club().filter_map(|item| self.card(item));
+            cards.filter(|&c| db.item_kind(c) == Some(kind)).count() as i64
+        };
+        let (managers, stadia, balls, kits, badges) =
+            (others("manager"), others("stadium"), others("ball"), others("kit"), others("custom"));
         let count = |f: &dyn Fn(&Player) -> bool| players.iter().filter(|p| f(p)).count() as i64;
         let stats: [(&str, i64); 32] = [
             ("players", players.len() as i64),
@@ -769,18 +836,18 @@ impl Club {
             ("playersSilver", count(&|p| (65..75).contains(&p.rating))),
             ("playersGold", count(&|p| p.rating >= 75)),
             ("rarePlayers", count(&|p| p.rare != 0)),
-            ("staff", 1),
-            ("staffManager", 1),
+            ("staff", 1 + managers),
+            ("staffManager", 1 + managers),
             ("staffHeadCoach", 0),
             ("staffGKCoach", 0),
             ("staffPhysio", 0),
             ("staffFitnessCoach", 0),
-            ("stadia", 1),
-            ("balls", 1),
-            ("kits", 2),
+            ("stadia", 1 + stadia),
+            ("balls", 1 + balls),
+            ("kits", 2 + kits),
             ("kitsHome", 1),
             ("kitsAway", 1),
-            ("badges", 1),
+            ("badges", 1 + badges),
             ("badgeDBid", self.actives[0]),
             ("leagueLogos", 0),
             ("trophies", self.trophies),
@@ -1224,7 +1291,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         }
         "purchased/items" if method == "GET" => {
             let items: Vec<String> = club.pending.iter().map(|&item| club.player_item(db, item)).collect();
-            json(format!("{{\"itemData\":[{}],\"duplicateItemIdList\":[]}}", items.join(",")))
+            json(format!("{{\"itemData\":[{}],\"duplicateItemIdList\":[{}]}}", items.join(","), club.duplicates(&club.pending)))
         }
         "purchased/items" | "item" if method != "GET" => {
             let request = json::parse(body)?;
@@ -1240,9 +1307,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json(reply)
         }
-        _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
-        )),
+        _ if method == "GET" && call.starts_with("store/purchasegroup") => json(shop::pack_types(now(), shop::test_packs_enabled())),
         // Nothing has happened to this club that the feed would report
         // (parser 0x10041FF0).
         "eventfeed" if method == "GET" => json(format!(
@@ -1275,6 +1340,7 @@ pub mod tests {
             .collect();
         CardDb {
             specials: Vec::new(),
+            test_cards: Vec::new(),
             players,
             managers: vec![(1_000_001, 14)],
             starter_manager: 1_000_001,
@@ -1345,6 +1411,38 @@ pub mod tests {
         assert!(get("tournament/user/1").body.contains("\"tournamentData\":\"AAAAAAECAwQ=\""));
         let _ = std::fs::remove_file(file.with_extension("tournament1.json"));
         let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn duplicates_are_marked_and_cannot_join_the_club() {
+        let db = fake();
+        let mut club = Club::new(&db, "A", "A", 0);
+        club.cards.clear();
+        club.slots = [0; 23];
+        let first = club.add_card(7);
+        let copy = club.add_card(7);
+        let other = club.add_card(8);
+        club.slots[0] = first;
+        club.captain = first;
+        club.pending = vec![copy, other];
+        assert_eq!(club.duplicates(&club.pending), format!("{{\"itemId\":{copy},\"duplicateItemId\":{first}}}"));
+
+        let to_club = |item: i64, swap: i64| {
+            json::parse(&format!("{{\"itemData\":[{{\"id\":{item},\"pile\":\"club\",\"swap\":{swap}}}]}}")).unwrap()
+        };
+        assert!(club.move_items(&to_club(copy, 0)).unwrap().contains("\"success\":false"));
+        assert_eq!(club.pending, vec![copy, other]);
+        // Swapping puts the new copy in the old one's place.
+        assert!(club.move_items(&to_club(copy, 1)).unwrap().contains("\"success\":true"));
+        assert_eq!((club.slots[0], club.captain), (copy, copy));
+        assert_eq!(club.pending, vec![other, first]);
+        assert!(club.move_items(&to_club(other, 0)).unwrap().contains("\"success\":true"));
+
+        // Cards that aren't players keep their own type.
+        let manager = club.add_card(db.managers[0].0);
+        assert!(club.player_item(&db, manager).contains("\"itemType\":\"manager\""));
+        assert!(!club.search(&db, "type=player").contains("\"itemType\":\"manager\""));
+        assert!(club.search(&db, "type=staff").contains("\"itemType\":\"manager\""));
     }
 
     #[test]

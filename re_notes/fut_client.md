@@ -552,3 +552,11 @@ HTTP DELETE as the quit (not yet seen live).
   must be refused (HTTP error).
 - The parser stores `round` minus one (season only).
 - `tournament/user/list` is GetActiveTournaments (`{"tournamentId":[...]}`).
+
+## Duplicates (2026-12-04)
+
+`duplicateItemIdList` entries are `{itemId, duplicateItemId}` (parsers
+`0x100C0800`, `0x100C28B0`): the new item and the copy already owned. A card
+with a non-zero duplicate id gets `HAS_DUPLICATE` (`0x1009DBA9`). The server
+refuses to move a duplicate to the club unless the move carries `swap`
+(request `0x100CA0D0`). Not yet seen live.
