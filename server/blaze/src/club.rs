@@ -1118,7 +1118,8 @@ pub fn route(method: &str, path: &str, body: &str) -> Option<Reply> {
 fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> Option<Reply> {
     let (path, query) = path.split_once('?').unwrap_or((path, ""));
     if path == "/futweb/ut/delete/game/fifa13/user" {
-        if let Err(e) = std::fs::remove_file(file)
+        // The save is set aside, not destroyed: `*.deleted-<time>.txt`.
+        if let Err(e) = std::fs::rename(file, file.with_extension(format!("deleted-{}.txt", now())))
             && e.kind() != std::io::ErrorKind::NotFound
         {
             eprintln!("could not reset the club: {e}");
@@ -1200,6 +1201,11 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             club
         });
         return json(club.created(db));
+    }
+    // The game saves its own data on the way out, even just after deleting
+    // the club: there is nothing left to keep it with.
+    if club.is_none() && method != "GET" && call.starts_with("clientdata/") {
+        return json("{}".into());
     }
     let mut club = club?;
     // Sales and bids that have run their course.
@@ -1805,6 +1811,18 @@ pub mod tests {
 
         route_at(&file, &db, "POST", "/futweb/ut/delete/game/fifa13/user", "").unwrap();
         assert!(Club::load(&file).is_none());
+        // The save is still there under another name.
+        let stem = format!("{}.deleted-", file.file_stem().unwrap().to_str().unwrap());
+        let kept: Vec<_> = std::fs::read_dir(std::env::temp_dir())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with(&stem))
+            .collect();
+        assert!(!kept.is_empty());
+        for e in kept {
+            std::fs::remove_file(e.path()).ok();
+        }
+        assert!(route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/clientdata/totw", "{}").is_some());
     }
 
     #[test]

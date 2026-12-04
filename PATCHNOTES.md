@@ -78,6 +78,7 @@
 40. **Club player searches listed cards in the order you got them (untested live).** They are now highest rating first.
 41. **The FUT13SP loader never changed any text in the game (fix untested in game).** It rejected the game's own copy of the text because a few padding bytes after the last string differ from the file. It now compares up to the last string. The new DLL has to be copied beside `fifa13.exe` with the game closed.
 42. **Viewing a duplicate next to your own copy failed (untested live).** The game's request for particular cards was not answered.
+43. **Deleting your club in the game now keeps a backup** (`server/data/fut_club.deleted-<time>.txt`) instead of destroying the save. The data the game saves just after deleting is also accepted instead of failing.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
