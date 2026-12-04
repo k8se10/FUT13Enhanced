@@ -12,7 +12,7 @@
 | 8 | Match types show errors in Ultimate Team | Open |
 | 9 | Replace FIFA Points with a daily currency | Partially Resolved |
 | 10 | Bot players that make the transfer market live | Roadmap Idea |
-| 11 | Ship FUT13SP as a drag-and-drop DLL | Roadmap Idea |
+| 11 | Ship FUT13Enhanced as a drag-and-drop DLL | Roadmap Idea |
 | 12 | Input stops on the main menu after deleting the club | Open |
 
 ---
@@ -653,12 +653,12 @@ re_notes/fut13_game_design.md, "Transfer market".
 
 ---
 
-## Issue #11 — Ship FUT13SP as a drag-and-drop DLL
+## Issue #11 — Ship FUT13Enhanced as a drag-and-drop DLL
 **Status:** Roadmap Idea
 
 2026-12-03 (user): the mod is to be refactored as a DLL injected into the game,
-or similar, so installing is dropping files beside `fifa13.exe`. Name: FUT13SP
-(FUT13 Singleplayer Project).
+or similar, so installing is dropping files beside `fifa13.exe`. Name: FUT13Enhanced
+(single player for now).
 
 Project reading, not yet decided: the server becomes part of a 32-bit DLL the
 game loads (a stand-in for a system DLL it already imports, never a crack or
@@ -675,5 +675,5 @@ issues #7 and #9 need.
 - **Reported (user):** after deleting the club the game returned to the main menu and input stopped working altogether. Also reported: the prompt "already played the FIFA Ultimate Team Cup before, skip the setup?" (`FUT_SKIP_ICEBREAKER_FLOW`).
 - **Server log (`blaze-1796416171.log`):** after the delete, `PUT clientdata/managerquest` and `clientdata/totw` got 404, then `delete/auth` 200, then only Blaze pings until the game closed about 2.5 minutes later. The game was still running.
 - **Prompt:** shown by the captain-pick screen (`futpackselect`) after `GET user/action` reports the intro as played. The old server kept that record across a delete; it no longer does. No `user/action` request is in that session's log, so how the prompt appeared there is unexplained.
-- **Suspects, neither confirmed:** the two refused saves (now accepted); the FUT13SP `dinput8.dll`, in its first live session. To separate them: if it happens again, remove the DLL and repeat.
+- **Suspects, neither confirmed:** the two refused saves (now accepted); the FUT13Enhanced `dinput8.dll`, in its first live session. To separate them: if it happens again, remove the DLL and repeat.
 

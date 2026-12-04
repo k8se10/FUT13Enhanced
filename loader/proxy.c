@@ -1,4 +1,4 @@
-/* FUT13SP's loader: a dinput8.dll placed beside fifa13.exe. It hands every
+/* FUT13Enhanced's loader: a dinput8.dll placed beside fifa13.exe. It hands every
  * DirectInput call to Windows' own copy, and on a thread of its own changes
  * the game's text once the game has loaded it. */
 #include <windows.h>
@@ -20,7 +20,7 @@ static char folder[MAX_PATH];
 
 static void say(const char *format, ...) {
     char path[MAX_PATH + 16];
-    snprintf(path, sizeof path, "%sfut13sp.log", folder);
+    snprintf(path, sizeof path, "%sfut13enhanced.log", folder);
     FILE *f = fopen(path, "a");
     if (!f) return;
     SYSTEMTIME now;
@@ -37,7 +37,7 @@ static void say(const char *format, ...) {
 static DWORD WINAPI change_text(LPVOID unused) {
     (void)unused;
     char locale[MAX_PATH + 32];
-    if (!GetEnvironmentVariableA("FUT13SP_LOCALE", locale, sizeof locale))
+    if (!GetEnvironmentVariableA("FUT13ENHANCED_LOCALE", locale, sizeof locale))
         snprintf(locale, sizeof locale, "%sdata\\loc\\locale.big", folder);
     Table table;
     if (!table_load(&table, locale, say)) return 0;
@@ -133,7 +133,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     while (n && folder[n - 1] != '\\') n--;
     folder[n] = 0;
     char path[MAX_PATH + 16];
-    snprintf(path, sizeof path, "%sfut13sp.log", folder);
+    snprintf(path, sizeof path, "%sfut13enhanced.log", folder);
     DeleteFileA(path);
     HANDLE thread = CreateThread(NULL, 0, change_text, NULL, 0, NULL);
     if (thread) CloseHandle(thread);

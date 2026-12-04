@@ -1,10 +1,10 @@
-/* FUT13SP's own wording. Every string here is ours: the game's text is never
+/* FUT13Enhanced's own wording. Every string here is ours: the game's text is never
  * copied into the project, only changed where it is already loaded. */
-#ifndef FUT13SP_MESSAGES_H
-#define FUT13SP_MESSAGES_H
+#ifndef FUT13ENHANCED_MESSAGES_H
+#define FUT13ENHANCED_MESSAGES_H
 
-#define UNREACHABLE "Couldn't reach the OfficialK8 servers. Check that the FUT13SP server is running, then try again."
-#define NOT_YET "That isn't available yet. FUT13SP is single player for now."
+#define UNREACHABLE "Couldn't reach the OfficialK8 servers. Check that the FUT13Enhanced server is running, then try again."
+#define NOT_YET "That isn't available yet. FUT13Enhanced is single player for now."
 /* Ball Points: the server's amounts (server/blaze/src/club.rs). */
 #define NO_POINTS_SALE "Ball Points are free and can't be bought. You get 200 every day and 20 for every match you win."
 #define ABOUT_POINTS "About Ball Points"
@@ -21,7 +21,7 @@ static const struct { const char *key, *text; } MESSAGES[] = {
     { "ENTER_FUT_POPUP_TRY_AGAIN_LATER", UNREACHABLE },
     { "OSDK_BLAZE_SERVER_ERROR", UNREACHABLE },
     { "OSDK_A_R349", UNREACHABLE },
-    { "OSDK_LOST_CON", "Lost the connection to the OfficialK8 servers. Check that the FUT13SP server is running." },
+    { "OSDK_LOST_CON", "Lost the connection to the OfficialK8 servers. Check that the FUT13Enhanced server is running." },
     { "FUT_EASERVER_OPERATION_FAIL", NOT_YET },
     { "CARDS_CB_ERR_DATABASE_ERROR", NOT_YET },
     { "Pack_NotEnoughPoints", "You don't have enough Ball Points for this pack.\r\nDo you want to know how to get more?" },

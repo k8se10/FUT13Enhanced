@@ -50,5 +50,5 @@ body:
       label: Log lines
       description: |
         The relevant lines of `server/logs/blaze-*.log` (look for UNHANDLED or
-        404) or `fut13sp.log`, with personal details removed.
+        404) or `fut13enhanced.log`, with personal details removed.
       render: text

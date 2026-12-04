@@ -1,8 +1,8 @@
 <div align="center">
 
-# ⚽ FUT13SP
+# ⚽ FUT13Enhanced
 
-### FUT13 Singleplayer Project: FIFA 13 Ultimate Team on PC, playable again
+### FIFA 13 Ultimate Team on PC, playable again, and built to grow
 
 [![Build](https://github.com/k8se10/FUT13Enhanced/actions/workflows/build.yml/badge.svg)](https://github.com/k8se10/FUT13Enhanced/actions/workflows/build.yml)
 [![Last commit](https://img.shields.io/github/last-commit/k8se10/FUT13Enhanced)](https://github.com/k8se10/FUT13Enhanced/commits/main)
@@ -15,16 +15,16 @@
 ## About
 
 EA shut down FIFA 13's online services, and Ultimate Team went with them.
-FUT13SP brings it back as a **single-player** mode running entirely on your own
-PC: a local server stands in for EA's redirector, Blaze server and FUT web
-service, and a small DLL makes the few changes inside the game that a server
-can't.
+FUT13Enhanced brings it back, running entirely on your own PC: a local server
+stands in for EA's redirector, Blaze server and FUT web service, and a small DLL
+makes the few changes inside the game that a server can't. It is **single player
+for now**; multiplayer is planned.
 
 It is also the base for a longer goal: a mod platform built on top of FIFA 13,
 with its own modes, rules, card sets and UI.
 
-FUT13SP ships **only this project's own code and content**. You supply your own
-copy of FIFA 13. Card data is read from your install while the server runs.
+FUT13Enhanced ships **only this project's own code and content**. You supply your
+own copy of FIFA 13. Card data is read from your install while the server runs.
 
 > [!WARNING]
 > **Pre-alpha.** Much of what is listed below has been built and unit-tested but
@@ -47,8 +47,8 @@ tests exist but nobody has confirmed it in the game.
 | Single-player Seasons and cups | Divisions, promotion and prizes | Built; tournaments not yet reliable |
 | Team of the Week challenge | A rotating challenge club | Built |
 | Ball Points | A free second currency that replaces FIFA Points. Nothing is sold | Built |
-| Loader (`dinput8.dll`) | FUT13SP wording in the game, Ball Points display | Wording seen in game; the rest built |
-| Online modes and multiplayer | | Not available |
+| Loader (`dinput8.dll`) | FUT13Enhanced wording in the game, Ball Points display | Wording seen in game; the rest built |
+| Online modes and multiplayer | Planned | Not available yet |
 
 Details, open problems and their history are in
 [`re_notes/known_issues.md`](re_notes/known_issues.md). Changes are in
@@ -102,7 +102,7 @@ Copy-Item .\loader\build\dinput8.dll "C:\path\to\FIFA 13\Game\"
 
 **5. Start FIFA 13** and enter Ultimate Team while the server is running.
 
-**To uninstall:** delete `dinput8.dll` and `fut13sp.log` from the game folder,
+**To uninstall:** delete `dinput8.dll` and `fut13enhanced.log` from the game folder,
 and run the hosts script with `-Action remove`.
 
 ### Your saved club
@@ -152,7 +152,7 @@ fifa13.exe ◀── dinput8.dll (in-memory wording and Ball Points changes)
 
 ## Legal
 
-FUT13SP is an unofficial, free fan project. It is **not affiliated with,
+FUT13Enhanced is an unofficial, free fan project. It is **not affiliated with,
 endorsed by or sponsored by** Electronic Arts, FIFA or any of their partners.
 FIFA 13, Ultimate Team and all related names and content belong to their owners.
 

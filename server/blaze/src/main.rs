@@ -1,4 +1,4 @@
-//! FUT 13 Revival — local Blaze server for FIFA 13 (PC).
+//! FUT13Enhanced — local Blaze server for FIFA 13 (PC).
 //!
 //! Three listeners:
 //! - Redirector, 127.0.0.1:42127, SSLv3 (blaze-ssl-async's certificate,

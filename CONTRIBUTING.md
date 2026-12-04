@@ -1,4 +1,4 @@
-# Contributing to FUT13SP
+# Contributing to FUT13Enhanced
 
 Thanks for taking an interest. Please read this and
 [`CODE_STANDARDS.md`](CODE_STANDARDS.md) before opening a pull request.

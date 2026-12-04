@@ -1,11 +1,11 @@
 /* Ball Points in the game's store.
  *
- * FIFA 13 takes the "points" balance it shows from Origin. FUT13SP's server
+ * FIFA 13 takes the "points" balance it shows from Origin. FUT13Enhanced's server
  * keeps Ball Points and sends them as that currency, so the card library
  * already holds the figure: these changes hand it to the store. Memory only;
  * no game file is touched (re_notes/loader.md). */
-#ifndef FUT13SP_POINTS_H
-#define FUT13SP_POINTS_H
+#ifndef FUT13ENHANCED_POINTS_H
+#define FUT13ENHANCED_POINTS_H
 
 #include <stddef.h>
 #include <stdint.h>

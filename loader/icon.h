@@ -5,8 +5,8 @@
  * the right size and contents is used its green is turned blue. Memory only;
  * no game file is touched (re_notes/loader.md). Only fingerprints of the
  * game's textures are kept here, never their pixels. */
-#ifndef FUT13SP_ICON_H
-#define FUT13SP_ICON_H
+#ifndef FUT13ENHANCED_ICON_H
+#define FUT13ENHANCED_ICON_H
 
 #include <stddef.h>
 #include <stdint.h>

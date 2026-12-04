@@ -1,4 +1,4 @@
-/* FIFA 13's language table and the changes FUT13SP makes to it.
+/* FIFA 13's language table and the changes FUT13Enhanced makes to it.
  *
  * data\loc\locale.big holds data/loc/eng_us.db, a t3db table of
  * {text offset, key hash, key offset, 0} records followed by a block: a
@@ -6,8 +6,8 @@
  * memory as they are in the file and decompresses a string each time it is
  * wanted, so changing those bytes changes what is shown. Nothing on disk and
  * none of the game's code is touched. */
-#ifndef FUT13SP_TEXT_H
-#define FUT13SP_TEXT_H
+#ifndef FUT13ENHANCED_TEXT_H
+#define FUT13ENHANCED_TEXT_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -41,7 +41,7 @@ void table_free(Table *t);
 int table_decode(const Table *t, const uint8_t *block, uint32_t off, int long_form,
                  char *out, size_t cap, size_t *used);
 
-/* What FUT13SP shows for the string `key`, whose text is `text`. Returns 1
+/* What FUT13Enhanced shows for the string `key`, whose text is `text`. Returns 1
  * and fills `out` if it changes. */
 int text_change(const char *key, const char *text, char *out, size_t cap);
 

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-FUT13SP is pre-alpha and has no release. "Supported" means the `main` branch.
+FUT13Enhanced is pre-alpha and has no release. "Supported" means the `main` branch.
 
 ## What counts
 

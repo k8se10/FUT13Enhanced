@@ -1,11 +1,11 @@
-# FUT13SP loader (`loader/`)
+# FUT13Enhanced loader (`loader/`)
 
 A 32-bit `dinput8.dll` placed beside `fifa13.exe`. The game loads
 `dinput8.dll` by name and Windows looks in the exe's folder first; every
 DirectInput export is passed on to the system's copy. Build: `loader\build.cmd`
 (Visual Studio C++ tools). Test without the game:
 `loader\build\test.exe "<game>\data\loc\locale.big"` from `loader\build`.
-Log: `fut13sp.log` beside the exe. Not yet seen live.
+Log: `fut13enhanced.log` beside the exe. Not yet seen live.
 
 ## The text (from a memory dump, 2026-12-03)
 

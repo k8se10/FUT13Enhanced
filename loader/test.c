@@ -109,7 +109,7 @@ int main(int argc, char **argv) {
      * has done its work. */
     uint32_t rows = t.rows;
     table_free(&t);
-    SetEnvironmentVariableA("FUT13SP_LOCALE", argv[1]);
+    SetEnvironmentVariableA("FUT13ENHANCED_LOCALE", argv[1]);
     if (!LoadLibraryA("dinput8.dll")) return 3;
 
     static const char *const KEYS[] = {

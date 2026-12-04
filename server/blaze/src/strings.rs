@@ -11,7 +11,7 @@ pub fn localize(id: &str) -> String {
         "SDB_INFO_SHARING" => "Information Sharing",
         "SDB_ORIGIN_ACCT_WELCOME_BACK_HEADER" => "Welcome Back",
         "SDB_ORIGIN_ACCT_WELCOME_BACK_BODY" => {
-            "You are signed in to the FUT 13 Revival local server. Your club and progress are stored on this PC."
+            "You are signed in to the FUT13Enhanced local server. Your club and progress are stored on this PC."
         }
         "SDB_ORIGIN_ACCT_UPDATE_EMAIL_PASS" => "Update Email / Password",
         "SDB_ORIGIN_ACCT_OPTIN_HEADER" => "Communication Preferences",
