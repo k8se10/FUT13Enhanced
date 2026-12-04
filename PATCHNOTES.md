@@ -81,6 +81,7 @@
 41. **The FUT13SP loader never changed any text in the game (fix untested in game).** It rejected the game's own copy of the text because a few padding bytes after the last string differ from the file. It now compares up to the last string. The new DLL has to be copied beside `fifa13.exe` with the game closed.
 42. **Viewing a duplicate next to your own copy failed (untested live).** The game's request for particular cards was not answered.
 43. **Deleting your club now removes everything it did,** including the record that you picked a captain and played the charity match, so a new club starts from the beginning. A copy is set aside in `server/data/fut_club.deleted-<time>/` and is never read by the game. The data the game saves just after deleting is also accepted instead of failing.
+44. **The server runs from any folder.** Its log and settings paths were fixed to one PC's folder; they now follow the source tree.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
@@ -139,3 +140,4 @@
 26. **How the game holds its text, and how the loader changes it, is in `re_notes/loader.md`.**
 27. **CLAUDE.md and AGENTS.md showed the loader build command garbled.** It is `loader\build.cmd`.
 28. **FUT 13 pack catalogue added** (`re_notes/fut13_packs.md`), with what the game's own text confirms and the odds measured on a real card database.
+29. **Public repository layout.** Added a README, license, contributing guide, code standards, security policy, code of conduct, issue and pull request templates and a build check on GitHub.

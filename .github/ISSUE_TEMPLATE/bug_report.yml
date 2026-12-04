@@ -1,0 +1,54 @@
+name: Bug report
+description: Something didn't work (crash, error popup, stuck screen, wrong data)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. **Never attach game files or memory dumps**,
+        and remove names and other personal details from logs before posting.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Signing in
+        - Ultimate Team menus
+        - Store and packs
+        - Squads, club or transfer market
+        - Matches, seasons or cups
+        - Loader (dinput8.dll)
+        - Setup or building
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit
+      description: The output of `git rev-parse --short HEAD`
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: |
+        The relevant lines of `server/logs/blaze-*.log` (look for UNHANDLED or
+        404) or `fut13sp.log`, with personal details removed.
+      render: text

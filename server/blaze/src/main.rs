@@ -11,7 +11,7 @@
 //!
 //! - HTTP, 127.0.0.1:80: files the game downloads by config URL (http.rs).
 //!
-//! Logs: D:\FUT 13\server\logs\blaze-<unix time>.log (+ stdout)
+//! Logs: server/logs/blaze-<unix time>.log (+ stdout)
 
 mod handlers;
 mod art;
@@ -46,7 +46,7 @@ use tokio::net::TcpListener;
 pub const HOST: &str = "127.0.0.1";
 pub const REDIRECTOR_PORT: u16 = 42127;
 pub const MAIN_PORT: u16 = 10041;
-const LOG_DIR: &str = r"D:\FUT 13\server\logs";
+const LOG_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../logs");
 
 pub struct Logger {
     file: Mutex<std::fs::File>,

@@ -1,13 +1,13 @@
 //! Persistent user settings (Util::userSettingsSave / Load / LoadAll).
 //!
 //! Stored as one `key<TAB>hex(value)` line per setting in
-//! D:\FUT 13\server\data\user_settings.txt. Values are hex-encoded so any
+//! server/data/user_settings.txt. Values are hex-encoded so any
 //! bytes the game stores (tabs, newlines) round-trip exactly.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-const PATH: &str = r"D:\FUT 13\server\data\user_settings.txt";
+const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/user_settings.txt");
 
 static SETTINGS: Mutex<Option<BTreeMap<String, String>>> = Mutex::new(None);
 

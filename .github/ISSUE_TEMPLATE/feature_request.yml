@@ -1,0 +1,15 @@
+name: Feature request
+description: A mode, rule, card set or other idea
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: Was it part of FIFA 13 Ultimate Team?
+      description: If so, how did it work? If not, why would it improve the project?

@@ -1,0 +1,46 @@
+# Builds what players run, on a real Windows MSVC toolchain, and runs the server
+# tests. The game isn't available here: the server tests don't need it, and the
+# loader's test does (it reads the player's locale.big), so the loader is only
+# built.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "loader/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "loader/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server (build and test)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: server/blaze
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cargo build --release
+      - name: Test
+        run: cargo test --release
+
+  loader:
+    name: Loader (dinput8.dll)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: call loader\build.cmd

@@ -1,10 +1,21 @@
-server/logs/
-__pycache__/
-*.pyc
-tools/hosts_redirect.last.txt
-tools/ssl_probe/target/
-server/blaze/target/
+# ---- Internal working instructions (never committed, never in history) ----
+CLAUDE.md
+AGENTS.md
+CLAUDE.local.md
+.claude/
+
+# ---- Personal and game-derived data: must never be published ----
+backups/
 dumps/
 server/data/
+server/logs/
+tools/hosts_redirect.last.txt
 tools/wer_localdumps.last.txt
+
+# ---- Build output ----
 loader/build/
+server/blaze/target/
+server/blaze/target-next/
+tools/ssl_probe/target/
+__pycache__/
+*.pyc
