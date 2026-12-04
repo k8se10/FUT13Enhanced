@@ -560,3 +560,10 @@ HTTP DELETE as the quit (not yet seen live).
 with a non-zero duplicate id gets `HAS_DUPLICATE` (`0x1009DBA9`). The server
 refuses to move a duplicate to the club unless the move carries `swap`
 (request `0x100CA0D0`). Not yet seen live.
+
+## Moving a bought card (seen live 2026-12-04)
+
+After `POST trade/<id>/offer` wins, the game sends `PUT item` with
+`{id: <tradeId>, pile: "purchased"}`, and goes on naming the card by the
+trade id. The reply must echo the requested `pile`: a refusal marked `trade`
+with "Destination Full" is shown as a full trade list.

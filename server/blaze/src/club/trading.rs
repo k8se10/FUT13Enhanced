@@ -16,6 +16,10 @@ pub const WATCHING: i64 = 0;
 pub const LEADING: i64 = 1;
 pub const OUTBID: i64 = 2;
 pub const WON: i64 = 3;
+/// Won and moved out of the watch list. Kept for a day, because the game
+/// goes on naming the card by the listing's id.
+pub const COLLECTED: i64 = 4;
+const KEEP_COLLECTED: u64 = 86_400;
 
 /// Someone else's auction the club watches or bids on.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -148,19 +152,24 @@ impl Club {
         if id < FIRST_MARKET_ID {
             return id;
         }
-        self.watches.iter().find(|w| w.trade_id == id && w.state == WON).map_or(id, |w| w.item)
+        self.watches.iter().find(|w| w.trade_id == id && w.item != 0).map_or(id, |w| w.item)
     }
 
     /// Forget any market record of a card that is leaving.
     pub(super) fn drop_trades(&mut self, item: i64) {
         self.sales.retain(|s| s.item != item || s.sold != 0);
-        self.watches.retain(|w| w.state != WON || w.item != item);
+        for watch in self.watches.iter_mut().filter(|w| w.state == WON && w.item == item) {
+            watch.state = COLLECTED;
+        }
     }
 
     /// Carry out what has happened since the last look: sales, outbids and
     /// auctions won. True if anything changed.
     pub fn settle(&mut self, db: &CardDb, now: u64) -> bool {
         let mut changed = false;
+        let watched = self.watches.len();
+        self.watches.retain(|w| w.state != COLLECTED || now < w.bid_at + KEEP_COLLECTED);
+        changed |= self.watches.len() != watched;
         for i in 0..self.sales.len() {
             let sale = self.sales[i];
             if sale.trade_id == 0 || sale.sold != 0 {
@@ -207,10 +216,10 @@ impl Club {
         let (current, bid_state) = match watch {
             Some(w) if w.state == LEADING => (w.bid, "highest"),
             Some(w) if w.state == OUTBID => ((w.bid + market::step(w.bid)).max(others).min(l.buy_now), "outbid"),
-            Some(w) if w.state == WON => (w.bid, if w.bid >= l.buy_now { "buyNow" } else { "highest" }),
+            Some(w) if w.item != 0 => (w.bid, if w.bid >= l.buy_now { "buyNow" } else { "highest" }),
             _ => (others, "none"),
         };
-        let over = now >= l.ends || watch.is_some_and(|w| w.state == WON);
+        let over = now >= l.ends || watch.is_some_and(|w| w.item != 0);
         let state = match over {
             false => "active",
             true if current > 0 => "closed",
@@ -219,7 +228,8 @@ impl Club {
         let item = card_json(l.trade_id, p, if over { "free" } else { "forSale" }, &self.formation, l.ends, 0);
         let expires = if over { -1 } else { (l.ends - now) as i64 };
         let prices = (l.starting_bid, current, l.buy_now);
-        Some(entry(l.trade_id, &item, state, bid_state, prices, expires, watch.is_some(), l.seller))
+        let watched = watch.is_some_and(|w| w.state != COLLECTED);
+        Some(entry(l.trade_id, &item, state, bid_state, prices, expires, watched, l.seller))
     }
 
     fn sale_entry(&self, db: &CardDb, sale: &Sale, now: u64) -> Option<String> {
@@ -266,7 +276,7 @@ impl Club {
         };
         let least = if current == 0 { l.starting_bid } else { current + market::step(current) };
         let price = amount.min(l.buy_now);
-        if l.ends <= now || watch.is_some_and(|w| w.state == WON) || (price < l.buy_now && price < least) {
+        if l.ends <= now || watch.is_some_and(|w| w.item != 0) || (price < l.buy_now && price < least) {
             return refuse(NOT_ALLOWED.0, NOT_ALLOWED.1);
         }
         if at.is_none() && !self.make_watch_room(db, now) {
@@ -290,12 +300,17 @@ impl Club {
         json(format!("{{\"credits\":{}}}", self.coins))
     }
 
+    /// The auctions on the watch list.
+    fn listed_watches(&self) -> impl Iterator<Item = &Watch> {
+        self.watches.iter().filter(|w| w.state != COLLECTED)
+    }
+
     /// Make room for one more watched auction, dropping finished ones that
     /// were never won.
     fn make_watch_room(&mut self, db: &CardDb, now: u64) -> bool {
-        if self.watches.len() >= WATCH_LIST as usize {
+        if self.listed_watches().count() >= WATCH_LIST as usize {
             self.watches.retain(|w| {
-                w.state == WON || w.state == LEADING || market::find(db, w.trade_id, now).is_some_and(|l| l.ends > now)
+                w.item != 0 || w.state == LEADING || market::find(db, w.trade_id, now).is_some_and(|l| l.ends > now)
             });
         }
         self.watches.len() < WATCH_LIST as usize
@@ -355,8 +370,7 @@ impl Club {
             }
             ("GET", "watchList") => {
                 let entries: Vec<String> = self
-                    .watches
-                    .iter()
+                    .listed_watches()
                     .filter_map(|w| market::find(db, w.trade_id, now))
                     .filter_map(|l| self.market_entry(db, &l, now))
                     .collect();
@@ -414,7 +428,7 @@ impl Club {
         let named = ids(call, query);
         if call.starts_with("watchList") {
             // A leading bid stays: the coins are in it.
-            self.watches.retain(|w| !named.contains(&w.trade_id) || w.state == LEADING);
+            self.watches.retain(|w| !named.contains(&w.trade_id) || w.state == LEADING || w.state == COLLECTED);
             return true;
         }
         if call.starts_with("trade") {
@@ -437,7 +451,7 @@ impl Club {
         format!(
             "\"auctionCount\":{live},\"tradePile\":{{\"count\":{},\"selling\":{selling},\"sold\":{sold},\"notification\":{sold}}},\"watchlist\":{{\"count\":{},\"winning\":{},\"outbid\":{},\"notification\":{}}}",
             self.sales.len(),
-            self.watches.len(),
+            self.listed_watches().count(),
             of(LEADING),
             of(OUTBID),
             of(WON)
@@ -466,6 +480,33 @@ mod tests {
             let (more, _) = market::search(db, &market::Search::parse("start=500&num=1"), NOW);
             more[0].clone()
         })
+    }
+
+    #[test]
+    fn a_bought_card_moves_through_new_items_to_a_listing() {
+        let db = fake();
+        let mut club = club(&db);
+        let l = first_listing(&db);
+        let before = club.in_club().count();
+        let offer = format!("trade/{}/offer", l.trade_id);
+        let bought = format!("{{\"bid\":{},\"itemData\":[]}}", l.buy_now);
+        club.market(&db, "POST", &offer, "", &bought, NOW).unwrap();
+        let item = club.watches[0].item;
+
+        // The requests the game sends next, naming the card by the listing.
+        let to = |pile: &str| {
+            parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"{pile}\",\"swap\":0,\"tradeId\":0}}]}}", l.trade_id)).unwrap()
+        };
+        let moved = club.move_items(&to("purchased")).unwrap();
+        assert!(moved.contains("\"pile\":\"purchased\",\"success\":true"), "{moved}");
+        assert_eq!((club.pending.contains(&item), club.listed_watches().count()), (true, 0));
+        assert_eq!(club.in_club().count(), before);
+
+        assert!(club.move_items(&to("trade")).unwrap().contains("\"success\":true"));
+        let ask = format!("{{\"itemData\":{{\"id\":{}}},\"startingBid\":200,\"buyNowPrice\":500,\"duration\":3600}}", l.trade_id);
+        let listed = club.market(&db, "POST", "auctionhouse", "", &ask, NOW).unwrap();
+        assert_eq!(listed.body, "{\"id\":1}");
+        assert!(club.sales.iter().any(|s| s.item == item && s.trade_id == 1));
     }
 
     #[test]
@@ -506,7 +547,7 @@ mod tests {
         assert_eq!((club.watches[0].state, club.in_club().count()), (WON, before));
         let moved = club.move_items(&parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
         assert!(moved.contains("\"success\":true"), "{moved}");
-        assert!(club.watches.is_empty() && club.in_club().count() == before + 1);
+        assert!(club.listed_watches().count() == 0 && club.in_club().count() == before + 1);
     }
 
     #[test]

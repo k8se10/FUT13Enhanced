@@ -498,9 +498,22 @@ impl Club {
                         }
                     },
                     "trade" => self.to_trade_pile(item),
+                    // Back to the new items: where the game puts a card it
+                    // has just bought.
+                    "purchased" if self.card(item).is_some() && !self.on_sale(item) => {
+                        self.drop_trades(item);
+                        if !self.pending.contains(&item) {
+                            self.pending.push(item);
+                        }
+                        true
+                    }
                     _ => false,
                 };
-                let pile = if pile == "club" { "club" } else { "trade" };
+                let pile = match pile {
+                    "club" => "club",
+                    "purchased" => "purchased",
+                    _ => "trade",
+                };
                 Some(if ok {
                     format!("{{\"id\":{sent},\"pile\":\"{pile}\",\"success\":true}}")
                 } else {
@@ -1535,7 +1548,9 @@ pub mod tests {
         let bought = Club::load(&file).unwrap();
         assert_eq!((bought.coins, bought.pending.len()), (before.coins - 400, 12));
         assert_eq!(bought.in_club().count(), before.owned().count());
-        let moves = format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", bought.pending[0]);
+        // A duplicate can't be moved, so take a card the club doesn't have.
+        let fresh = bought.pending.iter().copied().find(|&item| bought.duplicate_of(item).is_none()).unwrap();
+        let moves = format!("{{\"itemData\":[{{\"id\":{fresh},\"pile\":\"club\"}}]}}");
         let moved = route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/item", &moves).unwrap();
         assert!(moved.body.contains("\"success\":true"));
         let club = Club::load(&file).unwrap();
