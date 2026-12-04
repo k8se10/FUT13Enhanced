@@ -46,3 +46,18 @@ last string (`0x1F9667` of `0x1F966C` for `eng_us`); the 5 bytes after it
 differ. The loader had compared the block's last 64 bytes. It now takes the
 block to end with its last string, and the test's stand-in differs after it as
 the game's copy does.
+
+## Ball Points (2026-12-04, approved by the user: memory only)
+
+- The store's balance getter is CardsDLL `+0x2AFF0` (thiscall, int64 in
+  `edx:eax`): it asks Origin and without it reports 0. It caches in the store
+  object at `+0x198`; the purchase check (`+0x2AEE0`) reads that cache
+  directly. The header bar (`POINTS_BALANCE`, `+0xA3190`) calls the getter.
+- The server's `points` currency is already held by `FutDataManager`
+  (pointer at `+0x1AEE54`) at `+0xC5C`; coins are at `+0xC58`.
+- `points.c` waits for `CardsDLLzf.dll`, checks the getter's first 15 bytes,
+  writes a 5-byte jump to its own getter, and every 250 ms writes the balance
+  into the store object (pointer at `+0x1A97B4`). Anything unexpected is
+  logged and nothing is changed.
+- Pay-with-points purchases already reach the server
+  (`"currency":"POINTS"`, seen live 2026-12-03).

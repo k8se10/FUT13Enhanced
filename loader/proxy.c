@@ -6,11 +6,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "points.h"
 #include "text.h"
 
 #define WAIT_MS 1000
 #define TRIES 600       /* ten minutes */
 #define LINK_TRIES 20   /* how long to wait for the table to be linked */
+#define POINTS_MS 250   /* how often the card library is looked at */
 
 static HMODULE real;
 static char folder[MAX_PATH];
@@ -54,6 +56,24 @@ static DWORD WINAPI change_text(LPVOID unused) {
     say("the game never loaded this language's text; nothing changed");
     table_free(&table);
     return 0;
+}
+
+/* The card library is loaded when it is first needed, and may be loaded
+ * again later: keep looking for as long as the game runs. */
+static DWORD WINAPI keep_points(LPVOID unused) {
+    (void)unused;
+    int failed = 0;
+    for (;;) {
+        Sleep(POINTS_MS);
+        uint8_t *library = (uint8_t *)GetModuleHandleA(CARDS_DLL);
+        if (!library) {
+            failed = 0;
+            continue;
+        }
+        if (failed) continue;
+        if (points_install(library, say) < 0) failed = 1;
+        else points_sync(library);
+    }
 }
 
 static FARPROC windows_export(const char *name) {
@@ -108,6 +128,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     snprintf(path, sizeof path, "%sfut13sp.log", folder);
     DeleteFileA(path);
     HANDLE thread = CreateThread(NULL, 0, change_text, NULL, 0, NULL);
+    if (thread) CloseHandle(thread);
+    thread = CreateThread(NULL, 0, keep_points, NULL, 0, NULL);
     if (thread) CloseHandle(thread);
     return TRUE;
 }

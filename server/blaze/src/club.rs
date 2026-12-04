@@ -26,7 +26,17 @@ use trading::{Sale, Watch};
 const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.txt");
 
 const START_COINS: i64 = 500;
-const FREE_POINTS: i64 = 100_000;
+/// Ball Points, this project's own second currency (never sold): a new club's
+/// welcome, what each day adds, and what a won match adds. The game knows it
+/// as its "points"; the loader renames it and shows the balance.
+const WELCOME_POINTS: i64 = 2_500;
+const DAILY_POINTS: i64 = 200;
+const WIN_POINTS: i64 = 20;
+
+/// The day a time falls on (midnight UTC), for the daily Ball Points.
+fn day(now: u64) -> i64 {
+    (now / 86_400) as i64
+}
 pub(crate) const CONTRACTS: i64 = 7;
 /// Players in a new squad; the 23rd place stays empty.
 const STARTERS: usize = 22;
@@ -115,6 +125,9 @@ pub struct Club {
     /// Contracts, fitness and the rest of each card that differs from a new
     /// one, by item id.
     pub conditions: std::collections::BTreeMap<i64, Condition>,
+    /// Ball Points, and the day the last daily ones were given.
+    pub points: i64,
+    pub points_day: i64,
 }
 
 /// One saved squad. The manager and the club items are shared by all of them.
@@ -302,7 +315,21 @@ impl Club {
             totw: [0; 2],
             conditions: Default::default(),
             upgrades: Vec::new(),
+            // The welcome is the first day's; daily ones start the day after.
+            points: WELCOME_POINTS,
+            points_day: day(now),
         }
+    }
+
+    /// Add today's Ball Points if they haven't been given. Missed days don't
+    /// add up. True if anything changed.
+    fn daily(&mut self, now: u64) -> bool {
+        if day(now) <= self.points_day {
+            return false;
+        }
+        self.points += DAILY_POINTS;
+        self.points_day = day(now);
+        true
     }
 
     fn text(&self) -> String {
@@ -322,7 +349,7 @@ impl Club {
         let trades: String =
             self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).chain([conditions, upgrades]).collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\n{others}{trades}",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\npoints={}\npoints_day={}\n{others}{trades}",
             self.name,
             self.abbr,
             self.established,
@@ -350,6 +377,8 @@ impl Club {
             self.trophies,
             list(&self.fixture),
             list(&self.totw),
+            self.points,
+            self.points_day,
         )
     }
 
@@ -389,6 +418,8 @@ impl Club {
             totw: list("totw").and_then(|v| v.try_into().ok()).unwrap_or([0; 2]),
             conditions: text.lines().filter_map(|l| Condition::parse(l.strip_prefix("cond=")?)).collect(),
             upgrades: text.lines().filter_map(|l| l.strip_prefix("upgrade=")?.parse().ok()).collect(),
+            points: get("points").and_then(|v| v.parse().ok()).unwrap_or(0),
+            points_day: get("points_day").and_then(|v| v.parse().ok()).unwrap_or(0),
         })
     }
 
@@ -425,20 +456,23 @@ impl Club {
     }
 
     /// Buy and open a pack (request built by 0x100C0640:
-    /// `FutCreatePackServerResponse`). Coins are charged; FIFA Points are
-    /// free. None if the pack is unknown or there aren't enough coins.
+    /// `FutCreatePackServerResponse`), with coins or Ball Points as asked.
+    /// None if the pack is unknown or there isn't enough to pay.
     fn buy(&mut self, db: &CardDb, request: &Value, seed: u64) -> Option<String> {
         let id = request.get("packId")?.int()?;
         let pack = shop::PACKS.iter().find(|p| p.id == id && (!p.is_test() || shop::test_packs_enabled()))?;
         if pack.once() && self.upgrades.contains(&id) {
             return None;
         }
-        if request.get("currency").and_then(Value::str).is_none_or(|c| c == "COINS") {
-            if self.coins < pack.coins {
-                return None;
-            }
-            self.coins -= pack.coins;
+        let (balance, price) = match request.get("currency").and_then(Value::str) {
+            None | Some("COINS") => (&mut self.coins, pack.coins),
+            Some("POINTS" | "MTX") => (&mut self.points, pack.points()),
+            Some(_) => return None,
+        };
+        if *balance < price {
+            return None;
         }
+        *balance -= price;
         if pack.once() {
             self.upgrades.push(id);
         }
@@ -694,7 +728,7 @@ impl Club {
 
     fn currencies(&self) -> String {
         let one = |name: &str, v: i64| format!("{{\"name\":\"{name}\",\"funds\":{v},\"finalFunds\":{v}}}");
-        format!("[{},{}]", one("coins", self.coins), one("points", FREE_POINTS))
+        format!("[{},{}]", one("coins", self.coins), one("points", self.points))
     }
 
     /// Take a squad save (body built by CardsDLL 0x100B1110). Players are
@@ -822,7 +856,10 @@ impl Club {
         let paid = if self.playing != 0 { reward.coins() } else { 0 };
         if self.playing != 0 {
             match reward.outcome {
-                Outcome::Win => self.won += 1,
+                Outcome::Win => {
+                    self.won += 1;
+                    self.points += WIN_POINTS;
+                }
                 Outcome::Draw => self.draw += 1,
                 Outcome::Loss => self.loss += 1,
                 Outcome::Void => {}
@@ -1218,8 +1255,9 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         return json("{}".into());
     }
     let mut club = club?;
-    // Sales and bids that have run their course.
-    if club.settle(db, now())
+    // Sales and bids that have run their course, and the day's Ball Points.
+    let today = club.daily(now());
+    if (club.settle(db, now()) || today)
         && let Err(e) = club.save(file)
     {
         eprintln!("could not save the club: {e}");
@@ -1874,6 +1912,36 @@ pub mod tests {
         assert!(refused.body.contains("461"));
         assert_eq!(Club::load(&file).unwrap().card(second), Some(5_001_001));
         std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn ball_points_come_daily_and_with_wins_and_buy_packs() {
+        let db = fake();
+        let noon = 100 * 86_400 + 43_200;
+        let mut club = Club::new(&db, "Mine", "MIN", noon);
+        assert_eq!(club.points, 2_500);
+        // Nothing more the same day; one day's worth however many were missed.
+        assert!(!club.daily(noon + 600));
+        assert!(club.daily(noon + 86_400));
+        assert!(club.daily(noon + 9 * 86_400));
+        assert_eq!(club.points, 2_900);
+        assert!(club.currencies().contains("{\"name\":\"points\",\"funds\":2900"));
+        club.playing = 1;
+        club.end_match(&json::parse(r#"{"endReason":"WIN"}"#).unwrap()).unwrap();
+        assert_eq!(club.points, 2_920);
+        club.playing = 1;
+        club.end_match(&json::parse(r#"{"endReason":"LOSS"}"#).unwrap()).unwrap();
+        assert_eq!(club.points, 2_920);
+        // A Gold Pack is 100 Ball Points and leaves the coins alone.
+        let coins = club.coins;
+        let gold = json::parse(r#"{"packId":301,"currency":"POINTS"}"#).unwrap();
+        assert!(club.buy(&db, &gold, 7).is_some());
+        assert_eq!((club.points, club.coins), (2_820, coins));
+        club.points = 99;
+        assert!(club.buy(&db, &gold, 7).is_none());
+        assert_eq!(club.points, 99);
+        let saved = Club::parse(&club.text()).unwrap();
+        assert_eq!((saved.points, saved.points_day), (club.points, club.points_day));
     }
 
     #[test]

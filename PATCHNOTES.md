@@ -34,6 +34,7 @@
 27. **Mixed packs hold everything:** players, consumables, managers, coaches, physios, kits, badges, stadiums and balls, slot by slot (about 35% players, 45% consumables, 5% staff, 15% club items; an estimate, not EA's odds).
 28. **New gold rating odds.** Gold players are now drawn by rating band. Top players are more common than before: a Premium Gold Pack holds a 90+ about 1 time in 70 and an 85+ about 1 in 14.
 29. **Only players can go to the trade pile for now.** Staff, club items and consumables stay where they are (the game will say the pile is full) instead of disappearing from view. The consumables pile holds 50.
+30. **Ball Points replace FIFA Points (untested in game).** Nothing is sold. A new club starts with 2,500 once the introduction is done, 200 more arrive each day (midnight UTC; missed days don't add up), and each match won adds 20. Every pack has a price in coins and in Ball Points at FUT 13's rate of 50 coins to a point, so a Gold Pack is 100. The FUT13SP loader renames FIFA Points in the game's text and hands the store your balance (memory only). The blue icon is not done yet.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

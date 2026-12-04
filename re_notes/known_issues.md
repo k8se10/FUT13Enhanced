@@ -10,7 +10,7 @@
 | 6 | Online Seasons times out from the main menu | Investigating |
 | 7 | Online notice and "OfficialK8 servers" naming | Roadmap Idea |
 | 8 | Match types show errors in Ultimate Team | Open |
-| 9 | Replace FIFA Points with a daily currency | Roadmap Idea |
+| 9 | Replace FIFA Points with a daily currency | Partially Resolved |
 | 10 | Bot players that make the transfer market live | Roadmap Idea |
 | 11 | Ship FUT13SP as a drag-and-drop DLL | Roadmap Idea |
 | 12 | Input stops on the main menu after deleting the club | Open |
@@ -598,7 +598,7 @@ refused, and `tournament/user/list` is answered. **Not retested live.**
 ---
 
 ## Issue #9 — Replace FIFA Points with a daily currency
-**Status:** Roadmap Idea
+**Status:** Partially Resolved: built 2026-12-04, untested in game; the icon is still green.
 
 2026-12-03 (user): FIFA Points will be replaced by a currency of our own that
 players are given daily. Nothing built, and amounts and name are undecided.
@@ -611,6 +611,15 @@ can't set. Showing a server-kept balance there likely needs the loader DLL
 So the free (0 points) pack prices are temporary: each pack gets a real price
 in the new currency. The server can charge it, but the game checks the shown
 balance before buying, so this waits on the same lookup.
+
+2026-12-04 (user): "Ball Points": nothing sold, a daily amount and a small
+reward per win; 2,500 when a club is first made. Chosen: 200 a day, 20 a win.
+The logo is to be the FIFA Points one tinted blue. Built: server wallet and
+prices, loader wording and balance (loader.md). Not built: the icon. It is a
+texture inside compressed screen files (`playeridentity:22`,
+`purchaseoptionspopup:6`, `cardstoreitem:30`; the `purchaseoptionspopup:33`
+banner also reads "FIFA POINTS"), so it has to be recoloured as the game
+hands it to Direct3D 9.
 
 ---
 

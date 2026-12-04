@@ -366,8 +366,7 @@ The server (`dime.rs`) sends `DIME_FILES_PATH` and serves the installed files,
   reports 0.
 - A pack entry enables buying with FIFA Points if it lists a `points`
   currency, whatever the amount (`0x10051BA8`).
-- So the server prices every pack at 0 FIFA Points. **Not yet tested live**,
-  including whether the screen allows a 0 price with a 0 balance.
+- Superseded 2026-12-04: the server keeps Ball Points and prices packs in them; the loader hands the store the balance (loader.md).
 
 ## Calls after opening a pack (seen live 2026-12-03)
 

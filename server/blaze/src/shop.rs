@@ -125,6 +125,12 @@ pub fn test_packs_enabled() -> bool {
 }
 
 impl Pack {
+    /// The price in Ball Points: FUT 13's rate of 50 coins to a point
+    /// (re_notes/fut13_packs.md: 5,000 coins or 100 points).
+    pub fn points(&self) -> i64 {
+        (self.coins / 50).max(1)
+    }
+
     pub fn is_test(&self) -> bool {
         self.holds == Holds::Test
     }
@@ -197,11 +203,9 @@ pub fn pack_types(now: u64, tests: bool, bought: &[i64]) -> String {
                 _ => "gold",
             };
             let money = |name: &str, v: i64| format!("{{\"name\":\"{name}\",\"funds\":{v},\"finalFunds\":{v}}}");
-            // FIFA Points are free. The balance the store shows is the Origin
-            // wallet, which the server can't set (it reads 0 without Origin),
-            // so the price is what makes them free: any "points" entry
-            // enables paying with them (CardsDLL 0x10051BA8).
-            let prices = [money("coins", p.coins), money("points", 0)];
+            // "points" are Ball Points. A pack that lists a price in them can
+            // be bought with them (CardsDLL 0x10051BA8).
+            let prices = [money("coins", p.coins), money("points", p.points())];
             format!(
                 "{{\"id\":{id},\"firstPartyStoreId\":{id},\"assetId\":{art},\"displayGroup\":{{\"value\":\"{cat}\",\"priority\":{group}}},\"displayGroupAssetId\":{art},\"displayGroupUseDefaultImage\":true,\"useDefaultImage\":true,\"description\":\"{text}\",\"packType\":\"{tier}\",\"currencies\":[{prices}],\"state\":\"active\",\"saleType\":\"NONE\",\"sortPriority\":{place},\"bonus\":0,\"start\":0,\"end\":0,\"isPremium\":false,\"isSeasonTicketDiscount\":false,\"unopened\":false}}",
                 id = p.id,
@@ -586,7 +590,8 @@ mod tests {
         // An upgrade pack leaves the store once bought.
         assert_eq!(pack_types(1, false, &[401, 301]).matches("\"displayGroup\":").count(), PACKS.len() - 3);
         assert_eq!(types.matches("\"displayGroup\":").count(), PACKS.len());
-        assert_eq!(types.matches("{\"name\":\"points\",\"funds\":0,\"finalFunds\":0}").count(), PACKS.len());
+        assert_eq!(types.matches("{\"name\":\"points\",").count(), PACKS.len());
+        assert_eq!((by_id(301).points(), by_id(304).points(), by_id(203).points()), (100, 150, 75));
     }
 
     /// A small database with every kind of card in every tier and rarity.

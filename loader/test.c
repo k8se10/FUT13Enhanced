@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "points.h"
 #include "text.h"
 
 static void say(const char *format, ...) {
@@ -21,6 +22,33 @@ static void say(const char *format, ...) {
 }
 
 static uint32_t le32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+
+/* A stand-in card library: the getter's first bytes, a store and a data
+ * manager at the places the loader looks. Returns the number of failures. */
+static int points_test(void) {
+    static const uint8_t original[] = { GETTER_BYTES };
+    uint8_t *library = VirtualAlloc(NULL, 0x1B0000, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    static uint8_t store[0x200], manager[0xD00];
+    typedef unsigned long long(__fastcall * Getter)(void *, void *);
+    int wrong = 0;
+    if (!library) return 1;
+    wrong += points_install(library, say) != -1; /* other bytes: left alone */
+    memcpy(library + CARDS_GETTER, original, sizeof original);
+    wrong += points_install(library, say) != 1;
+    wrong += points_install(library, say) != 0;
+    Getter getter = (Getter)(library + CARDS_GETTER);
+    wrong += getter(store, NULL) != 0; /* no data manager yet */
+    *(uint8_t **)(library + CARDS_MANAGER) = manager;
+    *(uint8_t **)(library + CARDS_STORE) = store;
+    *(int *)(manager + MANAGER_POINTS) = 2500;
+    wrong += getter(store, NULL) != 2500;
+    wrong += *(unsigned long long *)(store + STORE_BALANCE) != 2500;
+    *(int *)(manager + MANAGER_POINTS) = 2400;
+    points_sync(library);
+    wrong += *(unsigned long long *)(store + STORE_BALANCE) != 2400;
+    printf("Ball Points stand-in: %d wrong\n", wrong);
+    return wrong;
+}
 
 int main(int argc, char **argv) {
     Table t;
@@ -98,5 +126,5 @@ int main(int argc, char **argv) {
     void *input = NULL;
     HRESULT result = create ? create(GetModuleHandleA(NULL), 0x0800, &IID_A, &input, NULL) : E_FAIL;
     printf("DirectInput8Create: 0x%08lX\n", (unsigned long)result);
-    return wrong || !changed || result != S_OK;
+    return wrong || !changed || result != S_OK || points_test();
 }
