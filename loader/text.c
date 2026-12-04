@@ -57,7 +57,21 @@ static int parse_db(Table *t) {
         if (text < tree) tree = text;
         if (key < tree) tree = key;
     }
-    return tree <= 2048 && walk_tree(t, 0, 0, 0, tree);
+    if (tree > 2048 || !walk_tree(t, 0, 0, 0, tree)) return 0;
+    /* The block ends with its last string. The file has a few bytes after
+     * that which the game's copy does not keep. */
+    char *out = malloc(MAX_TEXT);
+    if (!out) return 0;
+    size_t end = 0, used;
+    for (uint32_t r = 0; r < t->rows; r++) {
+        const uint8_t *record = t->records + (size_t)r * RECORD_SIZE;
+        uint32_t text = le32(record), key = le32(record + 8);
+        if (table_decode(t, t->block, text, 1, out, MAX_TEXT, &used) >= 0 && text + used > end) end = text + used;
+        if (table_decode(t, t->block, key, 0, out, MAX_TEXT, &used) >= 0 && key + used > end) end = key + used;
+    }
+    free(out);
+    t->block_len = end;
+    return end >= 4096;
 }
 
 int table_load(Table *t, const char *locale_big, LogFn log) {

@@ -27,10 +27,15 @@ int main(int argc, char **argv) {
     if (argc != 2 || !table_load(&t, argv[1], say)) return 2;
     size_t records_len = (size_t)t.rows * t.record_size;
     uint8_t *records = VirtualAlloc(NULL, records_len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-    uint8_t *block = VirtualAlloc(NULL, t.block_len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    /* The file's block, with other bytes after its last string, as the game's
+     * copy has. */
+    size_t after = t.file_len - (size_t)(t.block - t.file) - t.block_len;
+    uint8_t *block = VirtualAlloc(NULL, t.block_len + after, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     uint32_t *object = VirtualAlloc(NULL, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     memcpy(records, t.records, records_len);
     memcpy(block, t.block, t.block_len);
+    for (size_t i = 0; i < after; i++) block[t.block_len + i] = (uint8_t)~t.block[t.block_len + i];
+    printf("%u bytes after the last string differ in the stand-in\n", (unsigned)after);
     object[0] = (uint32_t)(uintptr_t)records;
     object[1] = (uint32_t)(uintptr_t)block;
 

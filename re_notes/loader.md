@@ -36,3 +36,13 @@ check. That is what the file layout implies; it is not yet confirmed live.
 Seven whole messages (server unreachable, connection lost, not available yet)
 and every "EA ... server(s)" and "Origin" name: 158 strings of `eng_us`.
 Other languages are left alone.
+
+## First live run (2026-12-04)
+
+The DLL loaded and read the file, but found nothing to change. Read-only
+inspection of the running game showed why: the records are exactly as in the
+file, and the table object points at a block that matches up to the end of the
+last string (`0x1F9667` of `0x1F966C` for `eng_us`); the 5 bytes after it
+differ. The loader had compared the block's last 64 bytes. It now takes the
+block to end with its last string, and the test's stand-in differs after it as
+the game's copy does.
