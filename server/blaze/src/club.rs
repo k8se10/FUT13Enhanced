@@ -1115,22 +1115,32 @@ pub fn route(method: &str, path: &str, body: &str) -> Option<Reply> {
     route_at(Path::new(CLUB_FILE), crate::cards::db()?, method, path, body)
 }
 
+/// Remove the club and all it did: the save, the data the client keeps, the
+/// season and cup saves, and the one-off actions that would skip a new club's
+/// intro. A copy is set aside in `<save>.deleted-<time>/`; nothing reads it.
+fn delete_club(file: &Path) -> std::io::Result<()> {
+    let kept = file.with_extension(format!("deleted-{}", now()));
+    let sidecars = ["tutorialpopups", "managerquest", "totw"]
+        .into_iter()
+        .map(str::to_string)
+        .chain((1..=5).map(|i| format!("season{i}")))
+        .chain((1..=3).map(|i| format!("tournament{i}")))
+        .map(|name| file.with_extension(format!("{name}.json")));
+    for path in [file.to_path_buf(), file.with_file_name("fut_actions.txt")].into_iter().chain(sidecars) {
+        let Some(name) = path.file_name().filter(|_| path.exists()) else { continue };
+        std::fs::create_dir_all(&kept)?;
+        std::fs::rename(&path, kept.join(name))?;
+    }
+    Ok(())
+}
+
 fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> Option<Reply> {
     let (path, query) = path.split_once('?').unwrap_or((path, ""));
+    // Deleting the club: nothing of it carries over to the next one.
     if path == "/futweb/ut/delete/game/fifa13/user" {
-        // The save is set aside, not destroyed: `*.deleted-<time>.txt`.
-        if let Err(e) = std::fs::rename(file, file.with_extension(format!("deleted-{}.txt", now())))
-            && e.kind() != std::io::ErrorKind::NotFound
-        {
-            eprintln!("could not reset the club: {e}");
+        if let Err(e) = delete_club(file) {
+            eprintln!("could not delete the club: {e}");
             return None;
-        }
-        for name in [
-            "tutorialpopups", "managerquest", "totw", "season1.json", "season2.json", "season3.json", "season4.json",
-            "season5.json", "tournament1.json", "tournament2.json", "tournament3.json",
-        ] {
-            let name = name.trim_end_matches(".json");
-            let _ = std::fs::remove_file(file.with_extension(format!("{name}.json")));
         }
         return json("{}".into());
     }
@@ -1811,16 +1821,16 @@ pub mod tests {
 
         route_at(&file, &db, "POST", "/futweb/ut/delete/game/fifa13/user", "").unwrap();
         assert!(Club::load(&file).is_none());
-        // The save is still there under another name.
+        // A copy is set aside, where nothing reads it.
         let stem = format!("{}.deleted-", file.file_stem().unwrap().to_str().unwrap());
         let kept: Vec<_> = std::fs::read_dir(std::env::temp_dir())
             .unwrap()
             .filter_map(|e| e.ok())
             .filter(|e| e.file_name().to_string_lossy().starts_with(&stem))
             .collect();
-        assert!(!kept.is_empty());
+        assert!(kept.iter().any(|e| e.path().join(file.file_name().unwrap()).exists()));
         for e in kept {
-            std::fs::remove_file(e.path()).ok();
+            std::fs::remove_dir_all(e.path()).ok();
         }
         assert!(route_at(&file, &db, "PUT", "/futweb/ut/game/fifa13/clientdata/totw", "{}").is_some());
     }
