@@ -13,6 +13,7 @@
 | 9 | Replace FIFA Points with a daily currency | Roadmap Idea |
 | 10 | Bot players that make the transfer market live | Roadmap Idea |
 | 11 | Ship FUT13SP as a drag-and-drop DLL | Roadmap Idea |
+| 12 | Input stops on the main menu after deleting the club | Open |
 
 ---
 
@@ -655,4 +656,15 @@ game loads (a stand-in for a system DLL it already imports, never a crack or
 DRM file), runs in the game's process, and redirects the game's own lookups, so
 no hosts file, no separate program and no admin rights. The same DLL is what
 issues #7 and #9 need.
+
+---
+
+## Issue #12 — Input stops on the main menu after deleting the club
+**Status:** Open: seen once (2026-12-04), cause unknown.
+
+### 2026-12-04
+- **Reported (user):** after deleting the club the game returned to the main menu and input stopped working altogether. Also reported: the prompt "already played the FIFA Ultimate Team Cup before, skip the setup?" (`FUT_SKIP_ICEBREAKER_FLOW`).
+- **Server log (`blaze-1796416171.log`):** after the delete, `PUT clientdata/managerquest` and `clientdata/totw` got 404, then `delete/auth` 200, then only Blaze pings until the game closed about 2.5 minutes later. The game was still running.
+- **Prompt:** shown by the captain-pick screen (`futpackselect`) after `GET user/action` reports the intro as played. The old server kept that record across a delete; it no longer does. No `user/action` request is in that session's log, so how the prompt appeared there is unexplained.
+- **Suspects, neither confirmed:** the two refused saves (now accepted); the FUT13SP `dinput8.dll`, in its first live session. To separate them: if it happens again, remove the DLL and repeat.
 
