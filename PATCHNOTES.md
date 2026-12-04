@@ -24,6 +24,9 @@
 17. **Special card mix (untested live).** The type of a special is now drawn first: in-forms 42%, Team of the Season 35%, Team of the Year 15%, Man of the Match 6%, record breaker 2%. Within a type, high ratings are much less buried than before. Team of the Year cards go from almost unseen to about 1 special in 7; in-forms and MOTMs are rarer. These shares are this project's own.
 18. **Duplicates (untested live).** Packs can now give players you already have. The game is told they are duplicates, and moving one to your club is refused; quick sell it or send it to the trade pile. Before, the server silently left owned players out of packs, so duplicates never appeared.
 19. **Test packs (untested live).** Two packs under Special Offers, shown only while `server/data/test_packs.txt` exists: **Every Player Card** (one card of each of the 19 designs) and **Staff And Club Items** (a manager, home and away kits, badge, stadium and ball). Purple, green, pink and teal use made-up stand-in cards, never found in normal packs or the market.
+20. **The Team of the Week challenge has teams to play (untested live).** A made-up club, "OfficialK8 TOTW", appears among your friends' clubs, and the challenge reads its squads. The Team of the Week squad changes every 15 minutes and goes round all 46 weeks in your special-card list. Its name carries the time left when the screen asked (it does not tick while you look at it). Team of the Year and Team of the Season squads sit in the other tabs.
+21. **Winning the challenge pays a one-off prize for each 15-minute turn (untested live):** 150 to 1,000 coins by difficulty.
+22. **Run `python -I tools/import_specials.py <your spreadsheet zip>` again to get the weeks.** Without it there is no challenge club. (Already done on this PC.)
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

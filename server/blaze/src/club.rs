@@ -10,6 +10,7 @@
 mod trading;
 
 use crate::competitions;
+use crate::totw;
 use crate::cards::{CardDb, Player, SQUAD_SLOTS};
 use crate::handlers::PERSONA_ID;
 use crate::http::Reply;
@@ -24,7 +25,7 @@ const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.t
 
 const START_COINS: i64 = 500;
 const FREE_POINTS: i64 = 100_000;
-const CONTRACTS: i64 = 7;
+pub(crate) const CONTRACTS: i64 = 7;
 /// Players in a new squad; the 23rd place stays empty.
 const STARTERS: usize = 22;
 const FORMATION: &str = "f442";
@@ -104,6 +105,9 @@ pub struct Club {
     /// What the match being played counts towards: season id, cup id, and 1
     /// if it is the cup final. 0 where it doesn't.
     pub fixture: [i64; 3],
+    /// Team of the Week challenge: the rotation being played (0 if none) and
+    /// the last one whose prize was paid.
+    pub totw: [i64; 2],
 }
 
 /// One saved squad. The manager and the club items are shared by all of them.
@@ -288,6 +292,7 @@ impl Club {
             season_points: 0,
             trophies: 0,
             fixture: [0; 3],
+            totw: [0; 2],
         }
     }
 
@@ -305,7 +310,7 @@ impl Club {
             .collect();
         let trades: String = self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\n{others}{trades}",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\n{others}{trades}",
             self.name,
             self.abbr,
             self.established,
@@ -332,6 +337,7 @@ impl Club {
             self.season_points,
             self.trophies,
             list(&self.fixture),
+            list(&self.totw),
         )
     }
 
@@ -368,6 +374,7 @@ impl Club {
             season_points: get("season_points").and_then(|v| v.parse().ok()).unwrap_or(0),
             trophies: get("trophies").and_then(|v| v.parse().ok()).unwrap_or(0),
             fixture: list("fixture").and_then(|v| v.try_into().ok()).unwrap_or([0; 3]),
+            totw: list("totw").and_then(|v| v.try_into().ok()).unwrap_or([0; 2]),
         })
     }
 
@@ -779,12 +786,19 @@ impl Club {
         }
         let (season_coins, cup_coins, season_over) =
             if self.playing != 0 { self.count_result(reward.outcome) } else { (0, 0, None) };
-        self.coins += paid + season_coins + cup_coins;
+        let rotation = std::mem::take(&mut self.totw[0]);
+        let mut prize = 0;
+        // Once for each rotation of the challenge.
+        if self.playing != 0 && reward.outcome == Outcome::Win && rotation != 0 && rotation != self.totw[1] {
+            prize = totw::prize(report.get("matchDifficulty").and_then(Value::int).unwrap_or(0));
+            self.totw[1] = rotation;
+        }
+        self.coins += paid + season_coins + cup_coins + prize;
         self.playing = 0;
         let completion = if paid > 0 { reward.completion } else { 0 };
         let result = season_over.map_or(String::new(), |(_, name)| format!("\"seasonEndResult\":\"{name}\","));
         let reply = format!(
-            "{{{result}\"matchCoins\":{paid},\"participationAward\":{completion},\"seasonCoins\":{season_coins},\"tournamentCoins\":{cup_coins},\"boostConis\":0,\"boostCountLeft\":0,\"teamOfTournamentWinner\":false,\"gameModeAward\":{{\"coins\":0,\"bidTokens\":0}},\"matchCoinPartials\":[],\"matchCoinMultipliers\":[],\"userData\":{USER_DATA}}}"
+            "{{{result}\"matchCoins\":{paid},\"participationAward\":{completion},\"seasonCoins\":{season_coins},\"tournamentCoins\":{cup_coins},\"boostConis\":0,\"boostCountLeft\":0,\"teamOfTournamentWinner\":false,\"gameModeAward\":{{\"coins\":{prize},\"bidTokens\":0}},\"matchCoinPartials\":[],\"matchCoinMultipliers\":[],\"userData\":{USER_DATA}}}"
         );
         Some((reply, season_over.map(|(id, _)| id)))
     }
@@ -956,7 +970,7 @@ impl Club {
 }
 
 /// A player card as the client reads it.
-fn card_json(id: i64, p: &Player, state: &str, formation: &str, timestamp: u64, last_sale: i64) -> String {
+pub(crate) fn card_json(id: i64, p: &Player, state: &str, formation: &str, timestamp: u64, last_sale: i64) -> String {
     let attributes: Vec<String> =
         p.attributes.iter().enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
     let zeros: Vec<String> = (0..5).map(|i| format!("{{\"index\":{i},\"value\":0}}")).collect();
@@ -1167,6 +1181,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             }
             json(format!("{{\"id\":{id}}}"))
         }
+        // Another club's squad (`squad/<id>/user/<persona>`, 0x100B0110):
+        // the only other club is the Team of the Week's.
+        _ if method == "GET" && call.starts_with("squad/") && call.ends_with(&format!("/user/{}", totw::PERSONA)) => {
+            let id = call.split('/').nth(1)?.parse().ok();
+            json(totw::squad(db, id, now())?)
+        }
         // `squad/<id>`: loading a squad makes it the active one; any other
         // method saves or renames it.
         _ if call.strip_prefix("squad/").is_some_and(|id| id.parse::<i64>().is_ok()) => {
@@ -1281,6 +1301,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                     club.switch_squad(id);
                 }
                 club.start_fixture(&request);
+                club.totw[0] = totw::rotation_played(&request, now());
                 let online = request.get("type").and_then(Value::str) == Some("ONLINE");
                 club.playing = if online { 2 } else { 1 };
                 format!("{{\"squad\":{}}}", club.squad(db))
@@ -1334,9 +1355,12 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
             "{{\"timestamp\":{},\"event\":[]}}",
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
         )),
-        // Which of the listed friends have a club here: none, as this
-        // server has one player (parser 0x100BF9F0).
-        "clubUser" if method == "GET" => json("{\"user\":[]}".into()),
+        // Which of the listed friends have a club here (parser 0x100BF9F0).
+        // This server has one player; the one other club carries the Team
+        // of the Week, which the challenge screens read as a friend's club.
+        "clubUser" if method == "GET" => json(totw::public_clubs(db)),
+        // Those clubs' details and squads (parser 0x100C7D90).
+        "user/list" if method == "GET" => json(totw::user_list(db, query, now())),
         _ => None,
     }
 }
@@ -1361,6 +1385,7 @@ pub mod tests {
         CardDb {
             specials: Vec::new(),
             test_cards: Vec::new(),
+            totw: Vec::new(),
             players,
             managers: vec![(1_000_001, 14)],
             starter_manager: 1_000_001,
@@ -1385,6 +1410,33 @@ pub mod tests {
             }
         }
         stack.is_empty() && !quoted
+    }
+
+    #[test]
+    fn the_totw_club_is_served_and_its_challenge_pays_once() {
+        let mut db = fake();
+        db.totw.push((1, (1..=18).collect()));
+        let file = std::env::temp_dir().join(format!("fut13-totw-{}.txt", std::process::id()));
+        Club::new(&db, "Mine", "MIN", 1_000).save(&file).unwrap();
+        let get = |path: &str| route_at(&file, &db, "GET", &format!("/futweb/ut/game/fifa13/{path}"), "").unwrap().body;
+        assert!(get("clubUser?personaList=Someone").contains("2000001"));
+        assert!(get("user/list?personaIdList=2000001").contains("squadList"));
+        for squad in ["squad/1/user/2000001", "squad/active/user/2000001"] {
+            let body = get(squad);
+            assert!(balanced(&body) && body.contains("\"personaId\":2000001"), "{body}");
+        }
+        let _ = std::fs::remove_file(&file);
+
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let start = json::parse("{\"squadId\":0,\"gameMode\":\"TOTW_CHALLENGE\"}").unwrap();
+        let end = json::parse("{\"endReason\":\"WIN\",\"matchDifficulty\":2}").unwrap();
+        for paid in [400, 0] {
+            club.start_fixture(&start);
+            club.totw[0] = totw::rotation_played(&start, 9_000);
+            club.playing = 1;
+            let (reply, _) = club.end_match(&end).unwrap();
+            assert!(reply.contains(&format!("\"gameModeAward\":{{\"coins\":{paid},")), "{reply}");
+        }
     }
 
     #[test]

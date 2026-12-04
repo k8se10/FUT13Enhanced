@@ -32,6 +32,7 @@ mod shop;
 mod store;
 mod strings;
 mod tdf;
+mod totw;
 
 use blaze_ssl_async::{BlazeListener, BlazeServerContext};
 use packet::Packet;

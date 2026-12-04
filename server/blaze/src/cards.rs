@@ -5,7 +5,7 @@
 //! The two entries used are a t3db database and its XML schema, read by
 //! `big.rs`. Python twin: `tools/re/t3db.py`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -78,6 +78,9 @@ pub struct CardDb {
     /// Stand-ins for the special designs the player's list has none of, for
     /// the test pack only: never packed or sold otherwise.
     pub test_cards: Vec<Player>,
+    /// Each Team of the Week in the player's list, in order: its number and
+    /// its cards in the list's order.
+    pub totw: Vec<(i64, Vec<i64>)>,
     /// (card id, nation)
     pub managers: Vec<(i64, i64)>,
     /// The manager card with the lowest `value`, for new clubs.
@@ -118,7 +121,7 @@ fn load(path: PathBuf) -> Result<CardDb, String> {
     let mut cards = parse(&db, &String::from_utf8_lossy(&meta))?;
     // No list is normal: there are then no special cards.
     if let Ok(text) = std::fs::read_to_string(SPECIALS_FILE) {
-        cards.specials = specials(&text, &cards.players);
+        (cards.specials, cards.totw) = specials(&text, &cards.players);
     }
     cards.test_cards = stand_ins(&cards.players, &cards.specials);
     Ok(cards)
@@ -161,8 +164,9 @@ fn stand_ins(players: &[Player], specials: &[Player]) -> Vec<Player> {
 
 /// The special cards listed in `text`. A line that can't be used is reported
 /// and skipped.
-fn specials(text: &str, players: &[Player]) -> Vec<Player> {
+fn specials(text: &str, players: &[Player]) -> (Vec<Player>, Vec<(i64, Vec<i64>)>) {
     let mut out: Vec<Player> = Vec::new();
+    let mut weeks: BTreeMap<i64, Vec<i64>> = BTreeMap::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let card = (|| {
             let mut fields = line.split('|');
@@ -174,25 +178,34 @@ fn specials(text: &str, players: &[Player]) -> Vec<Player> {
             let position = POSITIONS.iter().find(|(name, _)| *name == position)?.1;
             let numbers: Vec<i64> = fields.next()?.split_whitespace().filter_map(|v| v.parse().ok()).collect();
             let attributes = numbers.try_into().ok()?;
+            let week: Option<i64> = fields.next().and_then(|w| w.parse().ok());
             let base = players.iter().find(|p| p.id == asset)?;
             let version = 1 + out.iter().filter(|c| c.id & 0xFF_FFFF == asset).count() as i64;
-            (version <= 15).then(|| Player {
-                id: version << 24 | asset,
-                name: base.name.clone(),
-                nation: base.nation,
-                rating,
-                position,
-                team: base.team,
-                rare,
-                attributes,
+            (version <= 15).then(|| {
+                let card = Player {
+                    id: version << 24 | asset,
+                    name: base.name.clone(),
+                    nation: base.nation,
+                    rating,
+                    position,
+                    team: base.team,
+                    rare,
+                    attributes,
+                };
+                (card, week)
             })
         })();
         match card {
-            Some(card) => out.push(card),
+            Some((card, week)) => {
+                if let Some(week) = week {
+                    weeks.entry(week).or_default().push(card.id);
+                }
+                out.push(card);
+            }
             None => eprintln!("special card line not used: {line}"),
         }
     }
-    out
+    (out, weeks.into_iter().collect())
 }
 
 struct Table {
@@ -366,6 +379,7 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
     let out = CardDb {
         specials: Vec::new(),
         test_cards: Vec::new(),
+        totw: Vec::new(),
         players: rows(db, &meta, "fcc_playercards", columns)?
             .into_iter()
             .zip(names)
@@ -389,7 +403,7 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
 }
 
 /// 0 goalkeeper, 1 defender, 2 midfielder, 3 attacker.
-fn line(position: i64) -> u8 {
+pub fn line(position: i64) -> u8 {
     match position {
         0 => 0,
         1..=8 => 1,
@@ -553,7 +567,7 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { specials: Vec::new(), test_cards: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
+        CardDb { specials: Vec::new(), test_cards: Vec::new(), totw: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
     }
 
     #[test]
@@ -561,7 +575,7 @@ mod tests {
         let base = fake().players;
         let id = base[0].id;
         let text = format!("# comment\ntots|{id}|97|CF|96 96 90 98 47 75\ntoty|{id}|98|CF|97 96 92 99 48 76\ntots|999999|90|CF|1 2 3 4 5 6\ntots|{id}|90|XX|1 2 3 4 5 6\n");
-        let cards = specials(&text, &base);
+        let (cards, _) = specials(&text, &base);
         assert_eq!(cards.len(), 2);
         assert_eq!((cards[0].id, cards[0].rare, cards[0].rating, cards[0].position), (1 << 24 | id, 11, 97, 21));
         assert_eq!((cards[1].id, cards[1].rare, cards[1].attributes), (2 << 24 | id, 5, [97, 96, 92, 99, 48, 76]));

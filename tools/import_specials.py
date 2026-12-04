@@ -58,6 +58,30 @@ def mixed_up(row):
     return not any(a in b or b in a for a in words(row["Name"]) for b in slug if len(a) > 1 and len(b) > 1)
 
 
+def weeks(rows):
+    """Page link number -> Team of the Week number. The spreadsheet's in-form
+    rows run week by week, each a starting eleven then the substitutes, both
+    led by a goalkeeper."""
+    inform = sorted((link(row), position) for row, _, position in rows if KINDS.get(row["Card"]) == "totw")
+    blocks = []
+    for number, position in inform:
+        if position == "GK" or not blocks or number - blocks[-1][-1] > 40:
+            blocks.append([number])
+        else:
+            blocks[-1].append(number)
+    joined = []
+    for block in blocks:
+        if joined and len(joined[-1]) < 16 and len(joined[-1]) + len(block) <= 24:
+            joined[-1] += block
+        else:
+            joined.append(list(block))
+    return {number: week for week, members in enumerate(joined, 1) for number in members}
+
+
+def link(row):
+    return int(re.search(r"/13/(\d+)/", row["Link"]).group(1))
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -92,7 +116,8 @@ def main():
     out, skipped, versions, seen = [], collections.Counter(), collections.Counter(), set()
     specials = [r for r in rows if r[0]["Card"] not in ORDINARY]
     # The order decides each card's version, so it must not change between runs.
-    specials.sort(key=lambda r: int(re.search(r"/13/(\d+)/", r[0]["Link"]).group(1)))
+    specials.sort(key=lambda r: link(r[0]))
+    week = weeks(rows)
     for row, stats, position in specials:
         kind = KINDS.get(row["Card"])
         if mixed_up(row):
@@ -126,9 +151,9 @@ def main():
             continue
         versions[best] += 1
         seen.add(line)
-        out.append(line)
+        out.append(f"{line}|{week[link(row)]}" if kind == "totw" else line)
 
-    head = "# Special cards from the player's own spreadsheet. Local only.\n# type|player id|rating|position|six numbers\n"
+    head = "# Special cards from the player's own spreadsheet. Local only.\n# type|player id|rating|position|six numbers|week (Team of the Week only)\n"
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     with open(OUTPUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(head + "\n".join(out) + "\n")

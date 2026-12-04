@@ -567,3 +567,24 @@ After `POST trade/<id>/offer` wins, the game sends `PUT item` with
 `{id: <tradeId>, pile: "purchased"}`, and goes on naming the card by the
 trade id. The reply must echo the requested `pile`: a refusal marked `trade`
 with "Destination Full" is shown as a full trade list.
+
+## Team of the Week challenge (traced 2026-12-04, not yet seen live)
+
+The screens (`futtotwsquad`, `futtotwchallenges`) have no calls of their own
+beyond `clientdata/totw` (the client's record of what it completed). They take
+the newest *public* club among the friends' clubs:
+
+1. `clubUser?personaList=<friend names>`: `user[{persona, personaId, public}]`
+   (parser `0x100BF9F0`).
+2. `user/list?personaIdList=<ids>`: `user[{personaId, clubName, clubAbbr,
+   established, badge{resourceId}, homekit{resourceId}, awaykit{resourceId},
+   squadList{squad[{id, squadName, formation, chemistry, rating}]}}]` (parser
+   `0x100C7D90`; the squad entries use the squad-list parser `0x10057D50`).
+3. `squad/<id>/user/<personaId>`: an ordinary squad load reply.
+
+The challenge screen sorts the club's squads into tabs by name (`0x10096070`):
+containing `TOTW`, containing `TOTY`, anything else (`SPECIAL`). The card's
+week number is the card object's field `+0x10C` (`CARD_TOTW`); where that is
+filled from is not traced. A match from here starts with `gameMode`
+`TOTW_CHALLENGE` and `grantsGameModePrizes`; the prize goes back in the end
+reply's `gameModeAward.coins`. The values of `matchDifficulty` are not seen.

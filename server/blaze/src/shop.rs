@@ -274,6 +274,7 @@ mod tests {
         let db = CardDb {
             specials: Vec::new(),
             test_cards: Vec::new(),
+            totw: Vec::new(),
             players,
             managers: Vec::new(),
             starter_manager: 0,
@@ -319,6 +320,7 @@ mod tests {
             players: (1..=200).map(|id| card(id, 76, i64::from(id <= 100))).collect(),
             specials: vec![card(1 << 24 | 1, 97, 11)],
             test_cards: Vec::new(),
+            totw: Vec::new(),
             managers: Vec::new(),
             starter_manager: 0,
             balls: Vec::new(),
