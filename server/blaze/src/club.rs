@@ -43,9 +43,9 @@ const START_COINS: i64 = 500;
 /// Ball Points, this project's own second currency (never sold): a new club's
 /// welcome, what each day adds, and what a won match adds. The game knows it
 /// as its "points"; the loader renames it and shows the balance.
-const WELCOME_POINTS: i64 = 2_500;
-const DAILY_POINTS: i64 = 200;
-const WIN_POINTS: i64 = 20;
+const WELCOME_POINTS: i64 = 5_000;
+const DAILY_POINTS: i64 = 500;
+const WIN_POINTS: i64 = 50;
 
 /// The day a time falls on (midnight UTC), for the daily Ball Points.
 fn day(now: u64) -> i64 {
@@ -1970,24 +1970,24 @@ pub mod tests {
         let db = fake();
         let noon = 100 * 86_400 + 43_200;
         let mut club = Club::new(&db, "Mine", "MIN", noon);
-        assert_eq!(club.points, 2_500);
+        assert_eq!(club.points, 5_000);
         // Nothing more the same day; one day's worth however many were missed.
         assert!(!club.daily(noon + 600));
         assert!(club.daily(noon + 86_400));
         assert!(club.daily(noon + 9 * 86_400));
-        assert_eq!(club.points, 2_900);
-        assert!(club.currencies().contains("{\"name\":\"points\",\"funds\":2900"));
+        assert_eq!(club.points, 6_000);
+        assert!(club.currencies().contains("{\"name\":\"points\",\"funds\":6000"));
         club.playing = 1;
         club.end_match(&json::parse(r#"{"endReason":"WIN"}"#).unwrap()).unwrap();
-        assert_eq!(club.points, 2_920);
+        assert_eq!(club.points, 6_050);
         club.playing = 1;
         club.end_match(&json::parse(r#"{"endReason":"LOSS"}"#).unwrap()).unwrap();
-        assert_eq!(club.points, 2_920);
+        assert_eq!(club.points, 6_050);
         // A Gold Pack is 100 Ball Points and leaves the coins alone.
         let coins = club.coins;
         let gold = json::parse(r#"{"packId":301,"currency":"POINTS"}"#).unwrap();
         assert!(club.buy(&db, &gold, 7).is_some());
-        assert_eq!((club.points, club.coins), (2_820, coins));
+        assert_eq!((club.points, club.coins), (5_950, coins));
         club.points = 99;
         assert!(club.buy(&db, &gold, 7).is_none());
         assert_eq!(club.points, 99);

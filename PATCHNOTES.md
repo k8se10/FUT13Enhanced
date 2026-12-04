@@ -37,6 +37,7 @@
 30. **Ball Points replace FIFA Points (untested in game).** Nothing is sold. A new club starts with 2,500 once the introduction is done, 200 more arrive each day (midnight UTC; missed days don't add up), and each match won adds 20. Every pack has a price in coins and in Ball Points at FUT 13's rate of 50 coins to a point, so a Gold Pack is 100. The FUT13Enhanced loader renames FIFA Points in the game's text and hands the store your balance (memory only). The FIFA Points icon is tinted blue as the game draws it; the "FIFA POINTS" banner picture is unchanged.
 31. **A Ball Points introduction (untested in game).** The first time you reach the Ultimate Team hub, after finishing or skipping the introduction, a popup explains Ball Points. It shows once per club.
 32. **The project is named FUT13Enhanced.** In-game messages and documents use that name; single player is its current stage, not part of the name. The loader's log is now `fut13enhanced.log` beside the game.
+33. **More Ball Points.** A new club starts with 5,000 (was 2,500), 500 arrive each day (was 200) and a won match adds 50 (was 20). Pack prices are unchanged.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

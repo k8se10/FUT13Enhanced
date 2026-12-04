@@ -14,6 +14,7 @@
 | 10 | Bot players that make the transfer market live | Roadmap Idea |
 | 11 | Ship FUT13Enhanced as a drag-and-drop DLL | Roadmap Idea |
 | 12 | Input stops on the main menu after deleting the club | Open |
+| 13 | A scroll sound repeats on pause and during a match | Open |
 
 ---
 
@@ -677,3 +678,16 @@ issues #7 and #9 need.
 - **Prompt:** shown by the captain-pick screen (`futpackselect`) after `GET user/action` reports the intro as played. The old server kept that record across a delete; it no longer does. No `user/action` request is in that session's log, so how the prompt appeared there is unexplained.
 - **Suspects, neither confirmed:** the two refused saves (now accepted); the FUT13Enhanced `dinput8.dll`, in its first live session. To separate them: if it happens again, remove the DLL and repeat.
 
+---
+
+## Issue #13 — A scroll sound repeats on pause and during a match
+**Status:** Open: reported 2026-12-04, cause unknown.
+
+- User: a broken, repeating scroll sound when pausing in game, also present in
+  the match.
+- Server log around the match: nothing repeating (no requests at all after the
+  match result until much later). Loader log: only icon tints. Game CPU about
+  half a core.
+- Not yet separated: the game itself, a controller holding a direction, the
+  `dinput8.dll`, or Ultimate Team. Tests: pause a Kick Off match; unplug any
+  controller; repeat with the DLL removed.

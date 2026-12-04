@@ -6,13 +6,13 @@
 #define UNREACHABLE "Couldn't reach the OfficialK8 servers. Check that the FUT13Enhanced server is running, then try again."
 #define NOT_YET "That isn't available yet. FUT13Enhanced is single player for now."
 /* Ball Points: the server's amounts (server/blaze/src/club.rs). */
-#define NO_POINTS_SALE "Ball Points are free and can't be bought. You get 200 every day and 20 for every match you win."
+#define NO_POINTS_SALE "Ball Points are free and can't be bought. You get 500 every day and 50 for every match you win."
 #define ABOUT_POINTS "About Ball Points"
 /* Shown once, on the first visit to the hub. The server raises it as an
  * unfinished match, which it never otherwise reports. */
 #define POINTS_INTRO                                                                      \
     "WELCOME TO BALL POINTS\r\n\r\n"                                                      \
-    "A new club starts with 2,500 BP. You get 200 more every day and 20 for every match " \
+    "A new club starts with 5,000 BP. You get 500 more every day and 50 for every match " \
     "you win.\r\nBuy packs with Ball Points or coins. Ball Points are free and never sold."
 
 /* Whole messages, by the game's key. */
