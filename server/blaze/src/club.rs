@@ -821,9 +821,14 @@ impl Club {
         let passes = |card: i64| db.player(card).is_none_or(|p| wanted.wants(db, p));
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
         let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(50);
-        let items: Vec<String> = self
+        let mut found: Vec<i64> = self
             .in_club()
             .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player")) && passes(c)))
+            .collect();
+        // Best first, as the game's searches have always listed them.
+        found.sort_by_key(|&item| std::cmp::Reverse(self.card(item).and_then(|c| db.player(c)).map_or(0, |p| p.rating)));
+        let items: Vec<String> = found
+            .into_iter()
             .skip(start)
             .take(count)
             .map(|item| self.player_item(db, item))
@@ -1449,6 +1454,10 @@ pub mod tests {
             assert_eq!(found(filters), 1, "{filters}");
         }
         assert_eq!(found("position=ST&level=bronze"), 0);
+        // The 86 comes before the 55 although it was added to the club first.
+        club.cards.swap(0, 1);
+        let all = club.search(&db, "type=player&start=0&count=50");
+        assert!(all.find("\"resourceId\":7,") < all.find("\"resourceId\":8,"), "{all}");
     }
 
     #[test]
