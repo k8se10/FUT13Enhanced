@@ -687,12 +687,16 @@ impl Club {
         ratings.sum::<i64>() / 11
     }
 
-    /// The squad object (parser 0x10058AB0): up to 23 players, 5 actives,
-    /// a manager list and 6 kick takers.
+    /// The squad object (parser 0x10058AB0): 23 places, 5 actives, a manager
+    /// list and 6 kick takers. Every place is listed: the game writes each one
+    /// listed over what it already holds (a place with no card empties it), so
+    /// a place left out keeps the player from the squad shown before.
     pub fn squad(&self, db: &CardDb) -> String {
         let players: Vec<String> = (0..23)
-            .filter(|&slot| self.slots[slot] != 0)
-            .map(|slot| format!("{{\"index\":{slot},\"itemData\":{}}}", self.player_item(db, self.slots[slot])))
+            .map(|slot| match self.slots[slot] {
+                0 => format!("{{\"index\":{slot}}}"),
+                card => format!("{{\"index\":{slot},\"itemData\":{}}}", self.player_item(db, card)),
+            })
             .collect();
         let kicktakers: Vec<String> =
             self.kicktakers.iter().enumerate().map(|(i, id)| format!("{{\"index\":{i},\"id\":{id}}}")).collect();
@@ -1977,6 +1981,20 @@ pub mod tests {
         let after = route_at(&file, &db, "GET", "/futweb/ut/game/fifa13/user", "").unwrap();
         assert!(after.body.contains(&flag(0)), "{}", after.body);
         std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn a_new_squad_lists_every_place_as_empty() {
+        let db = fake();
+        let mut club = Club::new(&db, "Mine", "MIN", 100);
+        assert!(club.squad(&db).contains(r#"{"index":0,"itemData":"#));
+        let new = r#"{"id":1,"squadName":"dds","formation":"f442","manager":[{"id":0}],"players":[]}"#;
+        assert_eq!(club.create_squad(new), Some(1));
+        let squad = club.squad(&db);
+        for place in 0..23 {
+            assert!(squad.contains(&format!("{{\"index\":{place}}}")), "{place}: {squad}");
+        }
+        assert!(!squad.contains("itemData"), "{squad}");
     }
 
     #[test]

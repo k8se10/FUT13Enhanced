@@ -616,3 +616,12 @@ figure a contemporary FIFA 13 guide states), not 60.
 
 `GET item?idList=a,b` (ViewCards, reply parser `0x100C6DA0`,
 `{itemData[<item>]}`), asked for a new duplicate and the copy owned.
+
+## Squad replies list all 23 places (found live, 2026-12-04)
+
+- `POST squad` sends an empty squad (`players: []`). The server answered the
+  following `GET squad/<id>` with no places, and 48 ms later the game saved the
+  previous squad's 23 players into it.
+- Parser `0x10058AB0`: each listed player is written to `squad->players[index]`
+  (index under 23). A place with no `itemData` writes a null card, which
+  empties it. Places not listed keep what the object already holds.
