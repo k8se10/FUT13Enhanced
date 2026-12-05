@@ -1,9 +1,9 @@
 //! What happens to cards as they are used: contracts run down, players tire
-//! and get hurt, and contract, fitness, healing and team talk cards put that
-//! right.
+//! and get hurt; contract, fitness, healing and team talk cards put that
+//! right, and training cards boost them or change their position or formation.
 
 use super::{CONTRACTS, Club, MANAGER_ITEM};
-use crate::cards::{CardDb, tier};
+use crate::cards::{CardDb, Training, tier, training};
 use crate::json::Value;
 
 /// The client's `injuryType` names. A one-injury healing card's `cardsubtype`
@@ -23,11 +23,17 @@ pub struct Condition {
     /// Games played, goals, yellow and red cards: the card's `statsList`
     /// places 0 to 3 (CardsDLL 0x100A7150).
     pub stats: [i64; 4],
+    /// The training card boosting him until his next match (its database id),
+    /// or 0: the card's `training`.
+    pub training: i64,
+    /// A position or formation card's change; -1 and 0 for none.
+    pub position: i64,
+    pub formation: i64,
 }
 
 impl Default for Condition {
     fn default() -> Self {
-        Condition { contract: CONTRACTS, fitness: 99, morale: 50, injury: 0, injury_games: 0, stats: [0; 4] }
+        Condition { contract: CONTRACTS, fitness: 99, morale: 50, injury: 0, injury_games: 0, stats: [0; 4], training: 0, position: -1, formation: 0 }
     }
 }
 
@@ -37,24 +43,28 @@ impl Condition {
     }
 
     /// The saved line: `cond=item,contract,fitness,morale,injury,games`, then
-    /// `played,goals,yellows,reds` (missing in older saves).
+    /// `played,goals,yellows,reds`, then `training,position,formation` (older
+    /// saves stop earlier).
     pub fn line(&self, item: i64) -> String {
         let [played, goals, yellows, reds] = self.stats;
         format!(
-            "cond={item},{},{},{},{},{},{played},{goals},{yellows},{reds}\n",
-            self.contract, self.fitness, self.morale, self.injury, self.injury_games
+            "cond={item},{},{},{},{},{},{played},{goals},{yellows},{reds},{},{},{}\n",
+            self.contract, self.fitness, self.morale, self.injury, self.injury_games, self.training, self.position, self.formation
         )
     }
 
     pub fn parse(text: &str) -> Option<(i64, Condition)> {
         let v: Vec<i64> = text.split(',').map(|v| v.parse().ok()).collect::<Option<_>>()?;
         let &[item, contract, fitness, morale, injury, injury_games, ref rest @ ..] = v.as_slice() else { return None };
-        let stats = match rest {
-            [] => [0; 4],
-            _ => rest.try_into().ok()?,
+        let (stats, changes) = match rest.len() {
+            0 => ([0; 4], [0, -1, 0]),
+            4 => (rest.try_into().ok()?, [0, -1, 0]),
+            7 => (rest[..4].try_into().ok()?, rest[4..].try_into().ok()?),
+            _ => return None,
         };
+        let [training, position, formation] = changes;
         let injury = usize::try_from(injury).ok().filter(|&i| i < INJURIES.len())?;
-        Some((item, Condition { contract, fitness, morale, injury, injury_games, stats }))
+        Some((item, Condition { contract, fitness, morale, injury, injury_games, stats, training, position, formation }))
     }
 }
 
@@ -103,6 +113,10 @@ impl Club {
             for (total, now) in c.stats.iter_mut().zip(add) {
                 *total += now.clamp(0, MOST);
             }
+            // Training lasts for one match.
+            if played {
+                c.training = 0;
+            }
             // Whether these are the new values or the change isn't known yet
             // (no real match report is logged), so only a value that can be a
             // new one is taken.
@@ -143,13 +157,16 @@ impl Club {
             self.in_club().chain(self.pending.iter().copied()).find(|&i| self.card(i) == Some(which))?
         };
         let card = self.card(used).and_then(|c| db.consumable(c))?;
-        let (subtype, amount) = (card.subtype, card.amount);
+        let (subtype, amount, kind) = (card.subtype, card.amount, card.id);
         let mut targets: Vec<i64> =
             request.get("apply").map(Value::items).unwrap_or_default().iter().filter_map(|e| e.get("id").and_then(Value::int)).collect();
         // A squad card with nobody named is for the whole squad.
         if targets.is_empty() && matches!(subtype, 220 | 222) {
             targets = self.slots.iter().copied().filter(|&i| i != 0).collect();
         }
+        // Staff add their share to what the card gives.
+        let bonus = self.staff_bonuses(db);
+        let with = |amount: i64, place: usize| amount + amount * bonus[place] / 100;
         let mut changed = Vec::new();
         for item in targets {
             let player = self.card(item).and_then(|c| db.player(c));
@@ -159,20 +176,30 @@ impl Club {
             match subtype {
                 201 => {
                     if let Some(p) = player {
-                        c.contract = (c.contract + amount[usize::from(tier(p.rating))]).min(MOST);
+                        c.contract = (c.contract + with(amount[usize::from(tier(p.rating))], 0)).min(MOST);
                     }
                 }
                 // Managers have no rating here: the silver figure.
-                202 if manager => c.contract = (c.contract + amount[1]).min(MOST),
+                202 if manager => c.contract = (c.contract + with(amount[1], 0)).min(MOST),
                 211..=218 if player.is_some() && c.injury != 0 && (subtype == 218 || subtype - 210 == c.injury as i64) => {
-                    c.injury_games = (c.injury_games - amount[0]).max(0);
+                    // Physios' places run in the order of `INJURIES`.
+                    c.injury_games = (c.injury_games - with(amount[0], 2 + c.injury)).max(0);
                     if c.injury_games == 0 {
                         c.injury = 0;
                     }
                 }
-                219 | 220 if player.is_some() => c.fitness = (c.fitness + amount[0]).min(MOST),
-                221 | 222 if player.is_some() => c.morale = (c.morale + amount[0]).min(MOST),
-                _ => {}
+                219 | 220 if player.is_some() => c.fitness = (c.fitness + with(amount[0], 2)).min(MOST),
+                221 | 222 if player.is_some() => c.morale = (c.morale + with(amount[0], 1)).min(MOST),
+                _ => {
+                    let position = player.map(|p| if old.position < 0 { p.position } else { old.position });
+                    match (training(subtype), position) {
+                        (Some(Training::Boost { keeper }), Some(at)) if keeper == (at == 0) => c.training = kind,
+                        (Some(Training::PlayerFormation(formation)), Some(_)) => c.formation = formation,
+                        (Some(Training::Position { from, to }), Some(at)) if at == from => c.position = to,
+                        (Some(Training::ManagerFormation(formation)), None) if manager => c.formation = formation,
+                        _ => {}
+                    }
+                }
             }
             if c != old {
                 self.conditions.insert(item, c);

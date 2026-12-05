@@ -39,6 +39,11 @@
 32. **The project is named FUT13Enhanced.** In-game messages and documents use that name; single player is its current stage, not part of the name. The loader's log is now `fut13enhanced.log` beside the game.
 33. **More Ball Points.** A new club starts with 5,000 (was 2,500), 500 arrive each day (was 200) and a won match adds 50 (was 20). Pack prices are unchanged.
 34. **One DLL, nothing to start (untested in game).** The server now runs inside the game, in `dinput8.dll`, and the game's lookups of EA's servers are answered from your own PC: no server window, no hosts file and no administrator rights. Your club, settings, special-card list and logs are in `%APPDATA%\FUT13Enhanced`; to keep an earlier club, copy the files from `server\data` there. The club file is now written so that a game crash can't cut it short. See issue #11.
+35. **Training, position and formation cards (untested live).** Training boosts a player until his next match; position cards move him (for example CM to CAM); formation cards change a player's or a manager's formation. They come in consumables and mixed packs and can be applied from your club.
+36. **Staff bonuses (untested live).** Your manager and the coaches and physios you own now add to what contract, fitness, team talk and healing cards give, and the game is told the percentages. The manager's 5 per cent a level and the 50 per cent cap are this project's own figures.
+37. **Making a badge, kit, stadium or ball active (untested live).** The ones your club began with are listed with the rest, so you can switch back.
+38. **Staff, club items and consumables on the transfer market (untested live).** They can be searched, bought, listed and sold like players. This replaces entries 24 and 29. Prices are this project's own.
+39. **The "Staff And Club Items" test pack holds more:** the four kinds of coach and one of each consumable, up to 20 cards.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -94,11 +99,14 @@
 51. **Buying no longer stops working after many purchases in a day.** Cards already collected still counted against the watch list's size.
 52. **Player records are kept.** A card's games played, goals, yellow and red cards were always zero. They are now added up from each match's report; matches played before this don't count.
 53. **Pressing on a card in the Transfer List does something (untested live).** A card sent to the trade pile and never listed was marked in a way the game reads as a cancelled auction, so pressing it did nothing and listing was impossible from that screen. It now has no auction state, and the price panel should open.
+54. **The Pro Clubs settings request is answered (untested live).** It was the one request still unhandled in the logs.
+55. **A card-for-card trade offer is refused properly.** It would have been answered as a missing page. Offering cards is still not supported.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
 2. **"EAS FC Not Connected".** The Football Club overlay is a separate online service with its own login, which the server doesn't provide yet.
 3. **Match types show errors.** Tournaments and offline Seasons ask the server for lists it doesn't provide yet.
+4. **Leaderboards, trophy art and tutorial pictures.** The Ultimate Team leaderboards still show an error: they rank you against other players, so they wait with the online features. Trophy pictures and the hub's tutorial pictures are requested and not served; the game carries on without them.
 
 ### Groundwork
 1. **Endpoint survey.** Static string scan of `fifa13.exe` found the Blaze redirector (`gosredirector.ea.com`), the HTTPS redirector (`gosca.ea.com:44125`) and `peach.online.ea.com`. See `CLAUDE.md` §1.
@@ -153,3 +161,4 @@
 27. **CLAUDE.md and AGENTS.md showed the loader build command garbled.** It is `loader\build.cmd`.
 28. **FUT 13 pack catalogue added** (`re_notes/fut13_packs.md`), with what the game's own text confirms and the odds measured on a real card database.
 29. **Public repository layout.** Added a README, license, contributing guide, code standards, security policy, code of conduct, issue and pull request templates and a build check on GitHub.
+30. **Training, position and formation cards, staff bonuses and card activation are recorded in `re_notes/fut_client.md`,** with what the leaderboard and trophy requests expect.

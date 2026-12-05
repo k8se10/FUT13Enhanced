@@ -55,6 +55,7 @@ const STRIKER: i64 = 25;
 pub const SQUAD_SLOTS: [i64; 23] =
     [0, 3, 5, 5, 7, 12, 14, 14, 16, 25, 25, 0, 5, 3, 14, 14, 25, 12, 0, 5, 7, 16, 25];
 
+#[derive(Clone)]
 pub struct Player {
     pub id: i64,
     /// Common name if the player has one, else surname.
@@ -72,13 +73,58 @@ pub struct Player {
 const COACH_TABLES: [(&str, &str); 4] =
     [("headcoachcards", "headCoach"), ("gkcoachcards", "gkCoach"), ("physiocards", "physio"), ("fitnesscoachcards", "fitnessCoach")];
 
-/// A card that is used up: a contract, or a fitness, healing or team talk
-/// card (`fcc_contractcards`, `fcc_healingcards`).
+/// Formation ids by the client's name for each (table 0x10173310).
+pub const FORMATION_NAMES: [(i64, &str); 17] = [
+    (3, "f4231"), (6, "f4312"), (7, "f4321"), (8, "f433"), (13, "f4222"), (14, "f41212"), (16, "f442"), (19, "f4411"),
+    (21, "f451"), (23, "f3412"), (24, "f3421"), (25, "f343"), (27, "f352"), (29, "f5212"), (30, "f5221"), (31, "f532"),
+    (32, "f541"),
+];
+
+/// The formation each of the sixteen formation cards gives, in `cardsubtype`
+/// order: players' from 71, managers' from 121 (the client's jump tables,
+/// 0x100543B4 and 0x10054324).
+const FORMATION_CARDS: [i64; 16] = [23, 24, 25, 27, 14, 3, 13, 6, 7, 8, 19, 16, 21, 29, 30, 31];
+
+/// (from, to) positions of the twenty position cards, `cardsubtype` 91 to 110
+/// (0x10054364).
+const POSITION_CARDS: [(i64, i64); 20] = [
+    (8, 7), (7, 8), (2, 3), (3, 2), (16, 27), (12, 23), (27, 16), (23, 12), (27, 22), (23, 20), (22, 27), (20, 23),
+    (14, 18), (18, 14), (10, 14), (14, 10), (18, 21), (21, 18), (21, 25), (25, 21),
+];
+
+/// What a training card does.
+#[derive(Debug, PartialEq)]
+pub enum Training {
+    /// Boosts numbers until the next match; the client works out which from
+    /// the card (`keeper`: for goalkeepers only).
+    Boost { keeper: bool },
+    PlayerFormation(i64),
+    Position { from: i64, to: i64 },
+    ManagerFormation(i64),
+}
+
+/// What the training card of `subtype` does, if it is one.
+pub fn training(subtype: i64) -> Option<Training> {
+    let at = |from: i64| (subtype - from) as usize;
+    match subtype {
+        51..=57 => Some(Training::Boost { keeper: false }),
+        61..=67 => Some(Training::Boost { keeper: true }),
+        71..=86 => Some(Training::PlayerFormation(FORMATION_CARDS[at(71)])),
+        91..=110 => POSITION_CARDS.get(at(91)).map(|&(from, to)| Training::Position { from, to }),
+        121..=136 => Some(Training::ManagerFormation(FORMATION_CARDS[at(121)])),
+        _ => None,
+    }
+}
+
+/// A card that is used up: a contract, a fitness, healing or team talk card,
+/// or a training card (`fcc_contractcards`, `fcc_healingcards`,
+/// `fcc_trainingcards`).
 pub struct Consumable {
     pub id: i64,
     /// 201 player contract, 202 manager contract, 211-217 one injury, 218 any
     /// injury, 219 fitness, 220 squad fitness, 221 team talk, 222 squad team
-    /// talk (the client's own descriptions, from 0x101233D0).
+    /// talk (the client's own descriptions, from 0x101233D0); below 200, a
+    /// training card (`training`).
     pub subtype: i64,
     pub rating: i64,
     pub rare: bool,
@@ -90,7 +136,11 @@ pub struct Consumable {
 impl Consumable {
     /// The client's `itemType` for it (table 0x101735A8).
     pub fn kind(&self) -> &'static str {
-        if self.subtype < 210 { "contract" } else { "health" }
+        match self.subtype {
+            ..200 => "training",
+            200..210 => "contract",
+            _ => "health",
+        }
     }
 }
 
@@ -116,6 +166,9 @@ pub struct CardDb {
     pub managers: Vec<(i64, i64)>,
     /// The manager card with the lowest `value`, for new clubs.
     pub starter_manager: i64,
+    /// What a coach, physio or manager card adds: (place in the staff bonus
+    /// list, per cent).
+    pub boosts: HashMap<i64, Vec<(usize, i64)>>,
     pub balls: Vec<i64>,
     /// (card id, category: 2 home, 3 away, team id)
     pub kits: Vec<(i64, i64, i64)>,
@@ -417,11 +470,34 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
             .into_iter()
             .map(|[id, subtype, rating, weight, amount]| Consumable { id, subtype, rating, rare: weight > 0, amount: [amount; 3] }),
     );
+    consumables.extend(
+        rows(db, &meta, "fcc_trainingcards", ["carddbid", "cardsubtype", "rating", "weightrare", "amount"])?
+            .into_iter()
+            .map(|[id, subtype, rating, weight, amount]| Consumable { id, subtype, rating, rare: weight > 0, amount: [amount; 3] }),
+    );
     let mut grades = HashMap::new();
     let item_tables =
         [("managercards", "rare"), ("fcc_kitcards", "weightrare"), ("fcc_badgecards", "weightrare"), ("fcc_stadium", "weightrare"), ("fcc_balls", "rare")];
     for (table, rare) in item_tables {
         grades.extend(rows(db, &meta, table, ["carddbid", "value", rare])?.into_iter().map(|[id, value, rare]| (id, (value, rare > 0))));
+    }
+    // Staff bonus places (`club::STAFF_BONUSES`): a coach's `attribute` is the
+    // card number it trains (for a physio, the injury), and `amount` the per
+    // cent. A manager's two levels (0 to 3) are 5 per cent each, this
+    // project's own figure.
+    let mut boosts: HashMap<i64, Vec<(usize, i64)>> = HashMap::new();
+    for (table, first, count) in [("headcoachcards", 16, 6), ("gkcoachcards", 10, 6), ("physiocards", 3, 7)] {
+        for [id, attribute, amount] in rows(db, &meta, table, ["carddbid", "attribute", "amount"])? {
+            if (0..count).contains(&attribute) {
+                boosts.insert(id, vec![(first + attribute as usize, amount)]);
+            }
+        }
+    }
+    for [id, amount] in rows(db, &meta, "fitnesscoachcards", ["carddbid", "amount"])? {
+        boosts.insert(id, vec![(2, amount)]);
+    }
+    for [id, negotiation, talk] in rows(db, &meta, "managercards", ["carddbid", "negotiation", "talkrating"])? {
+        boosts.insert(id, vec![(0, negotiation * 5), (1, talk * 5)]);
     }
     let mut coaches = Vec::new();
     for (table, kind) in COACH_TABLES {
@@ -446,6 +522,7 @@ fn parse(db: &[u8], meta_xml: &str) -> Result<CardDb, String> {
             })
             .collect(),
         starter_manager: cheapest_manager,
+        boosts,
         managers: rows(db, &meta, "managercards", ["carddbid", "nation"])?.into_iter().map(|[id, n]| (id, n)).collect(),
         balls: ids("fcc_balls")?,
         kits: rows(db, &meta, "fcc_kitcards", ["carddbid", "category", "teamid"])?.into_iter().map(|[id, c, t]| (id, c, t)).collect(),
@@ -632,7 +709,7 @@ mod tests {
         let players = (1..=200)
             .map(|id| Player { id, name: format!("P&{id}"), nation: CAPTAIN_NATIONS[(id % 5) as usize], rating: if id <= 5 { 90 } else { 70 }, position: SQUAD_SLOTS[(id % 23) as usize], team: 1, rare: 0, attributes: [70; 6] })
             .collect();
-        CardDb { consumables: Vec::new(), coaches: Vec::new(), grades: Default::default(), specials: Vec::new(), test_cards: Vec::new(), totw: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
+        CardDb { consumables: Vec::new(), coaches: Vec::new(), grades: Default::default(), specials: Vec::new(), test_cards: Vec::new(), totw: Vec::new(), players, managers: vec![(1000001, 14)], starter_manager: 1000001, boosts: Default::default(), balls: vec![8120001], kits: vec![(6300000, 2, 241), (6400000, 3, 241)], badges: vec![6000000, 6000001], stadiums: vec![6200000], leagues: Default::default() }
     }
 
     #[test]

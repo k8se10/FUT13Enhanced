@@ -97,6 +97,7 @@ pub fn dispatch(p: &Packet, s: &mut Session, log: &Logger, conn: &str) -> Vec<Pa
         },
         (C_CLUBS, 0x0514) => vec![crate::seasons::find_clubs(p)],
         (C_CLUBS, 0x0640) => vec![crate::seasons::club_invitations(p)],
+        (C_CLUBS, 0x0A28) => vec![crate::seasons::club_settings(p)],
         (C_STATS, 0x0003) => vec![crate::seasons::stat_group_list(p)],
         (C_STATS, 0x000F) => vec![key_scopes_map(p)],
         (C_MESSAGING, 0x0002) => vec![fetch_messages(p)],

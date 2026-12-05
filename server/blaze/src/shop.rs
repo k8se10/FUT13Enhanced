@@ -181,7 +181,7 @@ pub const PACKS: &[Pack] = &[
     pack!(405, "special", "Rare Players Pack", "12 gold players, all rare", 50000, Players, GOLD, 12, 12, 4),
     pack!(406, "special", "Jumbo Rare Players Pack", "24 gold players, all rare", 100000, Players, GOLD, 24, 24, 4),
     pack!(TEST_PLAYERS, "special", "Test: Every Player Card", "One card of every design, for testing", 1, Test, GOLD, 19, 19, 4),
-    pack!(TEST_ITEMS, "special", "Test: Staff And Club Items", "A manager, kits, badge, stadium and ball, for testing", 1, Test, GOLD, 6, 6, 4),
+    pack!(TEST_ITEMS, "special", "Test: Staff And Club Items", "Staff, club items and one of each consumable, for testing", 1, Test, GOLD, 20, 20, 4),
 ];
 
 const CATEGORIES: &[(&str, &str)] = &[("bronze", "Bronze"), ("silver", "Silver"), ("gold", "Gold"), ("special", "Special Offers")];
@@ -259,7 +259,15 @@ fn test_items(db: &CardDb) -> Vec<i64> {
         db.stadiums.first().copied(),
         db.balls.first().copied(),
     ];
-    items.into_iter().flatten().collect()
+    let coaches = ["headCoach", "gkCoach", "physio", "fitnessCoach"]
+        .into_iter()
+        .filter_map(|kind| db.coaches.iter().find(|c| c.1 == kind).map(|c| c.0));
+    // Player and staff contracts, fitness, team talk, healing, player and
+    // goalkeeper training, player formation, position, manager formation.
+    let consumables = [201, 202, 219, 221, 211, 51, 61, 71, 91, 121]
+        .into_iter()
+        .filter_map(|subtype| db.consumables.iter().find(|c| c.subtype == subtype).map(|c| c.id));
+    items.into_iter().flatten().chain(coaches).chain(consumables).collect()
 }
 
 /// The four things a mixed pack's slot can be.
@@ -287,8 +295,18 @@ const GOLD_BANDS: &[((i64, i64), u64)] =
 /// Kinds of consumable, by `cardsubtype`; of staff and club item, by
 /// `itemType`. This project's own shares. A kind with no card of the slot's
 /// tier and rarity is left out.
-const CONSUMABLE_SHARES: &[(&[i64], u64)] =
-    &[(&[201], 45), (&[202], 5), (&[219, 220], 25), (&[211, 212, 213, 214, 215, 216, 217, 218], 15), (&[221, 222], 10)];
+const CONSUMABLE_SHARES: &[(&[i64], u64)] = &[
+    (&[201], 45),
+    (&[202], 5),
+    (&[219, 220], 25),
+    (&[211, 212, 213, 214, 215, 216, 217, 218], 15),
+    (&[221, 222], 10),
+    // Training: boosts, position changes, players' and managers' formations.
+    (&[51, 52, 53, 54, 55, 56, 57, 61, 62, 63, 64, 65, 66, 67], 20),
+    (&[91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110], 7),
+    (&[71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86], 5),
+    (&[121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136], 3),
+];
 const CONTRACT_SHARES: &[(&[i64], u64)] = &[(&[201], 85), (&[202], 15)];
 const STAFF_SHARES: &[(&str, u64)] = &[("manager", 60), ("headCoach", 10), ("gkCoach", 10), ("physio", 10), ("fitnessCoach", 10)];
 const CLUB_ITEM_SHARES: &[(&str, u64)] = &[("kit", 45), ("custom", 33), ("stadium", 10), ("ball", 12)];
@@ -484,6 +502,7 @@ mod tests {
             players,
             managers: Vec::new(),
             starter_manager: 0,
+            boosts: Default::default(),
             balls: Vec::new(),
             kits: Vec::new(),
             badges: Vec::new(),
@@ -532,6 +551,7 @@ mod tests {
             totw: Vec::new(),
             managers: Vec::new(),
             starter_manager: 0,
+            boosts: Default::default(),
             balls: Vec::new(),
             kits: Vec::new(),
             badges: Vec::new(),

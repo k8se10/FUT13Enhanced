@@ -97,6 +97,9 @@ pub struct Club {
     pub slots: [i64; 23],
     pub manager: i64,
     pub actives: [i64; 5],
+    /// The owned card made active in each of those places (its item id), or 0
+    /// while the club's first one is (`actives`).
+    pub worn: [i64; 5],
     pub squad_name: String,
     pub formation: String,
     pub chemistry: i64,
@@ -308,6 +311,7 @@ impl Club {
             slots,
             manager: db.starter_manager,
             actives: [db.badges[0], home, away, db.stadiums[0], db.balls[0]],
+            worn: [0; 5],
             squad_name: SQUAD_NAME.into(),
             formation: FORMATION.into(),
             chemistry: 0,
@@ -367,7 +371,7 @@ impl Club {
         let trades: String =
             self.watches.iter().map(Watch::line).chain(self.sales.iter().map(Sale::line)).chain([conditions, upgrades]).collect();
         format!(
-            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\npoints={}\npoints_day={}\npoints_intro={}\n{others}{trades}",
+            "name={}\nabbr={}\nestablished={}\ncoins={}\ncards={}\nslots={}\nmanager={}\nactives={}\nsquad={}\nformation={}\nchemistry={}\nstars={}\ncaptain={}\nkicktakers={}\nwon={}\ndraw={}\nloss={}\nplaying={}\npending={}\nsquad_id={}\nnext_trade={}\ndivision={}\nseason_games={}\nseason_points={}\ntrophies={}\nfixture={}\ntotw={}\npoints={}\npoints_day={}\npoints_intro={}\nworn={}\n{others}{trades}",
             self.name,
             self.abbr,
             self.established,
@@ -398,6 +402,7 @@ impl Club {
             self.points,
             self.points_day,
             i64::from(self.points_intro),
+            list(&self.worn),
         )
     }
 
@@ -413,6 +418,7 @@ impl Club {
             slots: list("slots")?.try_into().ok()?,
             manager: get("manager")?.parse().ok()?,
             actives: list("actives")?.try_into().ok()?,
+            worn: list("worn").and_then(|v| v.try_into().ok()).unwrap_or([0; 5]),
             squad_name: get("squad")?.to_string(),
             formation: get("formation")?.to_string(),
             chemistry: get("chemistry")?.parse().ok()?,
@@ -556,7 +562,7 @@ impl Club {
     /// Move items (request built by 0x100CA0D0, reply parser 0x100CA420)
     /// to the club or the trade pile. A refused move gives the one reason
     /// the client knows.
-    fn move_items(&mut self, db: &CardDb, request: &Value) -> Option<String> {
+    fn move_items(&mut self, request: &Value) -> Option<String> {
         let results: Vec<String> = request
             .get("itemData")?
             .items()
@@ -586,9 +592,7 @@ impl Club {
                             true
                         }
                     },
-                    // The trade pile can only show players so far, so
-                    // anything else stays where it is.
-                    "trade" if self.card(item).is_some_and(|c| db.player(c).is_some()) => self.to_trade_pile(item),
+                    "trade" if self.card(item).is_some() => self.to_trade_pile(item),
                     // Back to the new items: where the game puts a card it
                     // has just bought.
                     "purchased" if self.card(item).is_some() && !self.on_sale(item) => {
@@ -649,36 +653,42 @@ impl Club {
         }
         self.unpick(item);
         self.conditions.remove(&item);
+        for worn in self.worn.iter_mut().filter(|w| **w == item) {
+            *worn = 0;
+        }
         self.cards[(item - PLAYER_ITEM) as usize] = 0;
         self.pending.retain(|&p| p != item);
     }
 
     fn player_item(&self, db: &CardDb, item: i64) -> String {
-        let card = self.card(item).unwrap_or(0);
-        match db.player(card) {
-            Some(p) => card_json(item, p, "free", &self.formation, self.established, 0, &self.condition(item)),
-            None => {
-                let kind = db.item_kind(card).unwrap_or("player");
-                let mut extra = match item_grade(db, card) {
-                    Some((rating, rare)) => format!(
-                        ",\"rating\":{rating},\"rareflag\":{},\"discardValue\":{}",
-                        i64::from(rare),
-                        condition::item_value(rating, rare)
-                    ),
-                    None => String::new(),
-                };
-                if kind == "manager" {
-                    extra += &format!(",\"contract\":{}", self.condition(item).contract);
-                }
-                self.item(item, card, kind, "free", &extra)
-            }
+        self.any_item(db, item, self.card(item).unwrap_or(0), "free", self.established, 0)
+    }
+
+    /// Any card as the client reads it, under the id given: the club's own, or
+    /// one on the market. Only a player card shows the time and sale price.
+    fn any_item(&self, db: &CardDb, item: i64, card: i64, state: &str, timestamp: u64, last_sale: i64) -> String {
+        if let Some(p) = db.player(card) {
+            return card_json(item, p, state, &self.formation, timestamp, last_sale, &self.condition(item));
         }
+        let kind = db.item_kind(card).unwrap_or("player");
+        let mut extra = match item_grade(db, card) {
+            Some((rating, rare)) => format!(
+                ",\"rating\":{rating},\"rareflag\":{},\"discardValue\":{}",
+                i64::from(rare),
+                condition::item_value(rating, rare)
+            ),
+            None => String::new(),
+        };
+        if kind == "manager" {
+            extra += &format!(",\"contract\":{}", self.condition(item).contract);
+        }
+        self.item(item, card, kind, state, &extra)
     }
 
     fn item(&self, id: i64, card: i64, kind: &str, state: &str, extra: &str) -> String {
         format!(
             "{{\"id\":{id},\"resourceId\":{card},\"itemType\":\"{kind}\",\"itemState\":\"{state}\",\"formation\":\"{}\",\"timestamp\":{},\"owners\":1,\"lastSalePrice\":0{extra}}}",
-            self.formation,
+            formation_name(self.condition(id).formation).unwrap_or(&self.formation),
             self.established,
         )
     }
@@ -688,12 +698,61 @@ impl Club {
         self.item(MANAGER_ITEM, self.manager, "manager", "free", &extra)
     }
 
+    /// (item id, card id) of the active item in place `i` of `ACTIVE_KINDS`.
+    fn worn_item(&self, i: usize) -> (i64, i64) {
+        match self.card(self.worn[i]) {
+            Some(card) => (self.worn[i], card),
+            None => (ACTIVE_ITEM + i as i64, self.actives[i]),
+        }
+    }
+
     fn active_items(&self) -> Vec<String> {
         ACTIVE_KINDS
             .iter()
             .enumerate()
-            .map(|(i, (kind, state))| self.item(ACTIVE_ITEM + i as i64, self.actives[i], kind, state, ""))
+            .map(|(i, (kind, state))| {
+                let (item, card) = self.worn_item(i);
+                self.item(item, card, kind, state, "")
+            })
             .collect()
+    }
+
+    /// The place in `ACTIVE_KINDS` a club item of this card goes.
+    fn active_place(db: &CardDb, card: i64) -> Option<usize> {
+        match db.item_kind(card)? {
+            "custom" => Some(0),
+            // Category 3 is an away kit.
+            "kit" => Some(if db.kits.iter().any(|k| k.0 == card && k.1 == 3) { 2 } else { 1 }),
+            "stadium" => Some(3),
+            "ball" => Some(4),
+            _ => None,
+        }
+    }
+
+    /// Make a badge, kit, stadium or ball the club's active one (`item/<id>`
+    /// with `itemState`, 0x100D0660). `which` is an item id or a card
+    /// database id.
+    pub(crate) fn wear_item(&mut self, db: &CardDb, which: i64) -> bool {
+        // One of the club's first items: nothing else is worn in its place.
+        let first = (0..5).find(|&i| which == ACTIVE_ITEM + i as i64 || which == self.actives[i]);
+        if let Some(i) = first {
+            self.worn[i] = 0;
+            return true;
+        }
+        let Some(item) = self.in_club().find(|&i| i == which).or_else(|| self.in_club().find(|&i| self.card(i) == Some(which))) else {
+            return false;
+        };
+        let Some(i) = self.card(item).and_then(|card| Self::active_place(db, card)) else { return false };
+        self.worn[i] = item;
+        true
+    }
+
+    /// A club item as a search lists it: the club's first ones too.
+    fn club_item(&self, db: &CardDb, item: i64) -> String {
+        let first = usize::try_from(item - ACTIVE_ITEM).ok().filter(|&i| i < 5);
+        let card = first.map_or_else(|| self.card(item).unwrap_or(0), |i| self.actives[i]);
+        let state = (0..5).find(|&i| self.worn_item(i).0 == item).map_or("free", |i| ACTIVE_KINDS[i].1);
+        self.any_item(db, item, card, state, self.established, 0)
     }
 
     /// A starting eleven's average rating.
@@ -957,11 +1016,18 @@ impl Club {
             Some("clubInfo") => &["kit", "custom"],
             Some("stadium") => &["stadium"],
             Some("ball") => &["ball"],
-            Some("development") => &["contract", "health"],
+            Some("development") => &["contract", "health", "training"],
+            Some("training") => &["training"],
             Some(_) => &[],
         };
         let wanted = crate::market::Search::club(query);
-        let passes = |card: i64| db.player(card).is_none_or(|p| wanted.wants(db, p));
+        // A position card moves the player the filter sees.
+        let passes = |item: i64, card: i64| {
+            db.player(card).is_none_or(|p| match self.condition(item).position {
+                ..0 => wanted.wants(db, p),
+                position => wanted.wants(db, &Player { position, ..p.clone() }),
+            })
+        };
         let start: usize = param("start").and_then(|v| v.parse().ok()).unwrap_or(0);
         // The game asks for its consumables without a count: give it as many
         // as the pile holds.
@@ -969,18 +1035,26 @@ impl Club {
         let count: usize = param("count").and_then(|v| v.parse().ok()).unwrap_or(usual);
         let mut found: Vec<i64> = self
             .in_club()
-            .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player")) && passes(c)))
+            .filter(|&item| self.card(item).is_some_and(|c| kinds.contains(&db.item_kind(c).unwrap_or("player")) && passes(item, c)))
             .collect();
+        // The badge, kits, stadium and ball the club began with are its own too.
+        let first = (0..5).filter(|&i| db.item_kind(self.actives[i]).is_some_and(|k| kinds.contains(&k)));
+        found.extend(first.map(|i| ACTIVE_ITEM + i as i64));
         // Best first, as the game's searches have always listed them.
         found.sort_by_key(|&item| {
             let rating = |c| db.player(c).map(|p| p.rating).or_else(|| item_grade(db, c).map(|g| g.0));
-            std::cmp::Reverse(self.card(item).and_then(rating).unwrap_or(0))
+            let first = usize::try_from(item - ACTIVE_ITEM).ok().and_then(|i| self.actives.get(i).copied());
+            std::cmp::Reverse(self.card(item).or(first).and_then(rating).unwrap_or(0))
         });
         let items: Vec<String> = found
             .into_iter()
             .skip(start)
             .take(count)
-            .map(|item| self.player_item(db, item))
+            .map(|item| {
+                let club_item = item >= ACTIVE_ITEM && item < ACTIVE_ITEM + 5
+                    || self.card(item).and_then(|c| Self::active_place(db, c)).is_some();
+                if club_item { self.club_item(db, item) } else { self.player_item(db, item) }
+            })
             .collect();
         format!("{{\"itemData\":[{}]}}", items.join(","))
     }
@@ -1003,6 +1077,10 @@ impl Club {
         let contracts = used(&[201, 202]);
         let (talks, fitness, healing) =
             (used(&[221, 222]), used(&[219, 220]), used(&[211, 212, 213, 214, 215, 216, 217, 218]));
+        let training = {
+            let cards = self.in_club().filter_map(|item| self.card(item));
+            cards.filter_map(|c| db.consumable(c)).filter(|c| c.kind() == "training").count() as i64
+        };
         let (managers, stadia, balls, kits, badges) =
             (others("manager"), others("stadium"), others("ball"), others("kit"), others("custom"));
         let count = |f: &dyn Fn(&Player) -> bool| players.iter().filter(|p| f(p)).count() as i64;
@@ -1024,7 +1102,7 @@ impl Club {
             ("kitsHome", 1),
             ("kitsAway", 1),
             ("badges", 1 + badges),
-            ("badgeDBid", self.actives[0]),
+            ("badgeDBid", self.worn_item(0).1),
             ("leagueLogos", 0),
             ("trophies", self.trophies),
             ("trophiesOffline", self.trophies),
@@ -1033,9 +1111,9 @@ impl Club {
             ("trophiesFeaturedOnline", 0),
             ("trophiesSeasonOffline", 0),
             ("trophiesSeasonOnline", 0),
-            ("consumables", contracts + talks + fitness + healing),
+            ("consumables", contracts + talks + fitness + healing + training),
             ("consumablesContract", contracts),
-            ("consumablesTraining", 0),
+            ("consumablesTraining", training),
             ("consumablesTeamTalks", talks),
             ("consumablesFitness", fitness),
             ("consumablesHealing", healing),
@@ -1054,7 +1132,7 @@ impl Club {
     fn leaderboard_entry(&self) -> String {
         format!(
             "{{\"category\":[],\"clubInfo\":{{\"credits\":{},\"won\":{},\"draw\":{},\"loss\":{},\"trophies\":{},\"badgeDBid\":{}}}}}",
-            self.coins, self.won, self.draw, self.loss, self.trophies, self.actives[0]
+            self.coins, self.won, self.draw, self.loss, self.trophies, self.worn_item(0).1
         )
     }
 
@@ -1126,17 +1204,21 @@ pub(crate) fn card_json(id: i64, p: &Player, state: &str, formation: &str, times
     // Games, goals, yellow and red cards; the fifth place is not shown.
     let stats: Vec<String> =
         c.stats.iter().chain(&[0]).enumerate().map(|(i, v)| format!("{{\"index\":{i},\"value\":{v}}}")).collect();
+    // Position and formation cards change what the card says of itself.
+    let formation = formation_name(c.formation).unwrap_or(formation);
+    let position = if c.position < 0 { p.position } else { c.position };
     format!(
-        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{},\"fitness\":{},\"morale\":{},\"training\":0,\"injuryType\":\"{}\",\"injuryGames\":{},\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{stats}],\"lifetimeStats\":[{stats}]}}",
+        "{{\"id\":{id},\"resourceId\":{},\"itemType\":\"player\",\"itemState\":\"{state}\",\"formation\":\"{formation}\",\"timestamp\":{timestamp},\"owners\":1,\"lastSalePrice\":{last_sale},\"rating\":{},\"rareflag\":{},\"teamid\":{},\"preferredPosition\":\"{}\",\"discardValue\":{},\"contract\":{},\"fitness\":{},\"morale\":{},\"training\":{},\"injuryType\":\"{}\",\"injuryGames\":{},\"suspension\":0,\"attributeList\":[{}],\"statsList\":[{stats}],\"lifetimeStats\":[{stats}]}}",
         p.id,
         p.rating,
         p.rare,
         p.team,
-        position_name(p.position),
+        position_name(position),
         discard_value(p),
         c.contract,
         c.fitness,
         c.morale,
+        c.training,
         c.injury_name(),
         c.injury_games,
         attributes.join(","),
@@ -1158,18 +1240,43 @@ fn discard_value(p: &Player) -> i64 {
     p.rating * tenths / 10
 }
 
-/// Every staff bonus type the client reads (0x100C2C40). A new club has no
-/// coaches or physios, so each is 0.
+/// Every staff bonus type the client reads (0x100C2C40), as per cents: the
+/// apply screen shows a card's amount plus that share of it.
 const STAFF_BONUSES: [&str; 22] = [
     "contract", "managerTalk", "fitness", "physioHead", "physioShoudler", "physioArm", "physioBack", "physioHip",
     "physioLeg", "physioFoot", "gkDiving", "gkHandling", "gkKicking", "gkReflexes", "gkOneOnOne", "gkPositioning",
     "pace", "shooting", "passing", "dribbling", "defending", "heading",
 ];
 
-/// `GET club/stats/staff` (`FutStaffBonusServerResponse`, 0x100C2EB0).
-fn staff_bonuses() -> String {
-    let bonuses: Vec<String> = STAFF_BONUSES.iter().map(|t| format!("{{\"type\":\"{t}\",\"value\":0}}")).collect();
-    format!("{{\"bonus\":[{}]}}", bonuses.join(","))
+/// This project's cap on any one bonus.
+const MOST_BONUS: i64 = 50;
+
+impl Club {
+    /// The per cent each staff bonus adds, by place in `STAFF_BONUSES`: the
+    /// manager in charge and every coach and physio in the club.
+    pub(crate) fn staff_bonuses(&self, db: &CardDb) -> [i64; 22] {
+        let mut total = [0; 22];
+        let coaches = self
+            .in_club()
+            .filter_map(|item| self.card(item))
+            .filter(|&c| db.coaches.iter().any(|coach| coach.0 == c));
+        for card in coaches.chain([self.manager]) {
+            for &(place, per_cent) in db.boosts.get(&card).into_iter().flatten() {
+                total[place] = (total[place] + per_cent).min(MOST_BONUS);
+            }
+        }
+        total
+    }
+
+    /// `GET club/stats/staff` (`FutStaffBonusServerResponse`, 0x100C2EB0).
+    fn staff_bonus_reply(&self, db: &CardDb) -> String {
+        let bonuses: Vec<String> = STAFF_BONUSES
+            .iter()
+            .zip(self.staff_bonuses(db))
+            .map(|(t, value)| format!("{{\"type\":\"{t}\",\"value\":{value}}}"))
+            .collect();
+        format!("{{\"bonus\":[{}]}}", bonuses.join(","))
+    }
 }
 
 /// No store purchase waiting to be finished (parser 0x100D2430; state names
@@ -1177,6 +1284,10 @@ fn staff_bonuses() -> String {
 const NO_TRANSACTION: &str = "{\"state\":\"NoTransaction\",\"transactionId\":0,\"packId\":0,\"firstPartyStoreId\":0,\"useCount\":0,\"useTime\":0,\"useAuth\":0}";
 const USER_DATA: &str = "{\"onlineELORating\":1000,\"onlineRatedUser\":false,\"accountResetCount\":0}";
 const UNOPENED: &str = "{\"preOrderPacks\":0,\"recoveredPacks\":0}";
+
+fn formation_name(id: i64) -> Option<&'static str> {
+    crate::cards::FORMATION_NAMES.iter().find(|f| f.0 == id).map(|f| f.1)
+}
 
 fn position_name(position: i64) -> &'static str {
     crate::cards::POSITIONS.iter().find(|p| p.1 == position).map_or("CM", |p| p.0)
@@ -1349,7 +1460,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         // Both asked for on every entry with a club (seen live 2026-12-03).
         "userdata" if method == "GET" => json(USER_DATA.into()),
         "store/transaction" if method == "GET" => json(NO_TRANSACTION.into()),
-        "club/stats/staff" if method == "GET" => json(staff_bonuses()),
+        "club/stats/staff" if method == "GET" => json(club.staff_bonus_reply(db)),
         // The new-items screen asks under its own name, same reply
         // (0x100D07C0).
         "club/stats/club" | "club/stats/newcards" if method == "GET" => json(club.club_stats(db)),
@@ -1539,7 +1650,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
         "purchased/items" | "item" if method != "GET" => {
             let request = json::parse(body)?;
             let reply = if call == "item" {
-                club.move_items(db, &request)?
+                club.move_items(&request)?
             } else {
                 let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
                 club.buy(db, &request, seed)?
@@ -1549,6 +1660,22 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
                 return None;
             }
             json(reply)
+        }
+        // Making a badge, kit, stadium or ball active: the client reads nothing
+        // from the reply (0x100D04C0).
+        _ if method != "GET"
+            && call.starts_with("item/")
+            && json::parse(body).and_then(|v| v.get("itemState")?.str().map(|s| s.starts_with("active"))) == Some(true) =>
+        {
+            let which = call.rsplit('/').next()?.parse().ok()?;
+            if !club.wear_item(db, which) {
+                return unavailable();
+            }
+            if let Err(e) = club.save(file) {
+                note!("could not save the club: {e}");
+                return None;
+            }
+            json("{}".into())
         }
         // Using a contract, fitness, healing or team talk card: `item/<id>`
         // with an `apply[{id}]` body (0x100C7000, 0x100C72A0). Other calls
@@ -1606,6 +1733,7 @@ pub mod tests {
             players,
             managers: vec![(1_000_001, 14)],
             starter_manager: 1_000_001,
+            boosts: Default::default(),
             balls: vec![8_120_001],
             kits: vec![(6_300_000, 2, 241), (6_400_000, 3, 241)],
             badges: vec![6_000_000],
@@ -1746,13 +1874,13 @@ pub mod tests {
         let to_club = |item: i64, swap: i64| {
             json::parse(&format!("{{\"itemData\":[{{\"id\":{item},\"pile\":\"club\",\"swap\":{swap}}}]}}")).unwrap()
         };
-        assert!(club.move_items(&db, &to_club(copy, 0)).unwrap().contains("\"success\":false"));
+        assert!(club.move_items(&to_club(copy, 0)).unwrap().contains("\"success\":false"));
         assert_eq!(club.pending, vec![copy, other]);
         // Swapping puts the new copy in the old one's place.
-        assert!(club.move_items(&db, &to_club(copy, 1)).unwrap().contains("\"success\":true"));
+        assert!(club.move_items(&to_club(copy, 1)).unwrap().contains("\"success\":true"));
         assert_eq!((club.slots[0], club.captain), (copy, copy));
         assert_eq!(club.pending, vec![other, first]);
-        assert!(club.move_items(&db, &to_club(other, 0)).unwrap().contains("\"success\":true"));
+        assert!(club.move_items(&to_club(other, 0)).unwrap().contains("\"success\":true"));
 
         // Cards that aren't players keep their own type.
         let manager = club.add_card(db.managers[0].0);
@@ -1970,6 +2098,87 @@ pub mod tests {
         assert!(refused.body.contains("461"));
         assert_eq!(Club::load(&file).unwrap().card(second), Some(5_001_001));
         std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn training_cards_boost_and_change_position_and_formation() {
+        let mut db = fake();
+        let card = |id, subtype| crate::cards::Consumable { id, subtype, rating: 80, rare: false, amount: [10; 3] };
+        // Pace, goalkeeper diving, RB to RWB, player 4-3-3, manager 4-3-3.
+        db.consumables = vec![card(5_003_001, 51), card(5_003_022, 61), card(5_003_059, 94), card(5_003_052, 80), card(5_003_088, 130)];
+        let keeper = db.players.iter().find(|p| p.position == 0).unwrap().id;
+        let back = db.players.iter().find(|p| p.position == 3).unwrap().id;
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let (keeper, back) = (club.add_card(keeper), club.add_card(back));
+        let cards: Vec<i64> = db.consumables.iter().map(|c| club.add_card(c.id)).collect();
+        let on = |item: i64| json::parse(&format!("{{\"apply\":[{{\"id\":{item}}}]}}")).unwrap();
+
+        // A card for the wrong kind of player is refused and kept.
+        assert_eq!(club.apply(&db, cards[0], &on(keeper)), None);
+        assert_eq!(club.apply(&db, cards[1], &on(back)), None);
+        let boosted = club.apply(&db, cards[0], &on(back)).unwrap();
+        assert!(boosted.contains("\"training\":5003001"), "{boosted}");
+        let moved = club.apply(&db, cards[2], &on(back)).unwrap();
+        assert!(moved.contains("\"preferredPosition\":\"RWB\""), "{moved}");
+        let shaped = club.apply(&db, cards[3], &on(back)).unwrap();
+        assert!(shaped.contains("\"formation\":\"f433\""), "{shaped}");
+        let manager = club.apply(&db, cards[4], &on(MANAGER_ITEM)).unwrap();
+        assert!(manager.contains("\"itemType\":\"manager\"") && manager.contains("\"formation\":\"f433\""), "{manager}");
+        assert_eq!(club.card(cards[0]), None, "used up");
+
+        // The changes are saved; training goes after a match he plays.
+        let file = std::env::temp_dir().join(format!("fut13-training-{}.txt", std::process::id()));
+        club.save(&file).unwrap();
+        let mut saved = Club::load(&file).unwrap();
+        assert_eq!(saved.condition(back), club.condition(back));
+        saved.wear(&json::parse(&format!("{{\"items\":[{{\"id\":{back},\"fitness\":80}}]}}")).unwrap());
+        let after = saved.condition(back);
+        assert_eq!((after.training, after.position, after.formation), (0, 2, 8));
+        std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn an_owned_ball_can_be_made_active_and_the_first_one_again() {
+        let mut db = fake();
+        db.balls.push(8_120_002);
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let first = club.worn_item(4);
+        let ball = club.add_card(8_120_002);
+        let file = std::env::temp_dir().join(format!("fut13-active-{}.txt", std::process::id()));
+        club.save(&file).unwrap();
+        let path = format!("/futweb/ut/game/fifa13/item/{ball}");
+        route_at(&file, &db, "PUT", &path, "{\"itemState\":\"active\"}").unwrap();
+        let club = &mut Club::load(&file).unwrap();
+        assert_eq!(club.worn_item(4), (ball, 8_120_002));
+        // The search lists both, and says which is active.
+        let found = club.search(&db, "type=ball");
+        assert!(found.contains(&format!("\"id\":{ball},\"resourceId\":8120002,\"itemType\":\"ball\",\"itemState\":\"activeBall\"")), "{found}");
+        assert!(found.contains(&format!("\"id\":{},\"resourceId\":{},\"itemType\":\"ball\",\"itemState\":\"free\"", first.0, first.1)), "{found}");
+        assert!(club.wear_item(&db, first.0));
+        assert_eq!(club.worn_item(4), first);
+        // Selling the active one puts the first back.
+        assert!(club.wear_item(&db, ball));
+        club.remove_card(ball);
+        assert_eq!(club.worn_item(4), first);
+        std::fs::remove_file(&file).ok();
+    }
+
+    #[test]
+    fn staff_add_their_share_to_what_a_card_gives() {
+        let mut db = fake();
+        db.consumables = vec![crate::cards::Consumable { id: 5_002_001, subtype: 219, rating: 80, rare: false, amount: [20; 3] }];
+        db.coaches = vec![(3_000_004, "fitnessCoach")];
+        db.boosts = [(3_000_004, vec![(2, 10)]), (db.starter_manager, vec![(0, 15), (1, 5)])].into();
+        let mut club = Club::new(&db, "Mine", "MIN", 1_000);
+        let player = club.add_card(db.players[0].id);
+        let card = club.add_card(5_002_001);
+        club.add_card(3_000_004);
+        let reply = club.staff_bonus_reply(&db);
+        assert!(reply.contains("\"type\":\"contract\",\"value\":15") && reply.contains("\"type\":\"fitness\",\"value\":10"), "{reply}");
+        club.conditions.insert(player, Condition { fitness: 50, ..Default::default() });
+        let used = json::parse(&format!("{{\"apply\":[{{\"id\":{player}}}]}}")).unwrap();
+        club.apply(&db, card, &used).unwrap();
+        assert_eq!(club.condition(player).fitness, 72);
     }
 
     #[test]

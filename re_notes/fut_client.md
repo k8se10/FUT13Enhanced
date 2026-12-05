@@ -667,3 +667,46 @@ card only when its state is NONE or EXPIRED. `tradeState` maps `active`,
 `inactive`, `expired`, `closed` to 1-4 (table at CardsDLL `0x10173580`); 2 is
 CANCELLED to the scripts and an unknown word gives -1, and both ignore the
 button silently. A card never listed is sent with no `tradeState` at all.
+
+## Training, position and formation cards (2026-12-05, static)
+
+- `fcc_trainingcards`: 94 rows, ids 5003001-5003094. The `cardsubtype`s:
+  51-57 player training (pace, shooting, passing, defending, heading,
+  dribbling, all), 61-67 goalkeeper training (diving, handling, kicking,
+  reflexes, positioning, speed, all), 71-86 player formation, 91-110 position,
+  121-136 manager formation. `itemType` is `training`.
+- Formation ids, in `cardsubtype` order for both families: 23, 24, 25, 27, 14,
+  3, 13, 6, 7, 8, 19, 16, 21, 29, 30, 31 (names, table `0x10173310`).
+- Position cards, from>to by position id, 91-110: 8>7, 7>8, 2>3, 3>2, 16>27,
+  12>23, 27>16, 23>12, 27>22, 23>20, 22>27, 20>23, 14>18, 18>14, 10>14, 14>10,
+  18>21, 21>18, 21>25, 25>21.
+- A player's `training` is the training card's `carddbid` (parser `0x10057EC0`,
+  card+0x54); the client works out the boost itself (`0x100A6780`). Position
+  and formation are the card's own `preferredPosition` and `formation`.
+- That training lasts one match is from how FUT worked, not from the code.
+
+## Staff bonuses (2026-12-05, static)
+
+`club/stats/staff` values are per cents; the apply screen shows a card's amount
+plus that share. `headcoachcards.attribute` 0-5 and `gkcoachcards.attribute`
+0-5 are the training stats in the order above; `physiocards.attribute` 0-6 the
+injuries; `fitnesscoachcards.amount` the fitness bonus; `managercards` has
+`negotiation` and `talkrating`, 0-3.
+
+## Making a club item active (2026-12-05, static)
+
+`item/<id>` with `{"itemState":"active"}` (builder `0x100D0660`); the reply
+parser (`0x100D04C0`) reads no keys. Whether `<id>` is the item's or the card's
+is not confirmed: either is accepted. The screen then reloads the active squad.
+
+## Leaderboards, trophies (2026-12-05, static; not served)
+
+- `leaderboards/options` (parser `0x100CCA40`): `options` (list of
+  `{id, category|period|view: [{id, display, description, image, default}]}`),
+  `permutations` (list of `{url, category, period, view}`), `selection`
+  (`{category, period, view}`), `scrollDelay`. Entry names come from
+  `LOC_LB_<id>` strings.
+- A trophy's `items/pc/<id>.json` (parser `0x100380D0`): `tournamentId`,
+  `tournamentType`, `assetName`, `silName`, `locString`. The pictures it names
+  are in EA's format, which this project has none of.
+

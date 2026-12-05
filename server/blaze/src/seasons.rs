@@ -245,6 +245,36 @@ pub fn find_clubs(p: &Packet) -> Packet {
     p.response(w.finish())
 }
 
+/// Clubs::getClubsComponentSettings -> ClubsComponentSettings: the limits of
+/// pro clubs and one domain for them. There are no clubs (`find_clubs`), so no
+/// awards or records either. The figures are this project's own.
+pub fn club_settings(p: &Packet) -> Packet {
+    const WEEK: i64 = 7 * 86_400;
+    let mut w = Writer::new();
+    w.struct_list_start("AWST", 0).int("CLDS", 10);
+    // ClubDomain: approval needed, id, name, unique names, then the most
+    // managers, invitations in and out, members, messages and news items a
+    // club has, and how long invitations and tickers last.
+    w.struct_list_start("DMNS", 1)
+        .int("AMRP", 1)
+        .int("DMID", 1)
+        .str("DNAM", "FIFA")
+        .int("DUED", 1)
+        .int("DXGM", 5)
+        .int("DXIA", 50)
+        .int("DXIV", 50)
+        .int("DXMB", 100)
+        .int("DXMS", 50)
+        .int("DXNW", 50)
+        .int("JITV", WEEK)
+        .int("TVAL", WEEK)
+        .struct_end();
+    // Most events and rivals kept, hours before old data goes, then the
+    // season's rollover and start times.
+    w.int("MXEV", 50).int("MXRV", 5).int("PUHR", 168).struct_list_start("REST", 0).int("SOVR", 0).int("STRT", 0);
+    p.response(w.finish())
+}
+
 /// Clubs::getInvitations -> GetInvitationsResponse: none.
 pub fn club_invitations(p: &Packet) -> Packet {
     let mut w = Writer::new();

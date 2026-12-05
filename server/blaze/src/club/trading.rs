@@ -5,7 +5,7 @@
 //! are built by 0x100C8900 (bid), 0x100C5B60 (list), 0x100C4440 (watch).
 //! Who buys, and when, is this project's own (market.rs).
 
-use super::{card_json, json, Club, TRADE_PILE, WATCH_LIST};
+use super::{json, Club, TRADE_PILE, WATCH_LIST};
 use crate::cards::CardDb;
 use crate::http::Reply;
 use crate::json::{parse, Value};
@@ -82,7 +82,7 @@ impl Sale {
     /// When someone buys it and for how much, if anyone will: a fair Buy Now
     /// goes within five minutes, else a fair starting price sells at the end.
     fn buyer(&self, db: &CardDb) -> Option<(u64, i64)> {
-        let value = market::value(db.player(self.card)?);
+        let value = market::worth(db, self.card);
         if self.buy_now > 0 && self.buy_now <= value * 105 / 100 {
             let wait = 30 + (self.trade_id as u64).wrapping_mul(97) % 270;
             return Some(((self.listed + wait).min(self.ends), self.buy_now));
@@ -212,7 +212,6 @@ impl Club {
     }
 
     fn market_entry(&self, db: &CardDb, l: &Listing, now: u64) -> Option<String> {
-        let p = db.player(l.card)?;
         let watch = self.watches.iter().find(|w| w.trade_id == l.trade_id);
         let others = market::others_bid(l, now);
         let (current, bid_state) = match watch {
@@ -227,7 +226,7 @@ impl Club {
             true if current > 0 => "closed",
             true => "expired",
         };
-        let item = card_json(l.trade_id, p, if over { "free" } else { "forSale" }, &self.formation, l.ends, 0, &Default::default());
+        let item = self.any_item(db, l.trade_id, l.card, if over { "free" } else { "forSale" }, l.ends, 0);
         let expires = if over { -1 } else { (l.ends - now) as i64 };
         let prices = (l.starting_bid, current, l.buy_now);
         let watched = watch.is_some_and(|w| w.state != COLLECTED);
@@ -235,7 +234,6 @@ impl Club {
     }
 
     fn sale_entry(&self, db: &CardDb, sale: &Sale, now: u64) -> Option<String> {
-        let p = db.player(sale.card)?;
         // The game acts on a Transfer List card only if its state is none or
         // expired (`tradepile` screen). It reads "inactive" as cancelled, and
         // an unknown word as -1: with either, pressing on the card does
@@ -252,7 +250,7 @@ impl Club {
             (Some("expired"), 0, -1)
         };
         let shown = if state == Some("active") { "forSale" } else { "free" };
-        let item = card_json(sale.item, p, shown, &self.formation, sale.listed, sale.sold, &self.condition(sale.item));
+        let item = self.any_item(db, sale.item, sale.card, shown, sale.listed, sale.sold);
         let prices = (sale.starting_bid, current, sale.buy_now);
         Some(entry(sale.trade_id, &item, state, "none", prices, expires, false, &self.name))
     }
@@ -340,6 +338,9 @@ impl Club {
         self.pending.retain(|&p| p != item);
         self.drop_trades(item);
         self.unpick(item);
+        for worn in self.worn.iter_mut().filter(|w| **w == item) {
+            *worn = 0;
+        }
         self.sales.push(Sale { trade_id: 0, item, card, starting_bid: 0, buy_now: 0, listed: 0, ends: 0, sold: 0 });
         true
     }
@@ -425,7 +426,8 @@ impl Club {
             }
             _ if call == "trade" || call.starts_with("trade/") => {
                 let request = parse(body)?;
-                let amount = request.get("bid").and_then(Value::int)?;
+                // An offer of cards alone has no bid: not made here, so refused.
+                let amount = request.get("bid").and_then(Value::int).unwrap_or(0);
                 let id = ids(call, query).first().copied().or_else(|| request.get("tradeId").and_then(Value::int))?;
                 self.bid(db, id, amount, now)
             }
@@ -509,18 +511,55 @@ mod tests {
         let to = |pile: &str| {
             parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"{pile}\",\"swap\":0,\"tradeId\":0}}]}}", l.trade_id)).unwrap()
         };
-        let moved = club.move_items(&db, &to("purchased")).unwrap();
+        let moved = club.move_items(&to("purchased")).unwrap();
         assert!(moved.contains("\"pile\":\"purchased\",\"success\":true"), "{moved}");
         assert_eq!((club.pending.contains(&item), club.listed_watches().count()), (true, 0));
         assert_eq!(club.in_club().count(), before);
 
-        assert!(club.move_items(&db, &to("trade")).unwrap().contains("\"success\":true"));
+        assert!(club.move_items(&to("trade")).unwrap().contains("\"success\":true"));
         let pile = club.market(&db, "GET", "tradePile", "", "", NOW).unwrap().body;
         assert!(pile.contains("\"tradeId\":0") && !pile.contains("tradeState"), "never listed, no state: {pile}");
         let ask = format!("{{\"itemData\":{{\"id\":{}}},\"startingBid\":200,\"buyNowPrice\":500,\"duration\":3600}}", l.trade_id);
         let listed = club.market(&db, "POST", "auctionhouse", "", &ask, NOW).unwrap();
         assert_eq!(listed.body, "{\"id\":1}");
         assert!(club.sales.iter().any(|s| s.item == item && s.trade_id == 1));
+    }
+
+    #[test]
+    fn items_are_sold_on_the_market_too() {
+        let mut db = fake();
+        db.consumables = vec![crate::cards::Consumable { id: 5_001_001, subtype: 201, rating: 80, rare: true, amount: [8; 3] }];
+        let mut club = club(&db);
+        for (kind, item_type) in [("development&cat=contract", "contract"), ("staff", "manager"), ("ball", "ball"), ("clubInfo&cat=kit", "kit")] {
+            let query = format!("type={kind}&start=0&num=16");
+            let (found, total) = market::search(&db, &market::Search::parse(&query), NOW);
+            assert!(total > 0, "{kind}");
+            for l in &found {
+                let again = market::find(&db, l.trade_id, NOW).unwrap();
+                assert_eq!((again.card, again.buy_now, again.ends), (l.card, l.buy_now, l.ends), "{kind}");
+                assert!(l.trade_id >= FIRST_MARKET_ID && l.trade_id <= i64::from(i32::MAX));
+            }
+            let page = club.market(&db, "GET", "auctionhouse", &query, "", NOW).unwrap().body;
+            assert!(page.contains(&format!("\"itemType\":\"{item_type}\"")), "{kind}: {page}");
+        }
+        assert_eq!(market::search(&db, &market::Search::parse("type=staff&cat=physio"), NOW).1, 0);
+
+        // Buy a contract, then sell it from the trade pile.
+        let (found, _) = market::search(&db, &market::Search::parse("type=development"), NOW);
+        let l = found[0].clone();
+        assert!(club.bid(&db, l.trade_id, l.buy_now, NOW).unwrap().headers.is_empty());
+        let item = club.watches[0].item;
+        assert_eq!(club.card(item), Some(5_001_001));
+        let body = format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"trade\"}}]}}", l.trade_id);
+        assert!(club.move_items(&parse(&body).unwrap()).unwrap().contains("\"success\":true"));
+        let value = market::worth(&db, 5_001_001);
+        let ask = format!("{{\"itemData\":{{\"id\":{item}}},\"startingBid\":150,\"buyNowPrice\":{value},\"duration\":3600}}");
+        assert!(club.list(&parse(&ask).unwrap(), NOW).unwrap().headers.is_empty());
+        let pile = club.market(&db, "GET", "tradePile", "", "", NOW).unwrap().body;
+        assert!(pile.contains("\"itemType\":\"contract\"") && pile.contains("\"tradeState\":\"active\""), "{pile}");
+        let coins = club.coins;
+        club.settle(&db, NOW + 3_601);
+        assert_eq!((club.coins, club.card(item)), (coins + value - value * 5 / 100, None));
     }
 
     #[test]
@@ -560,7 +599,7 @@ mod tests {
         // Among the new items, not the watch list, and not yet in the club.
         let item = club.watches[0].item;
         assert_eq!((club.pending.contains(&item), club.listed_watches().count(), club.in_club().count()), (true, 0, before));
-        let moved = club.move_items(&db, &parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
+        let moved = club.move_items(&parse(&format!("{{\"itemData\":[{{\"id\":{},\"pile\":\"club\"}}]}}", l.trade_id)).unwrap()).unwrap();
         assert!(moved.contains("\"success\":true"), "{moved}");
         assert!(club.listed_watches().count() == 0 && club.in_club().count() == before + 1);
     }

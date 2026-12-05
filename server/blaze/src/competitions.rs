@@ -222,6 +222,7 @@ mod tests {
             totw: Vec::new(),
             managers: Vec::new(),
             starter_manager: 0,
+            boosts: Default::default(),
             balls: Vec::new(),
             kits: Vec::new(),
             badges: Vec::new(),
