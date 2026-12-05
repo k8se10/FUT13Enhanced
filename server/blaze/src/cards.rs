@@ -17,7 +17,7 @@ const META_ENTRY: &str = "data/db/cards_ng_db-meta.xml";
 /// `type|player id|rating|position|six numbers`, `#` for comments. New lines
 /// go at the end, because a saved club refers to a card by its place among
 /// that player's specials.
-const SPECIALS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/specials.txt");
+const SPECIALS_FILE: &str = "specials.txt";
 
 /// `rareflag` of each special type, which picks the card design: it is what
 /// the client gives its screens (`CARD_TOTW`, CardsDLL 0x100567ED), and the
@@ -151,7 +151,7 @@ fn load(path: PathBuf) -> Result<CardDb, String> {
     let db = entries.pop().unwrap_or_default();
     let mut cards = parse(&db, &String::from_utf8_lossy(&meta))?;
     // No list is normal: there are then no special cards.
-    if let Ok(text) = std::fs::read_to_string(SPECIALS_FILE) {
+    if let Ok(text) = std::fs::read_to_string(crate::paths::data(SPECIALS_FILE)) {
         (cards.specials, cards.totw) = specials(&text, &cards.players);
     }
     cards.test_cards = stand_ins(&cards.players, &cards.specials);
@@ -233,7 +233,7 @@ fn specials(text: &str, players: &[Player]) -> (Vec<Player>, Vec<(i64, Vec<i64>)
                 }
                 out.push(card);
             }
-            None => eprintln!("special card line not used: {line}"),
+            None => crate::warn(&format!("special card line not used: {line}")),
         }
     }
     (out, weeks.into_iter().collect())

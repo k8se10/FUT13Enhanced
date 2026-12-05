@@ -42,6 +42,9 @@ acceptable.
 - Check the expected bytes before patching; if they differ, change nothing and
   say so in the log.
 - A failure inside the loader must never take the game down.
+- The server runs in the game's 32-bit process: keep its memory and threads
+  small, write saves so that a game crash can't truncate them, and never let a
+  panic cross into the game.
 
 ## Record findings
 

@@ -6,12 +6,24 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 const DEFAULT_GAME_DIR: &str = r"D:\FIFA 13\Game";
 
-/// The player's `FIFA 13\Game` folder (`FIFA13_GAME_DIR` overrides it).
+/// The game's folder, when the server runs inside the game.
+static GAME_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn set_game_dir(dir: PathBuf) {
+    let _ = GAME_DIR.set(dir);
+}
+
+/// The player's `FIFA 13\Game` folder: `FIFA13_GAME_DIR` if set, else the one
+/// the server runs in, else the usual one on the development machine.
 pub fn game_dir() -> PathBuf {
-    std::env::var_os("FIFA13_GAME_DIR").map(PathBuf::from).unwrap_or_else(|| DEFAULT_GAME_DIR.into())
+    std::env::var_os("FIFA13_GAME_DIR")
+        .map(PathBuf::from)
+        .or_else(|| GAME_DIR.get().cloned())
+        .unwrap_or_else(|| DEFAULT_GAME_DIR.into())
 }
 
 /// The named entries of one archive, in order, unpacked if compressed.

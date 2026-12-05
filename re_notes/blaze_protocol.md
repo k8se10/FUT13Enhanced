@@ -53,7 +53,7 @@ After UserAuthenticated (8), the game sends: `Util::postAuth` → `UserSessions:
 **Round 7 replies:**
 - **postAuth:** PSS/TELE/TICK/UROP.
 - **getTelemetryServer.**
-- **User settings:** load/save/loadAll, persisted to `server/data/user_settings.txt`. A missing key gets `UTIL_USS_RECORD_NOT_FOUND`. `FirstTimeFlag="0"` is seeded.
+- **User settings:** load/save/loadAll, persisted to `data/user_settings.txt` (`%APPDATA%\FUT13Enhanced`). A missing key gets `UTIL_USS_RECORD_NOT_FOUND`. `FirstTimeFlag="0"` is seeded.
 - **localizeStrings:** our own text, with a readable fallback for unknown ids.
 - **Account:** getAccount, updateAccount, getEmailOptInSettings, hasEntitlement.
 

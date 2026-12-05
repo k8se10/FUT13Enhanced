@@ -222,7 +222,7 @@ fn fut_user_actions(done: &[String]) -> Reply {
 }
 
 /// User actions the game has reported, one per line, kept across sessions.
-const ACTIONS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_actions.txt");
+const ACTIONS_FILE: &str = "fut_actions.txt";
 
 fn stored_actions(path: &str) -> Vec<String> {
     std::fs::read_to_string(path).map(|s| s.lines().map(str::to_string).collect()).unwrap_or_default()
@@ -254,7 +254,7 @@ fn route(path: &str) -> Option<Reply> {
         return match crate::dime::file(name) {
             Ok(body) => Some(Reply { ctype: "text/xml", headers: vec![], body }),
             Err(e) => {
-                eprintln!("store file {name}: {e}");
+                crate::warn(&format!("store file {name}: {e}"));
                 None
             }
         };
@@ -283,12 +283,12 @@ fn route(path: &str) -> Option<Reply> {
         return Some(Reply { ctype: "application/json", headers: vec![], body });
     }
     if path == "/futweb/ut/game/fifa13/user/action" {
-        return Some(fut_user_actions(&stored_actions(ACTIONS_FILE)));
+        return Some(fut_user_actions(&stored_actions(&crate::paths::data(ACTIONS_FILE).to_string_lossy())));
     }
     // `user/action/<NAME>` (0x10052F50): its reply class has no parser.
     if let Some(name) = path.strip_prefix("/futweb/ut/game/fifa13/user/action/") {
-        if let Err(e) = record_action(ACTIONS_FILE, name) {
-            eprintln!("could not save user action {name}: {e}");
+        if let Err(e) = record_action(&crate::paths::data(ACTIONS_FILE).to_string_lossy(), name) {
+            crate::warn(&format!("could not save user action {name}: {e}"));
         }
         return Some(fut_ok());
     }

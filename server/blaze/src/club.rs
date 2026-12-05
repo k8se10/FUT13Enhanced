@@ -1,5 +1,5 @@
 //! The player's FUT club: created by `POST ut/game/fifa13/user`, saved in
-//! `server/data/fut_club.txt`, and served by the web calls that follow.
+//! `data/fut_club.txt` (paths.rs), and served by the web calls that follow.
 //!
 //! Reply keys are the ones each CardsDLL parser reads (re_notes/
 //! fut_web_api.md). What a new club holds follows re_notes/
@@ -37,7 +37,7 @@ use crate::shop;
 use std::path::Path;
 use trading::{Sale, Watch};
 
-const CLUB_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/fut_club.txt");
+const CLUB_FILE: &str = "fut_club.txt";
 
 const START_COINS: i64 = 500;
 /// Ball Points, this project's own second currency (never sold): a new club's
@@ -451,7 +451,12 @@ impl Club {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        std::fs::write(path, self.text())
+        // The server lives in the game's process: write beside the save and
+        // swap it in, so that a game crash can't leave half a club.
+        let mut beside = path.as_os_str().to_owned();
+        beside.push(".tmp");
+        std::fs::write(&beside, self.text())?;
+        std::fs::rename(&beside, path)
     }
 
     /// The card database id of a player item.
@@ -1192,7 +1197,7 @@ fn unavailable() -> Option<Reply> {
 
 /// Reply to a club call, or None to leave it to the other routes.
 pub fn route(method: &str, path: &str, body: &str) -> Option<Reply> {
-    route_at(Path::new(CLUB_FILE), crate::cards::db()?, method, path, body)
+    route_at(&crate::paths::data(CLUB_FILE), crate::cards::db()?, method, path, body)
 }
 
 /// Remove the club and all it did: the save, the data the client keeps, the

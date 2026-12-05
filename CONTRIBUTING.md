@@ -24,7 +24,7 @@ cd server\blaze
 cargo test --release
 ```
 
-Loader:
+Loader (the DLL, server included; needs rustup's `cargo` on PATH):
 
 ```powershell
 .\loader\build.cmd
@@ -32,7 +32,9 @@ cd loader\build
 .\test.exe "C:\path\to\FIFA 13\Game\data\loc\locale.big"
 ```
 
-The loader test needs your own game's `locale.big`, which it only reads.
+The loader test needs your own game's `locale.big`, which it only reads, and
+ports 80, 10041 and 42127 free. It keeps the server's files in
+`loader\build\test-home`, away from your club.
 
 ## Commits and patch notes
 

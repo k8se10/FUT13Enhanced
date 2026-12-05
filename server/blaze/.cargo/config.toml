@@ -1,0 +1,4 @@
+# The server library is linked into the loader's 32-bit dinput8.dll, which is
+# built with the static C runtime; this makes the library match.
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

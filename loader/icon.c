@@ -5,6 +5,7 @@
 #include <d3d9.h>
 #include <string.h>
 
+#include "hook.h"
 #include "icon.h"
 
 /* The FIFA Points icon in FIFA 13's store screens (cards0.big): the header
@@ -128,38 +129,6 @@ static HRESULT WINAPI set_texture(IDirect3DDevice9 *device, DWORD stage, IDirect
     return original(device, stage, texture);
 }
 
-/* Send calls to `target` to `hook`; `original` then calls what was there.
- * Understands the two starts such a function has: Windows' own hot-patchable
- * prologue, and another program's jump already in place. */
-static int detour(uint8_t *target, void *hook) {
-    static const uint8_t PROLOGUE[5] = { 0x8B, 0xFF, 0x55, 0x8B, 0xEC };
-    if (!memcmp(target, PROLOGUE, sizeof PROLOGUE)) {
-        uint8_t *trampoline = VirtualAlloc(NULL, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
-        if (!trampoline) return 0;
-        memcpy(trampoline, target, 5);
-        trampoline[5] = 0xE9;
-        int32_t back = (int32_t)((uintptr_t)(target + 5) - (uintptr_t)(trampoline + 10));
-        memcpy(trampoline + 6, &back, 4);
-        original = (SetTextureFn)trampoline;
-    } else if (target[0] == 0xE9) {
-        int32_t distance;
-        memcpy(&distance, target + 1, 4);
-        original = (SetTextureFn)(target + 5 + distance);
-    } else {
-        say("SetTexture starts with %02X %02X %02X; the icon stays green", target[0], target[1], target[2]);
-        return 0;
-    }
-    DWORD old;
-    if (!VirtualProtect(target, 5, PAGE_EXECUTE_READWRITE, &old)) return 0;
-    uint8_t jump[5] = { 0xE9 };
-    int32_t distance = (int32_t)((uintptr_t)hook - (uintptr_t)(target + 5));
-    memcpy(jump + 1, &distance, 4);
-    memcpy(target, jump, 5);
-    VirtualProtect(target, 5, old, &old);
-    FlushInstructionCache(GetCurrentProcess(), target, 5);
-    return 1;
-}
-
 /* Every device runs the same SetTexture: find it through one of our own,
  * made and thrown away. */
 int icon_install(LogFn log, const Icon *extra) {
@@ -182,7 +151,9 @@ int icon_install(LogFn log, const Icon *extra) {
     }
     int done = 0;
     if (device) {
-        done = detour((uint8_t *)device->lpVtbl->SetTexture, (void *)set_texture);
+        uint8_t *target = (uint8_t *)device->lpVtbl->SetTexture;
+        done = hook_function(target, (void *)set_texture, (void **)&original);
+        if (!done) say("could not hook SetTexture (it starts %02X %02X %02X); the icon stays green", target[0], target[1], target[2]);
         IDirect3DDevice9_Release(device);
     } else {
         say("could not start Direct3D to find SetTexture; the icon stays green");

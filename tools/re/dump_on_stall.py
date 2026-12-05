@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 
-LOG_GLOB = r"D:\FUT 13\server\logs\blaze-*.log"
+LOG_GLOB = os.path.join(os.environ.get("APPDATA", ""), "FUT13Enhanced", "logs", "blaze-*.log")
 OUT_DIR = r"D:\FUT 13\dumps"
 TRIGGER = "Authentication::loginPersona"
 DELAY = float(sys.argv[1]) if len(sys.argv) > 1 else 5.0

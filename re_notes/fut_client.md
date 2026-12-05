@@ -424,7 +424,7 @@ Its `robots.txt` disallows list pages with query strings (`/*/players?*`,
   and 11 TOTS match. All those backgrounds are in cards0.big in every size set
   that has specials (plain, 1xx, 3xx, 10xx). **Not yet seen in game.**
 
-The server reads special cards from `server/data/specials.txt` (the player's,
+The server reads special cards from `%APPDATA%\FUT13Enhanced\data\specials.txt` (the player's,
 not in git): `type|player id|rating|position|six numbers`. A rare slot gives
 one 1 time in 100.
 

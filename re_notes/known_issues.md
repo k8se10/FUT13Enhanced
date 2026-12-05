@@ -12,7 +12,7 @@
 | 8 | Match types show errors in Ultimate Team | Open |
 | 9 | Replace FIFA Points with a daily currency | Partially Resolved |
 | 10 | Bot players that make the transfer market live | Roadmap Idea |
-| 11 | Ship FUT13Enhanced as a drag-and-drop DLL | Roadmap Idea |
+| 11 | Ship FUT13Enhanced as a drag-and-drop DLL | Partially Resolved |
 | 12 | Input stops on the main menu after deleting the club | Open |
 | 13 | A scroll sound repeats on pause and during a match | Open |
 
@@ -655,7 +655,7 @@ re_notes/fut13_game_design.md, "Transfer market".
 ---
 
 ## Issue #11 — Ship FUT13Enhanced as a drag-and-drop DLL
-**Status:** Roadmap Idea
+**Status:** Partially Resolved: the server and redirect are inside the DLL; not yet tried in game.
 
 2026-12-03 (user): the mod is to be refactored as a DLL injected into the game,
 or similar, so installing is dropping files beside `fifa13.exe`. Name: FUT13Enhanced
@@ -666,6 +666,12 @@ game loads (a stand-in for a system DLL it already imports, never a crack or
 DRM file), runs in the game's process, and redirects the game's own lookups, so
 no hosts file, no separate program and no admin rights. The same DLL is what
 issues #7 and #9 need.
+
+**2026-12-05:** done as read above, with `dinput8.dll` as the stand-in. The server
+is linked into it, EA's names are answered with this PC from inside the game, and
+the club, settings and logs are in `%APPDATA%\FUT13Enhanced` (user's choice).
+Tested without the game (`re_notes/loader.md`). Left: a live run, then removing
+the development machine's hosts block; a packaged release.
 
 ---
 

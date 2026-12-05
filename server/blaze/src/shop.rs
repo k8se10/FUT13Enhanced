@@ -115,13 +115,13 @@ const GOLD: (i64, i64) = (75, 99);
 const ANY: (i64, i64) = (0, 99);
 
 /// Packs for looking at every card, in the store only while
-/// `server/data/test_packs.txt` exists.
+/// `data/test_packs.txt` (paths.rs) exists.
 const TEST_PLAYERS: i64 = 12;
 const TEST_ITEMS: i64 = 13;
-const TEST_PACKS_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/test_packs.txt");
+const TEST_PACKS_FILE: &str = "test_packs.txt";
 
 pub fn test_packs_enabled() -> bool {
-    std::path::Path::new(TEST_PACKS_FILE).exists()
+    crate::paths::data(TEST_PACKS_FILE).exists()
 }
 
 impl Pack {

@@ -5,7 +5,8 @@ A 32-bit `dinput8.dll` placed beside `fifa13.exe`. The game loads
 DirectInput export is passed on to the system's copy. Build: `loader\build.cmd`
 (Visual Studio C++ tools). Test without the game:
 `loader\build\test.exe "<game>\data\loc\locale.big"` from `loader\build`.
-Log: `fut13enhanced.log` beside the exe. Not yet seen live.
+Log: `%APPDATA%\FUT13Enhanced\logs\loader.log`. Seen live 2026-12-04 (text,
+Ball Points and icon); the server and redirect below are not yet.
 
 ## The text (from a memory dump, 2026-12-03)
 
@@ -97,3 +98,23 @@ the game's copy does.
   250 ms. When it no longer holds, it searches again (every 500 ms for 10 s,
   then every 2 s); while it holds, every 5 s for a second copy. Room for moved
   strings is reused, as every pass writes the same bytes.
+
+## The server inside the DLL (2026-12-05, not yet seen live)
+
+- `server/blaze` builds as a static library for `i686-pc-windows-msvc` (static
+  C runtime, `server/blaze/.cargo/config.toml`) and is linked into the DLL.
+  `fut13_server_run(game_dir)` (`ffi.rs`) runs it on a thread of its own, with
+  two worker threads. Panics are logged and do not cross into the game.
+- The same server still builds as `blaze.exe` for development. Both keep their
+  files in `%APPDATA%\FUT13Enhanced` (`FUT13ENHANCED_HOME` overrides).
+- **Redirect** (`net.c`): inline hooks on `ws2_32` `gethostbyname` and
+  `getaddrinfo` answer the six EA names in `fifa13.exe` with `127.0.0.1`. Each
+  answered name is logged. Not yet known which of the two the game calls; if the
+  log stays silent while the game connects, it resolves some other way (and the
+  old hosts block, if still there, is doing the work).
+- **Tested without the game** (`test.exe`): both calls lead here, the ports
+  listen, `futBoot.xml` is served, and about 11 MB of private memory is added
+  (the loader's text table included). Separately, the 32-bit server completed
+  an SSLv3 handshake and answered `getServerInstance`, and its 63 tests pass.
+- One copy at a time: a second game, or `blaze.exe` left running, leaves the
+  DLL's server unable to bind; its log says so.

@@ -5,7 +5,7 @@ player has downloaded.
 
 The archive holds `Players/Players/Fifa13.csv` (Name, Rtg, Pos, Card, Nation,
 six numbers, Link) and `GKs/GKs/FifA13gk.csv` (the same, keeper numbers, no
-Pos). The output, server/data/specials.txt, is the player's own file: neither
+Pos). The output, %APPDATA%/FUT13Enhanced/data/specials.txt, is the player's own file: neither
 it nor the spreadsheet belongs in the project.
 
 A special row is placed on a game player through its ordinary rows: an
@@ -25,7 +25,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(ROOT, "tools", "re"))
 from t3db import Db  # noqa: E402
 
-OUTPUT = os.path.join(ROOT, "server", "data", "specials.txt")
+# Where the server keeps its files (server/blaze/src/paths.rs).
+HOME = os.environ.get("FUT13ENHANCED_HOME") or os.path.join(os.environ.get("APPDATA", ""), "FUT13Enhanced")
+OUTPUT = os.path.join(HOME, "data", "specials.txt")
 SHEETS = (
     ("Players/Players/Fifa13.csv", ("PAC", "SHO", "PAS", "DRI", "DEF", "PHY")),
     ("GKs/GKs/FifA13gk.csv", ("DIV", "HAN", "KIC", "REF", "SPE", "POS")),

@@ -1,12 +1,17 @@
 /* Stands in for the game: holds the language table the way fifa13.exe does,
- * loads the built dinput8.dll from beside itself, and reads the strings back.
+ * loads the built dinput8.dll from beside itself, reads the strings back, and
+ * talks to the server the DLL starts.
  *
  *     build\test.exe "<game folder>\data\loc\locale.big"
  *
- * Only reads the file. */
+ * Only reads the game's files. The server it starts keeps its files in
+ * build\test-home, not with your club; stop any other copy of it first. */
 #define COBJMACROS
 #define CINTERFACE
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
+#include <psapi.h>
 #include <d3d9.h>
 #pragma comment(lib, "d3d9.lib")
 #include <stdarg.h>
@@ -136,6 +141,67 @@ static unsigned verify(const Table *t, const uint8_t *records, const uint8_t *bl
     return wrong;
 }
 
+/* A connection to the server on this PC, or INVALID_SOCKET. */
+static SOCKET connect_to(unsigned short port) {
+    SOCKET s = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in at = { 0 };
+    at.sin_family = AF_INET;
+    at.sin_port = htons(port);
+    at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (s != INVALID_SOCKET && connect(s, (struct sockaddr *)&at, sizeof at)) {
+        closesocket(s);
+        s = INVALID_SOCKET;
+    }
+    return s;
+}
+
+static int is_here(const struct in_addr *a) { return a->s_addr == htonl(INADDR_LOOPBACK); }
+
+/* EA's names lead here, and the server inside the DLL answers. Returns the
+ * number of failures. */
+static int server_test(void) {
+    int wrong = 0;
+    WSADATA data;
+    WSAStartup(MAKEWORD(2, 2), &data);
+    struct hostent *host = gethostbyname("gosredirector.stest.ea.com");
+    wrong += !host || !is_here((struct in_addr *)host->h_addr_list[0]);
+    ADDRINFOA hints = { 0 }, *found = NULL;
+    hints.ai_family = AF_INET;
+    wrong += getaddrinfo("gosredirector.scert.ea.com", "42127", &hints, &found) != 0 || !found ||
+             !is_here(&((struct sockaddr_in *)found->ai_addr)->sin_addr);
+    if (found) freeaddrinfo(found);
+    printf("EA names: %d wrong\n", wrong);
+
+    static const unsigned short PORTS[] = { 42127, 10041 };
+    for (int i = 0; i < 2; i++) {
+        SOCKET s = connect_to(PORTS[i]);
+        printf("port %u: %s\n", PORTS[i], s == INVALID_SOCKET ? "NOT listening" : "listening");
+        if (s == INVALID_SOCKET) wrong++;
+        else closesocket(s);
+    }
+    static const char REQUEST[] = "GET /fut/futBoot.xml HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+    static char reply[4096];
+    int length = 0, got;
+    SOCKET s = connect_to(80);
+    if (s != INVALID_SOCKET) {
+        send(s, REQUEST, (int)sizeof REQUEST - 1, 0);
+        DWORD wait = 3000;
+        setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&wait, sizeof wait);
+        while (length < (int)sizeof reply - 1 && (got = recv(s, reply + length, (int)sizeof reply - 1 - length, 0)) > 0) length += got;
+        closesocket(s);
+    }
+    reply[length] = 0;
+    int served = strstr(reply, " 200 ") && strstr(reply, "<FutCfg>");
+    printf("boot config over HTTP: %s\n", served ? "served" : "NOT served");
+    return wrong + !served;
+}
+
+static void memory(const char *when) {
+    PROCESS_MEMORY_COUNTERS_EX m = { 0 };
+    if (GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS *)&m, sizeof m))
+        printf("memory %s: %u KB private\n", when, (unsigned)(m.PrivateUsage / 1024));
+}
+
 int main(int argc, char **argv) {
     Table t;
     if (argc != 2 || !table_load(&t, argv[1], say)) return 2;
@@ -158,9 +224,23 @@ int main(int argc, char **argv) {
     uint32_t rows = t.rows;
     table_free(&t);
     SetEnvironmentVariableA("FUT13ENHANCED_LOCALE", argv[1]);
+    /* The server reads the game's files from where the argument points, and
+     * keeps its own in a folder of the test's. */
+    char game[MAX_PATH], home[MAX_PATH];
+    snprintf(game, sizeof game, "%s", argv[1]);
+    for (int i = 0; i < 3; i++) {
+        char *slash = strrchr(game, '\\');
+        if (slash) *slash = 0;
+    }
+    SetEnvironmentVariableA("FIFA13_GAME_DIR", game);
+    GetModuleFileNameA(NULL, home, sizeof home);
+    snprintf(strrchr(home, '\\'), 16, "\\test-home");
+    SetEnvironmentVariableA("FUT13ENHANCED_HOME", home);
+    memory("before the DLL");
     if (!LoadLibraryA("dinput8.dll")) return 3;
 
     Sleep(6000);
+    memory("with the DLL running");
     if (!table_load(&t, argv[1], say) || t.rows != rows) return 4;
 
     unsigned changed = 0;
@@ -196,5 +276,6 @@ int main(int argc, char **argv) {
     printf("DirectInput8Create: 0x%08lX\n", (unsigned long)result);
     int failed = points_test();
     failed += icon_test();
+    failed += server_test();
     return wrong || !changed || result != S_OK || failed;
 }

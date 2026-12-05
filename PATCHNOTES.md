@@ -38,6 +38,7 @@
 31. **A Ball Points introduction (untested in game).** The first time you reach the Ultimate Team hub, after finishing or skipping the introduction, a popup explains Ball Points. It shows once per club.
 32. **The project is named FUT13Enhanced.** In-game messages and documents use that name; single player is its current stage, not part of the name. The loader's log is now `fut13enhanced.log` beside the game.
 33. **More Ball Points.** A new club starts with 5,000 (was 2,500), 500 arrive each day (was 200) and a won match adds 50 (was 20). Pack prices are unchanged.
+34. **One DLL, nothing to start (untested in game).** The server now runs inside the game, in `dinput8.dll`, and the game's lookups of EA's servers are answered from your own PC: no server window, no hosts file and no administrator rights. Your club, settings, special-card list and logs are in `%APPDATA%\FUT13Enhanced`; to keep an earlier club, copy the files from `server\data` there. The club file is now written so that a game crash can't cut it short. See issue #11.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

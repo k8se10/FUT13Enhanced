@@ -1,5 +1,5 @@
-# Builds what players run, on a real Windows MSVC toolchain, and runs the server
-# tests. The game isn't available here: the server tests don't need it, and the
+# Builds what players run (the DLL, server included) on a real Windows MSVC
+# toolchain, and runs the server tests. The game isn't available here: the server tests don't need it, and the
 # loader's test does (it reads the player's locale.big), so the loader is only
 # built.
 name: Build
@@ -41,6 +41,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Add the 32-bit target
+        run: rustup target add --toolchain stable-x86_64-pc-windows-msvc i686-pc-windows-msvc
       - name: Build
         shell: cmd
         run: call loader\build.cmd

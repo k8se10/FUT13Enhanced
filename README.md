@@ -28,7 +28,7 @@ own copy of FIFA 13. Card data is read from your install while the server runs.
 
 > [!WARNING]
 > **Pre-alpha.** Much of what is listed below has been built and unit-tested but
-> not yet confirmed in the game. There is no release yet, and setup is manual.
+> not yet confirmed in the game. There is no release yet: you build the DLL yourself.
 
 ## Status
 
@@ -47,7 +47,8 @@ tests exist but nobody has confirmed it in the game.
 | Single-player Seasons and cups | Divisions, promotion and prizes | Built; tournaments not yet reliable |
 | Team of the Week challenge | A rotating challenge club | Built |
 | Ball Points | A free second currency that replaces FIFA Points. Nothing is sold | Built |
-| Loader (`dinput8.dll`) | FUT13Enhanced wording in the game, Ball Points display | Built; not yet confirmed in game |
+| The DLL (`dinput8.dll`) | FUT13Enhanced wording in the game and Ball Points display | Seen in game |
+| One-file install | The server inside the DLL, with no hosts edit | Built; not yet confirmed in game |
 | Online modes and multiplayer | Planned | Not available yet |
 
 Details, open problems and their history are in
@@ -56,63 +57,54 @@ Details, open problems and their history are in
 
 ## Installation
 
-There is no packaged release yet, so this builds from source. The aim is a
-single drag-and-drop DLL beside `fifa13.exe` with no hosts edit and no separate
-program; it isn't there yet.
+The whole mod, server included, is one `dinput8.dll` placed beside
+`fifa13.exe`. There is no packaged release yet, so you build it first.
 
-**You need**
+**To build you need**
 
-- Your own copy of FIFA 13 for PC
-- Windows
-- [Rust](https://rustup.rs/) with the `stable-x86_64-pc-windows-msvc` toolchain
-- Visual Studio with the C++ tools (for the loader)
+- Your own copy of FIFA 13 for PC, on Windows
+- [Rust](https://rustup.rs/), installed through rustup
+- Visual Studio with the C++ tools
 - Python 3 (only to import special cards)
-
-**1. Get the source**
 
 ```powershell
 git clone https://github.com/k8se10/FUT13Enhanced.git
 cd FUT13Enhanced
-```
-
-**2. Point EA's hostnames at your PC.** Back up your hosts file, then run this
-from an elevated PowerShell. It adds one marked block, and `-Action remove`
-takes it out again.
-
-```powershell
-.\tools\hosts_redirect.ps1 -Action add
-```
-
-**3. Run the server.** It listens on `127.0.0.1` only, on ports 80, 10041 and
-42127. If your game is not in `D:\FIFA 13\Game`, say where it is first.
-
-```powershell
-$env:FIFA13_GAME_DIR = "C:\path\to\FIFA 13\Game"
-cd server\blaze
-cargo run --release
-```
-
-**4. Install the loader** with the game closed. If a `dinput8.dll` is already in
-the game folder, it belongs to something else; don't overwrite it.
-
-```powershell
 .\loader\build.cmd
+```
+
+**To install**, with the game closed, copy the DLL into the game folder. If a
+`dinput8.dll` is already there, it belongs to something else; don't overwrite it.
+
+```powershell
 Copy-Item .\loader\build\dinput8.dll "C:\path\to\FIFA 13\Game\"
 ```
 
-**5. Start FIFA 13** and enter Ultimate Team while the server is running.
+**Then start FIFA 13.** The server runs inside the game: there is nothing else
+to start, no hosts file to edit and no administrator rights needed. It listens
+on `127.0.0.1` only, on ports 80, 10041 and 42127.
 
-**To uninstall:** delete `dinput8.dll` and `fut13enhanced.log` from the game folder,
-and run the hosts script with `-Action remove`.
+**If Ultimate Team can't connect,** look in
+`%APPDATA%\FUT13Enhanced\logs\`. Another program using one of those ports
+(a local web server on port 80, say) is reported there.
+
+**To uninstall:** delete `dinput8.dll` from the game folder, and
+`%APPDATA%\FUT13Enhanced` if you also want your club and logs gone.
+
+If you set this up before the server moved into the DLL: copy the files in
+`server\data\` to `%APPDATA%\FUT13Enhanced\data\`, and remove the hosts
+entries with `.\tools\hosts_redirect.ps1 -Action remove` from an elevated
+PowerShell.
 
 ### Your saved club
 
-The club lives in `server/data/`. Deleting the club in the game deletes it; a
-timestamped copy is left beside it, which the game never reads.
+The club lives in `%APPDATA%\FUT13Enhanced\data\`. Deleting the club in the
+game deletes it; a timestamped copy is left beside it, which the game never
+reads.
 
 ### Special cards (optional)
 
-The server adds special versions of players from `server/data/specials.txt`,
+The server adds special versions of players from `%APPDATA%\FUT13Enhanced\data\specials.txt`,
 which is yours and is not part of this repository.
 `python -I tools/import_specials.py <spreadsheet.zip>` builds it from a card
 spreadsheet you supply.
@@ -120,14 +112,19 @@ spreadsheet you supply.
 ## How it works
 
 ```
-fifa13.exe ──hosts──▶ redirector :42127 (SSLv3)
-                      Blaze server :10041
-                      FUT web API  :80       ◀── reads card data from your install
-fifa13.exe ◀── dinput8.dll (in-memory wording and Ball Points changes)
+fifa13.exe
+  └─ dinput8.dll (FUT13Enhanced)
+       ├─ the server:  redirector :42127 (SSLv3)
+       │               Blaze server :10041
+       │               FUT web API :80      ◀── reads card data from your install
+       ├─ EA's server names ──▶ 127.0.0.1
+       └─ in-memory wording and Ball Points changes
 ```
 
-- The server is written in Rust and logs every request it receives and every
-  reply it sends to `server/logs/`.
+- The server is written in Rust, built as a 32-bit library inside the DLL, and
+  logs every request it receives and every reply it sends to
+  `%APPDATA%\FUT13Enhanced\logs\`. `cargo run --release` in `server\blaze` runs
+  the same server by itself, for development.
 - The loader is written in C. It forwards DirectInput to Windows and changes
   only the running game's memory. No game file is modified.
 - Reply formats come from static reverse engineering, recorded in
@@ -138,14 +135,14 @@ fifa13.exe ◀── dinput8.dll (in-memory wording and Ball Points changes)
 | Path | Contents |
 |---|---|
 | [`server/`](server/) | The local server (`blaze/`) and a traffic recorder |
-| [`loader/`](loader/) | The `dinput8.dll` and its test |
+| [`loader/`](loader/) | The `dinput8.dll` that holds it, and its test |
 | [`tools/`](tools/) | Hosts redirect, card import and reverse-engineering scripts. The scripts in `tools/re/` are developer tools and expect the author's folder layout |
 | [`re_notes/`](re_notes/) | Protocol, web API, client behaviour and known issues |
 
 ## Roadmap
 
 - Finish and confirm the single-player Ultimate Team modes
-- Ship as one drag-and-drop DLL
+- Package releases, so nobody has to build the DLL
 - Bot players that take part in the transfer market on the same terms as you
 - A mod platform on top of FIFA 13
 - Later: multiplayer, and the original FIFA 09 Ultimate Team

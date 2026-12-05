@@ -1,12 +1,15 @@
-/* FUT13Enhanced's loader: a dinput8.dll placed beside fifa13.exe. It hands every
- * DirectInput call to Windows' own copy, and on a thread of its own changes
- * the game's text once the game has loaded it. */
+/* FUT13Enhanced's loader: a dinput8.dll placed beside fifa13.exe, and all a
+ * player installs. It hands every DirectInput call to Windows' own copy and,
+ * on threads of its own, runs the local server inside the game, answers the
+ * game's lookups of EA's servers with this PC, and changes the game's text
+ * once the game has loaded it. */
 #include <windows.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "icon.h"
+#include "net.h"
 #include "points.h"
 #include "text.h"
 
@@ -16,13 +19,17 @@
 #define WATCH_MS 250    /* how often the changed text is checked */
 #define POINTS_MS 250   /* how often the card library is looked at */
 
+/* The server (server/blaze, a Rust library linked into this DLL). It runs on
+ * the calling thread and returns only if it can't start. */
+int fut13_server_run(const wchar_t *game_dir);
+
 static HMODULE real;
 static char folder[MAX_PATH];
+static wchar_t game_dir[MAX_PATH];
+static wchar_t log_path[MAX_PATH];
 
 static void say(const char *format, ...) {
-    char path[MAX_PATH + 16];
-    snprintf(path, sizeof path, "%sfut13enhanced.log", folder);
-    FILE *f = fopen(path, "a");
+    FILE *f = _wfopen(log_path, L"a");
     if (!f) return;
     SYSTEMTIME now;
     GetLocalTime(&now);
@@ -103,6 +110,38 @@ static DWORD WINAPI hook_icon(LPVOID unused) {
     return 0;
 }
 
+static DWORD WINAPI serve(LPVOID unused) {
+    (void)unused;
+    if (net_install(say)) say("lookups of EA's server names are answered with this PC");
+    say("starting the server");
+    int result = fut13_server_run(game_dir);
+    say("the server stopped (%d); see the newest blaze-*.log beside this log", result);
+    return 0;
+}
+
+/* %APPDATA%\FUT13Enhanced\logs\loader.log, as the server finds its folder
+ * (server/blaze/src/paths.rs). A new one each launch. */
+static void open_log(void) {
+    wchar_t home[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"FUT13ENHANCED_HOME", home, MAX_PATH);
+    if (!n || n >= MAX_PATH) {
+        wchar_t appdata[MAX_PATH];
+        n = GetEnvironmentVariableW(L"APPDATA", appdata, MAX_PATH);
+        if (!n || n >= MAX_PATH) return;
+        _snwprintf_s(home, MAX_PATH, _TRUNCATE, L"%s\\FUT13Enhanced", appdata);
+    }
+    CreateDirectoryW(home, NULL);
+    _snwprintf_s(log_path, MAX_PATH, _TRUNCATE, L"%s\\logs", home);
+    CreateDirectoryW(log_path, NULL);
+    _snwprintf_s(log_path, MAX_PATH, _TRUNCATE, L"%s\\logs\\loader.log", home);
+    DeleteFileW(log_path);
+}
+
+static void start(LPTHREAD_START_ROUTINE routine, SIZE_T stack) {
+    HANDLE thread = CreateThread(NULL, stack, routine, NULL, stack ? STACK_SIZE_PARAM_IS_A_RESERVATION : 0, NULL);
+    if (thread) CloseHandle(thread);
+}
+
 static FARPROC windows_export(const char *name) {
     if (!real) {
         char path[MAX_PATH + 16];
@@ -151,14 +190,13 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     DWORD n = GetModuleFileNameA(NULL, folder, sizeof folder);
     while (n && folder[n - 1] != '\\') n--;
     folder[n] = 0;
-    char path[MAX_PATH + 16];
-    snprintf(path, sizeof path, "%sfut13enhanced.log", folder);
-    DeleteFileA(path);
-    HANDLE thread = CreateThread(NULL, 0, change_text, NULL, 0, NULL);
-    if (thread) CloseHandle(thread);
-    thread = CreateThread(NULL, 0, keep_points, NULL, 0, NULL);
-    if (thread) CloseHandle(thread);
-    thread = CreateThread(NULL, 0, hook_icon, NULL, 0, NULL);
-    if (thread) CloseHandle(thread);
+    n = GetModuleFileNameW(NULL, game_dir, MAX_PATH);
+    while (n && game_dir[n - 1] != L'\\') n--;
+    if (n) game_dir[n - 1] = 0;
+    open_log();
+    start(serve, 4 << 20);
+    start(change_text, 0);
+    start(keep_points, 0);
+    start(hook_icon, 0);
     return TRUE;
 }

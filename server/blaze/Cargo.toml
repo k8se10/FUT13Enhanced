@@ -3,6 +3,12 @@ name = "blaze"
 version = "0.1.0"
 edition = "2024"
 
+# The library is linked into the loader's 32-bit dinput8.dll; the program
+# `blaze` is the same server by itself, for development.
+[lib]
+name = "fut13server"
+crate-type = ["lib", "staticlib"]
+
 [dependencies]
 blaze-ssl-async = "0.4.0"
 miniz_oxide = "0.8"

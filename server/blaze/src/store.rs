@@ -1,19 +1,19 @@
 //! Persistent user settings (Util::userSettingsSave / Load / LoadAll).
 //!
 //! Stored as one `key<TAB>hex(value)` line per setting in
-//! server/data/user_settings.txt. Values are hex-encoded so any
+//! data/user_settings.txt (paths.rs). Values are hex-encoded so any
 //! bytes the game stores (tabs, newlines) round-trip exactly.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/user_settings.txt");
+const FILE: &str = "user_settings.txt";
 
 static SETTINGS: Mutex<Option<BTreeMap<String, String>>> = Mutex::new(None);
 
 fn load_file() -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
-    if let Ok(text) = std::fs::read_to_string(PATH) {
+    if let Ok(text) = std::fs::read_to_string(crate::paths::data(FILE)) {
         for line in text.lines() {
             if let Some((k, hexv)) = line.split_once('\t') {
                 if let Some(bytes) = unhex(hexv) {
@@ -26,9 +26,7 @@ fn load_file() -> BTreeMap<String, String> {
 }
 
 fn save_file(map: &BTreeMap<String, String>) -> std::io::Result<()> {
-    if let Some(dir) = std::path::Path::new(PATH).parent() {
-        std::fs::create_dir_all(dir)?;
-    }
+    std::fs::create_dir_all(crate::paths::data_dir())?;
     let mut out = String::new();
     for (k, v) in map {
         out.push_str(k);
@@ -36,9 +34,9 @@ fn save_file(map: &BTreeMap<String, String>) -> std::io::Result<()> {
         out.push_str(&v.bytes().map(|b| format!("{b:02x}")).collect::<String>());
         out.push('\n');
     }
-    let tmp = format!("{PATH}.tmp");
+    let tmp = crate::paths::data("user_settings.txt.tmp");
     std::fs::write(&tmp, out)?;
-    std::fs::rename(tmp, PATH)
+    std::fs::rename(tmp, crate::paths::data(FILE))
 }
 
 fn unhex(s: &str) -> Option<Vec<u8>> {
