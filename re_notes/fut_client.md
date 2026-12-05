@@ -659,3 +659,11 @@ figure a contemporary FIFA 13 guide states), not 60.
   (93 in one session). Such places are now left empty and the rest saved.
 - Quick sells arrive as `GET ut/delete/<game>/item/<id>` or
   `?itemIds=a,b,...`.
+
+## Trade pile card states (2026-12-05)
+
+The Transfer List screen (`tradepile`, `handleA` and `ShowListItem`) acts on a
+card only when its state is NONE or EXPIRED. `tradeState` maps `active`,
+`inactive`, `expired`, `closed` to 1-4 (table at CardsDLL `0x10173580`); 2 is
+CANCELLED to the scripts and an unknown word gives -1, and both ignore the
+button silently. A card never listed is sent with no `tradeState` at all.

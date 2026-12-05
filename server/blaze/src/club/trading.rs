@@ -117,15 +117,17 @@ const NO_TRADE: (&str, u32) = ("478 No Trade Exists", 478);
 fn entry(
     trade_id: i64,
     item: &str,
-    state: &str,
+    // None for a card that has never been listed: see `sale_entry`.
+    state: Option<&str>,
     bid_state: &str,
     (starting_bid, current_bid, buy_now): (i64, i64, i64),
     expires: i64,
     watched: bool,
     seller: &str,
 ) -> String {
+    let state = state.map(|s| format!("\"tradeState\":\"{s}\",")).unwrap_or_default();
     format!(
-        "{{\"tradeId\":{trade_id},\"itemData\":{item},\"tradeState\":\"{state}\",\"buyNowPrice\":{buy_now},\"currentBid\":{current_bid},\"offers\":0,\"watched\":{watched},\"bidState\":\"{bid_state}\",\"startingBid\":{starting_bid},\"expires\":{expires},\"sellerName\":\"{seller}\",\"sellerEstablished\":1348790400}}"
+        "{{\"tradeId\":{trade_id},\"itemData\":{item},{state}\"buyNowPrice\":{buy_now},\"currentBid\":{current_bid},\"offers\":0,\"watched\":{watched},\"bidState\":\"{bid_state}\",\"startingBid\":{starting_bid},\"expires\":{expires},\"sellerName\":\"{seller}\",\"sellerEstablished\":1348790400}}"
     )
 }
 
@@ -229,23 +231,27 @@ impl Club {
         let expires = if over { -1 } else { (l.ends - now) as i64 };
         let prices = (l.starting_bid, current, l.buy_now);
         let watched = watch.is_some_and(|w| w.state != COLLECTED);
-        Some(entry(l.trade_id, &item, state, bid_state, prices, expires, watched, l.seller))
+        Some(entry(l.trade_id, &item, Some(state), bid_state, prices, expires, watched, l.seller))
     }
 
     fn sale_entry(&self, db: &CardDb, sale: &Sale, now: u64) -> Option<String> {
         let p = db.player(sale.card)?;
+        // The game acts on a Transfer List card only if its state is none or
+        // expired (`tradepile` screen). It reads "inactive" as cancelled, and
+        // an unknown word as -1: with either, pressing on the card does
+        // nothing. A card never listed must have no state at all.
         let (state, current, expires) = if sale.trade_id == 0 {
-            ("inactive", 0, 0)
+            (None, 0, 0)
         } else if sale.sold != 0 {
-            ("closed", sale.sold, -1)
+            (Some("closed"), sale.sold, -1)
         } else if now < sale.ends {
             // A buyer who will take it at the end bids halfway through.
             let bid_on = sale.buyer(db).is_some_and(|(at, _)| at == sale.ends) && now * 2 >= sale.listed + sale.ends;
-            ("active", if bid_on { sale.starting_bid } else { 0 }, (sale.ends - now) as i64)
+            (Some("active"), if bid_on { sale.starting_bid } else { 0 }, (sale.ends - now) as i64)
         } else {
-            ("expired", 0, -1)
+            (Some("expired"), 0, -1)
         };
-        let shown = if state == "active" { "forSale" } else { "free" };
+        let shown = if state == Some("active") { "forSale" } else { "free" };
         let item = card_json(sale.item, p, shown, &self.formation, sale.listed, sale.sold, &self.condition(sale.item));
         let prices = (sale.starting_bid, current, sale.buy_now);
         Some(entry(sale.trade_id, &item, state, "none", prices, expires, false, &self.name))
@@ -509,6 +515,8 @@ mod tests {
         assert_eq!(club.in_club().count(), before);
 
         assert!(club.move_items(&db, &to("trade")).unwrap().contains("\"success\":true"));
+        let pile = club.market(&db, "GET", "tradePile", "", "", NOW).unwrap().body;
+        assert!(pile.contains("\"tradeId\":0") && !pile.contains("tradeState"), "never listed, no state: {pile}");
         let ask = format!("{{\"itemData\":{{\"id\":{}}},\"startingBid\":200,\"buyNowPrice\":500,\"duration\":3600}}", l.trade_id);
         let listed = club.market(&db, "POST", "auctionhouse", "", &ask, NOW).unwrap();
         assert_eq!(listed.body, "{\"id\":1}");

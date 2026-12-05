@@ -93,6 +93,7 @@
 50. **A player bought with Buy Now shows up straight away.** The game goes to your new items for him, but the server had put him on the watch list, so there was nothing there and you had to claim him from the watch list. Cards won by bidding still wait on the watch list.
 51. **Buying no longer stops working after many purchases in a day.** Cards already collected still counted against the watch list's size.
 52. **Player records are kept.** A card's games played, goals, yellow and red cards were always zero. They are now added up from each match's report; matches played before this don't count.
+53. **Pressing on a card in the Transfer List does something (untested live).** A card sent to the trade pile and never listed was marked in a way the game reads as a cancelled auction, so pressing it did nothing and listing was impossible from that screen. It now has no auction state, and the price panel should open.
 
 ### Investigated, Not Yet Resolved
 1. **"Servers unavailable" for FUT, EAS and the MOTD.** The game now gets through online setup with no crash and stays connected. FUT, EA SPORTS Football Club and the main-menu news report their services as unavailable. Tracked in issue #3.
