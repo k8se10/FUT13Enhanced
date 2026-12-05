@@ -526,6 +526,26 @@ mod tests {
     }
 
     #[test]
+    fn buyers_pay_for_pace_the_big_leagues_and_names() {
+        let mut db = fake();
+        db.leagues = [(1, 13), (2, 99)].into();
+        let card = |id, rating, position, team, pace| crate::cards::Player {
+            id, name: String::new(), nation: 14, rating, position, team, rare: 1, attributes: [pace, 70, 60, 70, 40, 70],
+        };
+        let price = |p: crate::cards::Player| market::value(&db, &p);
+        // A quick silver forward in England costs more than an ordinary gold.
+        let silver = price(card(5, 74, 25, 1, 93));
+        assert!(silver > 10 * price(card(5, 74, 25, 1, 70)));
+        assert!(silver > price(card(5, 82, 25, 2, 80)));
+        assert!(price(card(5, 82, 25, 1, 80)) > price(card(5, 82, 25, 2, 80)));
+        // A keeper's first number is not pace.
+        assert_eq!(price(card(5, 74, 0, 2, 93)), price(card(5, 74, 0, 2, 50)));
+        // A wanted name, and his special card too.
+        assert!(price(card(41236, 88, 25, 2, 77)) > 5 * price(card(5, 88, 25, 2, 77)));
+        assert!(price(card(15 << 24 | 41236, 88, 25, 2, 77)) > 5 * price(card(15 << 24 | 5, 88, 25, 2, 77)));
+    }
+
+    #[test]
     fn items_are_sold_on_the_market_too() {
         let mut db = fake();
         db.consumables = vec![crate::cards::Consumable { id: 5_001_001, subtype: 201, rating: 80, rare: true, amount: [8; 3] }];
@@ -649,7 +669,7 @@ mod tests {
         let db = fake();
         let mut club = club(&db);
         let (item, dear) = (club.slots[1], club.slots[2]);
-        let value = market::value(db.player(club.card(item).unwrap()).unwrap());
+        let value = market::worth(&db, club.card(item).unwrap());
         for (id, buy_now) in [(item, value), (dear, value * 20)] {
             let body = format!("{{\"itemData\":{{\"id\":{id}}},\"startingBid\":{},\"buyNowPrice\":{buy_now},\"duration\":3600}}", if id == item { 150 } else { buy_now - 100 });
             let reply = club.list(&parse(&body).unwrap(), NOW).unwrap();

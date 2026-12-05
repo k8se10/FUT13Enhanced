@@ -44,6 +44,7 @@
 37. **Making a badge, kit, stadium or ball active (untested live).** The ones your club began with are listed with the rest, so you can switch back.
 38. **Staff, club items and consumables on the transfer market (untested live).** They can be searched, bought, listed and sold like players. This replaces entries 24 and 29. Prices are this project's own.
 39. **The "Staff And Club Items" test pack holds more:** the four kinds of coach and one of each consumable, up to 20 cards.
+40. **Market prices follow FUT 13's buyers (untested live).** Pace, the English and Spanish leagues, Brazilians and a few famous names now cost more: quick silvers go for thousands (Agbonlahor around 144,000), and CAM to CM, CF to ST and 4-1-2-1-2 cards are dear. This also changes what your own listings sell for. Figures are fitted to fan guides of the time, partly estimated.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.
@@ -162,3 +163,4 @@
 28. **FUT 13 pack catalogue added** (`re_notes/fut13_packs.md`), with what the game's own text confirms and the odds measured on a real card database.
 29. **Public repository layout.** Added a README, license, contributing guide, code standards, security policy, code of conduct, issue and pull request templates and a build check on GitHub.
 30. **Training, position and formation cards, staff bonuses and card activation are recorded in `re_notes/fut_client.md`,** with what the leaderboard and trophy requests expect.
+31. **How market prices were chosen is in `re_notes/fut13_prices.md`,** with the guides used.

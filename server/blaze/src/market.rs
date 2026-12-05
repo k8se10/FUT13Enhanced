@@ -6,7 +6,7 @@
 //! own (EA never published a price model). Later, bot managers with their own
 //! coins and cards can replace this (known_issues #10).
 
-use crate::cards::{CardDb, Player};
+use crate::cards::{training, CardDb, Player, Training};
 
 /// How long every generated auction runs.
 const WINDOW: u64 = 3600;
@@ -57,45 +57,102 @@ fn round_price(price: i64) -> i64 {
     price / step(price) * step(price)
 }
 
-/// What a card goes for, in coins.
-pub fn value(p: &Player) -> i64 {
+/// Players buyers wanted well beyond what their numbers say, by player id,
+/// with what that multiplies their price by: Ronaldo, Messi (less than his
+/// rating alone gives), Ribery, Robben, Ibrahimovic, Neymar, Thiago Silva,
+/// Dani Alves, Marcelo, Agbonlahor and Reus.
+const DEMAND: [(i64, f64); 11] = [
+    (20801, 1.5), (158023, 0.7), (156616, 1.8), (9014, 2.5), (41236, 8.0), (190871, 7.0), (164240, 2.2),
+    (146530, 6.0), (176676, 4.0), (164469, 6.0), (188350, 3.0),
+];
+
+/// Wide players and forwards, by position id.
+const ATTACKERS: [i64; 9] = [12, 16, 18, 20, 21, 22, 23, 25, 27];
+
+/// What pace does to a price: most for a silver quick enough to run past gold
+/// defenders, then for wide players, forwards and full backs.
+fn pace_premium(p: &Player) -> f64 {
+    // A keeper's first number is not pace.
+    if p.position == 0 {
+        return if p.rating >= 75 { 0.7 } else { 1.0 };
+    }
+    let pace = p.attributes[0];
+    let steps = |table: &[(i64, f64)], other: f64| table.iter().find(|s| pace >= s.0).map_or(other, |s| s.1);
+    let attacker = ATTACKERS.contains(&p.position);
+    let full_back = matches!(p.position, 2 | 3 | 7 | 8);
+    let centre_back = p.position == 5;
+    match p.rating {
+        75.. if attacker => steps(&[(95, 3.0), (92, 2.2), (89, 1.8), (86, 1.4), (82, 1.1), (75, 0.8)], 0.5),
+        75.. if full_back => steps(&[(88, 4.0), (83, 2.5), (79, 1.5), (75, 1.0)], 0.6),
+        75.. if centre_back => steps(&[(80, 2.5), (75, 1.6), (68, 1.0)], 0.6),
+        75.. => steps(&[(85, 2.0), (80, 1.5), (70, 1.0)], 0.8),
+        65.. if attacker => steps(&[(92, 30.0), (89, 15.0), (86, 6.0), (82, 2.5)], 1.0),
+        65.. if full_back => steps(&[(92, 18.0), (88, 9.0), (83, 3.0)], 1.0),
+        65.. if centre_back => steps(&[(90, 15.0), (82, 6.0), (78, 3.0)], 1.0),
+        65.. => steps(&[(88, 4.0), (83, 2.0)], 1.0),
+        _ if attacker || full_back => steps(&[(92, 8.0), (88, 4.0), (84, 2.0)], 1.0),
+        _ => 1.0,
+    }
+}
+
+/// What a card goes for, in coins: by rating, then by what buyers chased in
+/// FUT 13 (pace, the English and Spanish leagues, Brazilians, a few names).
+/// Fitted to prices fan guides gave at the time (re_notes/fut13_prices.md).
+pub fn value(db: &CardDb, p: &Player) -> i64 {
     let rare = p.rare != 0;
     let base: i64 = match p.rating {
         ..65 => if rare { 350 } else { 200 },
-        65..75 => if rare { 600 } else { 300 },
-        75..80 => if rare { 1_100 } else { 600 },
-        80 => 1_500,
-        81 => 2_200,
-        82 => 3_200,
-        83 => 5_000,
-        84 => 8_500,
-        85 => 14_000,
-        86 => 24_000,
-        87 => 42_000,
-        88 => 70_000,
-        89 => 120_000,
-        90 => 190_000,
-        91 => 300_000,
-        92 => 480_000,
-        93 => 750_000,
-        94 => 1_100_000,
-        95 => 1_600_000,
-        96 => 2_300_000,
-        _ => 3_500_000,
-    };
-    let mut value = base;
-    if p.rating >= 80 {
-        // Forwards and pace are what buyers pay for.
-        value = value * match p.position {
-            0 => 50,
-            1..=11 => 80,
-            12..=19 => 105,
-            _ => 135,
-        } / 100;
-        if p.position != 0 && p.attributes[0] >= 85 {
-            value = value * 13 / 10;
+        65..75 => if rare { 500 } else { 300 },
+        75..80 => if rare { 900 } else { 600 },
+        rating => {
+            let gold = match rating {
+                80 => 1_000,
+                81 => 1_500,
+                82 => 2_200,
+                83 => 3_200,
+                84 => 5_000,
+                85 => 11_000,
+                86 => 22_000,
+                87 => 40_000,
+                88 => 70_000,
+                89 => 110_000,
+                90 => 200_000,
+                91 => 320_000,
+                92 => 480_000,
+                93 => 650_000,
+                94 => 850_000,
+                95 => 1_200_000,
+                96 => 1_800_000,
+                _ => 2_500_000,
+            };
+            if rare { gold } else { gold * 7 / 10 }
         }
-    }
+    };
+    // The best cards are dear for their rating already: traits move them less.
+    let weight = match p.rating {
+        ..85 => 1.0,
+        85..88 => 0.6,
+        _ => 0.3,
+    };
+    let league = match db.leagues.get(&p.team) {
+        Some(13) => 1.6,
+        Some(53) => 1.25,
+        // Italy, Germany and Brazil; then France; then the rest.
+        Some(31 | 19 | 7) => 1.0,
+        Some(16) => 0.9,
+        _ => 0.7,
+    };
+    let brazilian = match p.nation {
+        54 if p.rating < 75 => 1.8,
+        54 => 1.15,
+        _ => 1.0,
+    };
+    let strong = if matches!(p.position, 21 | 25) && p.attributes[5] >= 80 { 1.15 } else { 1.0 };
+    let skilful = if p.position != 0 && p.attributes[3] >= 88 { 1.25 } else { 1.0 };
+    let traits: f64 = [pace_premium(p), league, brazilian, strong, skilful].iter().map(|f| 1.0 + (f - 1.0) * weight).product();
+    // A special card's id holds the player's beneath its version.
+    let demand = DEMAND.iter().find(|d| d.0 == p.id & 0xFF_FFFF).map_or(1.0, |d| d.1);
+    let mut value = (base as f64 * traits * demand) as i64;
     // The special types' `rareflag`s (cards.rs).
     value = match p.rare {
         3 => value * 3 + 5_000,
@@ -142,26 +199,40 @@ fn items(db: &CardDb) -> Vec<i64> {
     managers.chain(club).chain(staff).chain(db.consumables.iter().map(|c| c.id)).collect()
 }
 
-/// What such a card goes for: by its tier and rarity, more for formation and
-/// position changes and for stadiums.
+/// What such a card goes for: by its tier and rarity, more for stadiums and
+/// for the position, formation, coach and manager cards buyers paid up for in
+/// FUT 13 (re_notes/fut13_prices.md).
 fn item_value(db: &CardDb, card: i64) -> i64 {
     let consumable = db.consumable(card);
     let (rating, rare) = consumable.map(|c| (c.rating, c.rare)).or_else(|| db.grades.get(&card).copied()).unwrap_or((0, false));
-    let mut value: i64 = [200, 300, 500][usize::from(crate::cards::tier(rating))];
-    if rare {
-        value *= 2;
-    }
-    if consumable.is_some_and(|c| c.kind() == "training" && c.subtype > 70) {
-        value *= 3;
-    } else if db.stadiums.contains(&card) {
-        value *= 4;
-    }
+    let usual = [200, 300, 500][usize::from(crate::cards::tier(rating))] * if rare { 2 } else { 1 };
+    // 4-1-2-1-2 above all, then the other shapes squads were built in.
+    let shape = |formation| match formation {
+        14 => 6_000,
+        3 | 8 | 16 => 2_500,
+        _ => 800,
+    };
+    let value = match consumable.and_then(|c| training(c.subtype)) {
+        // CAM to CM, then CF to ST, then the way back for each.
+        Some(Training::Position { from: 18, to: 14 }) => 8_000,
+        Some(Training::Position { from: 21, to: 25 }) => 6_000,
+        Some(Training::Position { from: 14 | 25, to: 18 | 21 }) => 3_000,
+        Some(Training::Position { .. }) => 1_500,
+        Some(Training::PlayerFormation(formation)) => shape(formation),
+        Some(Training::ManagerFormation(formation)) => shape(formation) / 2,
+        _ if db.stadiums.contains(&card) => usual * 4,
+        // Rare silver head coaches were the ones traded.
+        _ if rare && crate::cards::tier(rating) == 1 && db.coaches.iter().any(|c| *c == (card, "headCoach")) => 4_000,
+        // A manager who adds much to contracts.
+        _ if db.boosts.get(&card).is_some_and(|b| b.iter().any(|&(place, per_cent)| place == 0 && per_cent >= 15)) => 2_500,
+        _ => usual,
+    };
     round_price(value)
 }
 
 /// What any card goes for.
 pub fn worth(db: &CardDb, card: i64) -> i64 {
-    db.player(card).map_or_else(|| item_value(db, card), value)
+    db.player(card).map_or_else(|| item_value(db, card), |p| value(db, p))
 }
 
 /// Consumables are plentiful; there is one of anything else at a time.
@@ -194,8 +265,8 @@ fn listing(card: i64, value: i64, low: u64, copy: u64, window: u64) -> Listing {
     }
 }
 
-fn player_listing(p: &Player, index: usize, copy: u64, window: u64) -> Listing {
-    listing(p.id, value(p), copy << 14 | (index as u64 + 1), copy, window)
+fn player_listing(db: &CardDb, p: &Player, index: usize, copy: u64, window: u64) -> Listing {
+    listing(p.id, value(db, p), copy << 14 | (index as u64 + 1), copy, window)
 }
 
 fn item_listing(db: &CardDb, card: i64, index: usize, copy: u64, window: u64) -> Listing {
@@ -227,7 +298,7 @@ pub fn find(db: &CardDb, trade_id: i64, now: u64) -> Option<Listing> {
     }
     let p = card_at(db, index)?;
     let window = window_of(id, offset(p.id, copy), now)?;
-    (copy < copies(p, index >= db.players.len(), window)).then(|| player_listing(p, index, copy, window))
+    (copy < copies(p, index >= db.players.len(), window)).then(|| player_listing(db, p, index, copy, window))
 }
 
 /// The highest bid from other buyers so far; 0 if nobody has bid.
@@ -408,7 +479,7 @@ pub fn search(db: &CardDb, wanted: &Search, now: u64) -> (Vec<Listing>, usize) {
             for copy in 0..ITEMS {
                 let window = now.saturating_sub(offset(p.id, copy)) / WINDOW;
                 if copy < copies(p, index >= db.players.len(), window) {
-                    found.push(player_listing(p, index, copy, window));
+                    found.push(player_listing(db, p, index, copy, window));
                 }
             }
         }
