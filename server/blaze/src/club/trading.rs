@@ -9,6 +9,7 @@ use super::{json, Club, TRADE_PILE, WATCH_LIST};
 use crate::cards::CardDb;
 use crate::http::Reply;
 use crate::json::{parse, Value};
+use crate::learn::{observe, Trade};
 use crate::market::{self, Listing, FIRST_MARKET_ID};
 
 /// Watch states.
@@ -82,7 +83,7 @@ impl Sale {
     /// When someone buys it and for how much, if anyone will: a fair Buy Now
     /// goes within five minutes, else a fair starting price sells at the end.
     fn buyer(&self, db: &CardDb) -> Option<(u64, i64)> {
-        let value = market::worth(db, self.card);
+        let value = market::price(db, self.card, self.listed / crate::learn::WINDOW);
         if self.buy_now > 0 && self.buy_now <= value * 105 / 100 {
             let wait = 30 + (self.trade_id as u64).wrapping_mul(97) % 270;
             return Some(((self.listed + wait).min(self.ends), self.buy_now));
@@ -182,6 +183,7 @@ impl Club {
             {
                 self.sales[i].sold = price;
                 self.coins += price - price * TAX / 100;
+                observe(db, sale.card, Trade::Sold(price), now);
                 self.remove_card(sale.item);
                 changed = true;
             }
@@ -205,6 +207,7 @@ impl Club {
             } else if now >= l.ends {
                 self.watches[i].state = WON;
                 self.watches[i].item = self.add_card(l.card);
+                observe(db, l.card, Trade::Bought(watch.bid), now);
                 changed = true;
             }
         }
@@ -300,6 +303,7 @@ impl Club {
             // screen's script). A card won by bidding waits on the watch list.
             next.state = COLLECTED;
             next.item = self.add_card(l.card);
+            observe(db, l.card, Trade::Bought(price), now);
             self.pending.push(next.item);
         }
         match self.watches.iter().position(|w| w.trade_id == trade_id) {
@@ -346,7 +350,7 @@ impl Club {
     }
 
     /// `{"itemData":{"id":n},"startingBid":n,"buyNowPrice":n,"duration":s}`.
-    fn list(&mut self, request: &Value, now: u64) -> Option<Reply> {
+    fn list(&mut self, db: &CardDb, request: &Value, now: u64) -> Option<Reply> {
         let data = request.get("itemData")?;
         let data = data.items().first().unwrap_or(data);
         let item = self.resolve(data.get("id").and_then(Value::int)?);
@@ -361,6 +365,10 @@ impl Club {
         let ends = now + number("duration").clamp(3_600, 259_200) as u64;
         let trade_id = self.next_trade;
         let sale = self.sales.iter_mut().find(|s| s.item == item && s.sold == 0)?;
+        // Listed again after it ended unsold.
+        if sale.trade_id != 0 && now >= sale.ends {
+            observe(db, sale.card, Trade::Unsold, now);
+        }
         *sale = Sale { trade_id, starting_bid, buy_now, listed: now, ends, ..*sale };
         json(format!("{{\"id\":{trade_id}}}"))
     }
@@ -374,7 +382,7 @@ impl Club {
                 let entries = found.iter().filter_map(|l| self.market_entry(db, l, now)).collect();
                 self.auctions(entries, total)
             }
-            (_, "auctionhouse") => self.list(&parse(body)?, now),
+            (_, "auctionhouse") => self.list(db, &parse(body)?, now),
             ("GET", "tradePile") => {
                 let entries: Vec<String> = self.sales.iter().filter_map(|s| self.sale_entry(db, s, now)).collect();
                 let total = entries.len();
@@ -437,7 +445,7 @@ impl Club {
 
     /// `ut/delete/<game>/trade...`: clear sold and unsold listings (an unsold
     /// card goes back to the club). `.../watchList`: stop watching.
-    pub(super) fn market_delete(&mut self, call: &str, query: &str, now: u64) -> bool {
+    pub(super) fn market_delete(&mut self, db: &CardDb, call: &str, query: &str, now: u64) -> bool {
         let named = ids(call, query);
         if call.starts_with("watchList") {
             // A leading bid stays: the coins are in it.
@@ -447,7 +455,12 @@ impl Club {
         if call.starts_with("trade") {
             self.sales.retain(|s| {
                 let wanted = if named.is_empty() { s.sold != 0 } else { named.contains(&s.trade_id) };
-                !wanted || s.active(now)
+                let gone = wanted && !s.active(now);
+                // Taken back after it ended unsold.
+                if gone && s.trade_id != 0 && s.sold == 0 {
+                    observe(db, s.card, Trade::Unsold, now);
+                }
+                !gone
             });
             return true;
         }
@@ -574,7 +587,7 @@ mod tests {
         assert!(club.move_items(&parse(&body).unwrap()).unwrap().contains("\"success\":true"));
         let value = market::worth(&db, 5_001_001);
         let ask = format!("{{\"itemData\":{{\"id\":{item}}},\"startingBid\":150,\"buyNowPrice\":{value},\"duration\":3600}}");
-        assert!(club.list(&parse(&ask).unwrap(), NOW).unwrap().headers.is_empty());
+        assert!(club.list(&db, &parse(&ask).unwrap(), NOW).unwrap().headers.is_empty());
         let pile = club.market(&db, "GET", "tradePile", "", "", NOW).unwrap().body;
         assert!(pile.contains("\"itemType\":\"contract\"") && pile.contains("\"tradeState\":\"active\""), "{pile}");
         let coins = club.coins;
@@ -672,7 +685,7 @@ mod tests {
         let value = market::worth(&db, club.card(item).unwrap());
         for (id, buy_now) in [(item, value), (dear, value * 20)] {
             let body = format!("{{\"itemData\":{{\"id\":{id}}},\"startingBid\":{},\"buyNowPrice\":{buy_now},\"duration\":3600}}", if id == item { 150 } else { buy_now - 100 });
-            let reply = club.list(&parse(&body).unwrap(), NOW).unwrap();
+            let reply = club.list(&db, &parse(&body).unwrap(), NOW).unwrap();
             assert!(reply.headers.is_empty(), "{}", reply.body);
         }
         assert!(!club.slots.contains(&item), "a listed card leaves the squad");
@@ -681,7 +694,7 @@ mod tests {
         assert!(club.card(item).is_none() && club.card(dear).is_some());
         assert!(club.market_summary(&db, NOW + 3_601).contains("\"sold\":1"));
         // Clearing sold items keeps the unsold one listed as expired.
-        assert!(club.market_delete("trade", "", NOW + 3_601));
+        assert!(club.market_delete(&db, "trade", "", NOW + 3_601));
         assert_eq!(club.sales.len(), 1);
     }
 }

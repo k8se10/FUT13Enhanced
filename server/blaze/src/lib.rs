@@ -26,6 +26,7 @@ mod ffi;
 mod handlers;
 mod http;
 mod json;
+mod learn;
 mod market;
 mod matches;
 mod packet;

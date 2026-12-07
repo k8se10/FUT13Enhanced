@@ -53,3 +53,25 @@ Reus (raised on the user's memory of him), most silvers other than
 Agbonlahor, bronzes, special cards' multipliers, contracts, fitness, healing,
 training boosts, club items, and every position or formation card not in the
 table.
+
+## Learning from trades (`server/blaze/src/learn.rs`)
+
+An online model on top of the researched price: the price is multiplied by
+`exp(sum of weights)`, clamped to half and double. The weights are the card's
+own, its base player's (for a special), and shared ones for league, nation,
+rating, line and tier, and pace band (for non-players, the item kind). Each
+real trade gives a target move in log terms, and each weight steps towards it
+(0.15 for the card, 0.02 for each shared trait):
+
+| Trade | Move |
+|---|---|
+| Bought at P (Buy Now or a won auction) | `ln(P / market price)` kept to 0..0.5, plus 0.03 |
+| Own card sold at P | `ln(P / market price)` kept to -0.5..0.5 |
+| Own listing ended unsold (relisted or taken back) | -0.04 |
+
+Changes count from the next market hour, and each hour's version is kept for
+three days, so a listing keeps one price for its whole life. Weights halve
+after a week with no new trades. The simulated buyers and sellers price from
+the model, so their trades are not fed back. Bots and other players, once they
+exist, would report trades the same way (`learn::observe`).
+

@@ -9,7 +9,7 @@
 use crate::cards::{training, CardDb, Player, Training};
 
 /// How long every generated auction runs.
-const WINDOW: u64 = 3600;
+const WINDOW: u64 = crate::learn::WINDOW;
 /// Ids from here are generated listings; the club's own are small numbers.
 pub const FIRST_MARKET_ID: i64 = 1 << 30;
 
@@ -230,9 +230,15 @@ fn item_value(db: &CardDb, card: i64) -> i64 {
     round_price(value)
 }
 
-/// What any card goes for.
+/// What any card goes for, before what the market has learned.
 pub fn worth(db: &CardDb, card: i64) -> i64 {
     db.player(card).map_or_else(|| item_value(db, card), |p| value(db, p))
+}
+
+/// What a card goes for in the market window `window`, with what the market
+/// has learned from real trades (learn.rs).
+pub fn price(db: &CardDb, card: i64, window: u64) -> i64 {
+    round_price((worth(db, card) as f64 * crate::learn::factor(db, card, window)) as i64).max(150)
 }
 
 /// Consumables are plentiful; there is one of anything else at a time.
@@ -266,12 +272,12 @@ fn listing(card: i64, value: i64, low: u64, copy: u64, window: u64) -> Listing {
 }
 
 fn player_listing(db: &CardDb, p: &Player, index: usize, copy: u64, window: u64) -> Listing {
-    listing(p.id, value(db, p), copy << 14 | (index as u64 + 1), copy, window)
+    listing(p.id, price(db, p.id, window), copy << 14 | (index as u64 + 1), copy, window)
 }
 
 fn item_listing(db: &CardDb, card: i64, index: usize, copy: u64, window: u64) -> Listing {
     let low = ITEMS << 14 | (index as u64 * ITEM_COPIES + copy + 1);
-    listing(card, item_value(db, card), low, copy, window)
+    listing(card, price(db, card, window), low, copy, window)
 }
 
 /// The window a trade id belongs to, for the auction offset by `offset`.

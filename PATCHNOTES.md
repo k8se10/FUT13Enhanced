@@ -45,6 +45,7 @@
 38. **Staff, club items and consumables on the transfer market (untested live).** They can be searched, bought, listed and sold like players. This replaces entries 24 and 29. Prices are this project's own.
 39. **The "Staff And Club Items" test pack holds more:** the four kinds of coach and one of each consumable, up to 20 cards.
 40. **Market prices follow FUT 13's buyers (untested live).** Pace, the English and Spanish leagues, Brazilians and a few famous names now cost more: quick silvers go for thousands (Agbonlahor around 144,000), and CAM to CM, CF to ST and 4-1-2-1-2 cards are dear. This also changes what your own listings sell for. Figures are fitted to fan guides of the time, partly estimated.
+41. **The market learns from your trades (untested live).** Buying a card nudges its price up, and a little for similar cards (same league, nation, rating, role and pace); selling cheaply or listings that end unsold nudge it down. One trade moves a price a few per cent, from the next hour, and the change fades by half each week. A learned price stays between half and double the researched one. The simulated market's own trades don't count. What it has learned is kept in `%APPDATA%\FUT13Enhanced\data\market_model.txt`; delete the file to start over.
 
 ### Fixed
 1. **Menus showing raw `SDB_*` ids.** The server now supplies text for server-side menu strings, with a readable fallback for any id it doesn't know. See issue #2.

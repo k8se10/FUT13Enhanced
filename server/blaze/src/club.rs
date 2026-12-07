@@ -1380,7 +1380,7 @@ fn route_at(file: &Path, db: &CardDb, method: &str, path: &str, body: &str) -> O
     {
         let mut club = Club::load(file)?;
         club.settle(db, now());
-        if !club.market_delete(rest, query, now()) {
+        if !club.market_delete(db, rest, query, now()) {
             return None;
         }
         if let Err(e) = club.save(file) {
