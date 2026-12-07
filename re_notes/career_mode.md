@@ -294,7 +294,7 @@ Read from the exe's award classes, `cmsettings.ini` and the English text in `dat
 3. Whether loose files are honoured (§9), and compdata's load path. The Lua and ini paths are found (§7.1, §9).
 4. How `CareerStats` travels, and what online calls a live career session makes (needs one played session with the server logging).
 5. Whether the debug menus or soak switches work in retail.
-6. Where the career reads a player's attributes for a match, and whether a temporary change there (FUCM special cards, §14) can be made and undone without the save keeping it. Likewise where team chemistry enters the match.
+6. Where the career reads a player's attributes for a match, and whether a temporary change there (FUCM special cards, §14) can be made and undone without the save keeping it. Likewise where team chemistry enters the match. Leads so far (2026-12-07): `0xB86100` reads the attribute columns (`acceleration` to the goalkeeper attributes) of one player by `playerId` from `players`. Its caller `0xB88B70` is reached only through a virtual call, so its owner is not yet known. `0x93F710` reads the whole player record, about 170 columns (attributes, traits, animation codes, accessories), for the squad database buffers (`SquadsBuffer`, `LiveDB...` at `0x97D990` and `0x97DCF0`) and for `0x95F240`. Neither is yet tied to the moment a match starts.
 7. The database API is found (§3.3). Still open: how a loader hook gets hold of a data object safely, and on which thread queries may run.
 8. Whether FUT's card and pack-opening screens, which live in the FUT module (`CardsDLLzf.dll`) and its Apt screens, can be shown from inside a career (FUCM's card reveals, §14).
 
