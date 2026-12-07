@@ -15,6 +15,7 @@
 | 11 | Ship FUT13Enhanced as a drag-and-drop DLL | Partially Resolved |
 | 12 | Input stops on the main menu after deleting the club | Open |
 | 13 | A scroll sound repeats on pause and during a match | Open |
+| 14 | FUCM: FIFA Ultimate Career Mode | Roadmap Idea |
 
 ---
 
@@ -697,3 +698,36 @@ the development machine's hosts block; a packaged release.
 - Not yet separated: the game itself, a controller holding a direction, the
   `dinput8.dll`, or Ultimate Team. Tests: pause a Kick Off match; unplug any
   controller; repeat with the DLL removed.
+
+---
+
+## Issue #14 — FUCM: FIFA Ultimate Career Mode
+**Status:** Roadmap Idea
+
+2026-12-07 (user): the long-term plan is FUCM, a hybrid of Ultimate Team and
+Career Mode, with its own menu item. Career research is now the priority.
+
+The design so far is in `re_notes/career_mode.md` §14. In short:
+- Career transfers, loans and youth only, with no packs or coins. Every player
+  is a UT-style card.
+- Temporary special cards come from the career's own awards: in-forms from Team of
+  the Week, TOTS from the league's Best Team, FUCM's own TOTY, Player of the
+  Month and Record Breaker. Each of a player's first five special cards also
+  raises up to five attributes and his potential for good.
+- Chemistry works like UT's but grows with matches played together and fades
+  over 60 gameweeks apart. Its effect is a little narrower than UT's.
+- New cards are revealed with FUT's pack-opening animation. A youth player's
+  reveal shows his potential card.
+- Training uses a weekly plan and playable drills, with coaches from FUT 13's
+  staff cards hired with the club budget.
+
+2026-12-07: static research (`re_notes/career_mode.md` §7, §9 and §11). The
+career's Lua scripts and their 394 native functions can be extended from the
+DLL. The awards FUCM needs already exist in career.
+
+Open before anything can be built (`career_mode.md` §13):
+- where a player's attributes are read for a match, which special cards and
+  chemistry both need;
+- the in-memory database API;
+- whether FUT's card and pack screens can be shown inside a career.
+

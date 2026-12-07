@@ -21,7 +21,9 @@ makes the few changes inside the game that a server can't. It is **single player
 for now**; multiplayer is planned.
 
 It is also the base for a longer goal: a mod platform built on top of FIFA 13,
-with its own modes, rules, card sets and UI.
+with its own modes, rules, card sets and UI. The first big mode planned is
+**FUCM (FIFA Ultimate Career Mode)**, which brings Ultimate Team cards into
+Career Mode (see the [roadmap](#roadmap)).
 
 FUT13Enhanced ships **only this project's own code and content**. You supply your
 own copy of FIFA 13. Card data is read from your install while the server runs.
@@ -41,8 +43,8 @@ tests exist but nobody has confirmed it in the game.
 | Ultimate Team entry | Captain pick, club creation, main hub | Seen in game |
 | Store and packs | FIFA 13's pack line-up, weighted odds, duplicates | Opening packs seen in game; newer packs and odds built |
 | Special cards | In-forms, TOTS, TOTY and more, from a list on your PC | Built |
-| Squads and club | Saved squads, search and filters, consumables, contracts and fitness | Partly seen in game |
-| Transfer market | Search, bid, Buy Now and listing, with simulated traders | Built |
+| Squads and club | Saved squads, search and filters, consumables, contracts, fitness, training, position and formation cards, staff bonuses, active ball, kit, badge and stadium | Partly seen in game |
+| Transfer market | Search, bid, Buy Now and listing for players and club items, with simulated traders. Prices follow what FUT 13 buyers paid and adjust slowly to your own trades | Built |
 | Matches | Coins, record, contracts, fitness and injuries | Built; some match types still show errors |
 | Single-player Seasons and cups | Divisions, promotion and prizes | Built; tournaments not yet reliable |
 | Team of the Week challenge | A rotating challenge club | Built |
@@ -137,7 +139,7 @@ fifa13.exe
 | [`server/`](server/) | The local server (`blaze/`) and a traffic recorder |
 | [`loader/`](loader/) | The `dinput8.dll` that holds it, and its test |
 | [`tools/`](tools/) | Hosts redirect, card import and reverse-engineering scripts. The scripts in `tools/re/` are developer tools and expect the author's folder layout |
-| [`re_notes/`](re_notes/) | Protocol, web API, client behaviour and known issues |
+| [`re_notes/`](re_notes/) | Protocol, web API, client behaviour, market prices, Career Mode research and known issues |
 
 ## Roadmap
 
@@ -145,6 +147,15 @@ fifa13.exe
 - Package releases, so nobody has to build the DLL
 - Bot players that take part in the transfer market on the same terms as you
 - A mod platform on top of FIFA 13
+- **FUCM (FIFA Ultimate Career Mode)**, a hybrid of Ultimate Team and Career
+  Mode with its own menu entry. Every player in your career is a UT-style card,
+  revealed with the pack animation. The career's own awards (Team of the Week,
+  Team of the Season, Player of the Month, plus FUCM's Team of the Year and Record
+  Breakers) give temporary special cards, and each also helps the player's
+  long-term growth. Chemistry builds as players play together. It also adds
+  training with drills and coaches. Research into FIFA 13's Career Mode is under
+  way ([`re_notes/career_mode.md`](re_notes/career_mode.md)); nothing is built
+  yet.
 - Later: multiplayer, and the original FIFA 09 Ultimate Team
 
 ## Legal
