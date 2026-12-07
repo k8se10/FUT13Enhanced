@@ -92,6 +92,27 @@ Table capacity (rows) is in parentheses.
 
 **Base tables career depends on:** `players` (14845 plus 2415 spare rows; overall and potential 1..99, contractvaliduntil, birthdate, isretiring, internationalrep), `teams` (transferbudget 0..500,000,000, domestic and international prestige 0..20), `leagues` (37 plus 5 spare), `teamplayerlinks`, `playerloans`.
 
+### 3.3 The database at run time (established 2026-12-07)
+
+Career code reads and writes its tables through **FCEData**, a small SQL-like layer over the in-memory t3db tables. It is not a text query language: each query is built from parts, and tables and columns are named by strings. Pointers to the name strings sit in a table near `0x3CB6C4C` for tables and `0x3CB7xxx` for columns (for example `players` at `0x3CB6C50`, `teams` at `0x3CB6C88`, `playerid` at `0x3CB71A8`, `teamid` at `0x3CB73BC`, `transferbudget` at `0x3CB7414`).
+
+| Step | Function | Notes |
+|---|---|---|
+| New query (type, table name) | `0x1985E30` | Type 1 is SELECT and 3 is UPDATE (both seen). `FCEDataQueryTableName` |
+| Select a column | `0x1985EE0` | `FCEDataQuerySelectItem` |
+| Set a column (UPDATE) | `0x1986150` | (column, value). `FCEDataQueryUpdateItem`; also `0x19860C0`, `0x19861C0`, `0x1986240` |
+| Where (column, operator, value) | `0x1985F60` | Operator 0 is equals. `FCEDataQueryWhereItem`; also `0x1985FD0`, `0x1986050` |
+| Sort | `0x19862B0` | `FCEDataQuerySortItem` |
+| Run | data object's method `+4` (query, &result) | The object a manager holds; results go through `T3dbDataResultsCursorInterfaceImpl` |
+| Result | `0x1986490` init, `0x19864A0` row count, `0x19864B0` (column, row) integer, `0x1986680` free | |
+| Free the query | `0x19863E0` | |
+
+Examples: `GetPlayerDBValue` (`0xD9AF50`) runs `SELECT <column> FROM players WHERE playerid = <id>`, and `UpdateTeamBudget` (`0xD9ECB0`) runs `UPDATE teams SET transferbudget = <value> WHERE teamid = <id>`.
+
+**Finding managers.** Career objects find each other through the "HubDino" registry: a type-index function (for example `0x197A100`) gives an index, and the object is at `[hub + 0xC + 16 × index]`. The natives use the hub at `0x3D769B8`.
+
+*Inferred:* a loader hook with access to a data object could run the same queries: read awards, Team of the Week and player rows, and write attributes or budgets. That makes FUCM's permanent rises a plain UPDATE on `players`. Temporary boosts still need §13 question 6: an UPDATE before a match and its reverse afterwards would also reach the save if the game saves in between.
+
 ## 4. Competitions and calendar
 
 `data/compdata/` describes the whole competition world as text:
@@ -274,7 +295,7 @@ Read from the exe's award classes, `cmsettings.ini` and the English text in `dat
 4. How `CareerStats` travels, and what online calls a live career session makes (needs one played session with the server logging).
 5. Whether the debug menus or soak switches work in retail.
 6. Where the career reads a player's attributes for a match, and whether a temporary change there (FUCM special cards, §14) can be made and undone without the save keeping it. Likewise where team chemistry enters the match.
-7. The in-memory database API: how the career reads and writes table rows (`players`, `career_teamofweek`, `career_playerawards`) at run time.
+7. The database API is found (§3.3). Still open: how a loader hook gets hold of a data object safely, and on which thread queries may run.
 8. Whether FUT's card and pack-opening screens, which live in the FUT module (`CardsDLLzf.dll`) and its Apt screens, can be shown from inside a career (FUCM's card reveals, §14).
 
 ## 14. FUCM: FIFA Ultimate Career Mode (design, 2026-12-07)

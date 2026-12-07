@@ -170,3 +170,4 @@
 33. **Career Lua API reference** (`re_notes/career_lua_api.md`): all 394 native functions career scripts can call, with argument counts and how many shipped scripts use each.
 34. **FUCM design recorded** in `re_notes/career_mode.md` §14: FIFA Ultimate Career Mode, the planned Ultimate Team and Career Mode hybrid (cards in the lineup, temporary special cards from career awards, chemistry that grows with matches played).
 35. **README and known issues updated.** The README lists the newer Ultimate Team features (training, position and formation cards, staff, club items on the market, learned prices) and adds FUCM to the roadmap. FUCM is known issue #14.
+36. **How career reads and writes its database is recorded** (`re_notes/career_mode.md` §3.3): a query layer named FCEData, with SELECT and UPDATE seen, for example the team budget update. FUCM's permanent stat rises could use it.
