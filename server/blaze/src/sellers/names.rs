@@ -3,13 +3,15 @@
 //! Each language has its own football slang, made-up towns, club prefixes and
 //! suffixes, nicknames in its own word order (adjective first or last, with
 //! the article), "so-and-so's team" and numbered names, spelt with each
-//! language's own letters (ñ, ç, ß, ö, ş, ł...), as FUT players' own club names
-//! were. Russian and the others are in Latin letters. No name copies a real
-//! club: the towns are invented.
+//! language's own letters (ñ, ç, ß, ö, ş, ł, ř, ő, ø, Russian and Japanese), as
+//! FUT players' own club names were. Every letter used is one the game's three
+//! menu fonts hold (checked 2026-12-07); languages they cannot show (Arabic,
+//! Korean) are in Latin letters. No name copies a real club: the towns are
+//! invented.
 
 use crate::market::mix;
 
-/// The longest name made, in letters (FUT's own club names were short).
+/// The widest name made, in letters (FUT's own club names were short).
 pub const LONGEST: usize = 20;
 
 struct Lang {
@@ -333,29 +335,128 @@ const SWEDISH: Lang = Lang {
 
 const RUSSIAN: Lang = Lang {
     weight: 3,
-    whole: &["Zvezda", "Shtorm", "Molniya", "Vympel", "Burevestnik", "Futbolisty", "Zapasnye", "Udar FC", "Pobeda XI", "Rakete FC", "Metel", "Vikhr"],
-    places: &["Krasnogorsk Sever", "Belovodsk", "Lesnoy", "Zarechny", "Sosnovka", "Ozersk Yug", "Kamensk Novy", "Gornoye", "Pribrezhny", "Yasnogorsk"],
-    before: &["FK", "Dinamo", "Spartak", "Lokomotiv", "Torpedo", "Krylia", "Sokol", "Rotor", "Metallurg", "Khimik", "Neftyanik", "Avangard"],
-    after: &["FK", "City", "Yunost"],
-    adjs: &["Krasnye", "Chernye", "Belye", "Zolotye", "Dikie", "Sinie", "Bystrye", "Smelye"],
-    nouns: &["Volki", "Medvedi", "Orly", "Tigry", "Sokoly", "Drakony", "Byki", "Barsy", "Rysi"],
+    whole: &[
+        "Звезда", "Шторм", "Молния", "Вымпел", "Буревестник", "Футболисты", "Запасные", "Удар ФК", "Победа",
+        "Ракета ФК", "Метель", "Вихрь", "Дворовые", "Сборная Двора", "Пенальти", "Офсайд ФК", "Ножницы",
+        "Девятка", "Дубль", "Старая Гвардия", "Бомбардиры", "Штанга ФК", "Резерв",
+    ],
+    places: &["Беловодск", "Лесной", "Заречный", "Сосновка", "Озёрск Южный", "Каменск Новый", "Горное", "Прибрежный", "Ясногорск", "Берёзовка", "Ключи Северные"],
+    before: &["ФК", "Динамо", "Спартак", "Локомотив", "Торпедо", "Крылья", "Сокол", "Металлург", "Химик", "Нефтяник", "Авангард", "Факел"],
+    after: &["ФК", "Сити", "Юниор"],
+    adjs: &["Красные", "Чёрные", "Белые", "Золотые", "Дикие", "Синие", "Быстрые", "Смелые"],
+    nouns: &["Волки", "Медведи", "Орлы", "Тигры", "Соколы", "Драконы", "Быки", "Барсы", "Рыси"],
     noun_first: false,
     article: "",
+    // "Волки из Лесного" needs the town's case ending.
     of_town: "",
-    team_of: "Komanda {p}",
-    people: &["Ivana", "Sashi", "Dimy", "Kosti", "Mishi", "Vani", "Lyokhi", "Seryogi"],
+    team_of: "Команда {p}",
+    people: &["Ивана", "Саши", "Димы", "Кости", "Миши", "Вани", "Лёхи", "Серёги"],
     crews: &[""],
 };
 
-const OTHERS: Lang = Lang {
-    weight: 4,
+const CZECH: Lang = Lang {
+    weight: 3,
     whole: &[
-        "Hvězdy FC", "Sokoły FC", "Ördögök", "Csillagok", "Ølstjerner", "Ísbirnir", "Kartallar FC",
-        "Kaze FC", "Raijin", "Sakura XI", "Kitsune FC", "Ryu FC", "Kaminari", "Yuki FC", "Hoshi United",
-        "Horangi FC", "Byeol FC", "Al Nujoom", "Al Suqoor", "Al Nisoor", "Al Fursan", "Al Asood", "Al Barq",
-        "Nyota FC", "Simba XI", "Tembo FC", "Chui FC", "Aetos FC", "Lykoi FC", "Keravnos", "Astrapi FC",
-        "Orlovi FC", "Vukovi FC", "Sokolovi", "Munja FC", "Hvězda FC", "Blesk FC", "Csillag FC", "Farkasok",
-        "Tähti FC", "Susi FC", "Úlfar FC", "Stormur", "Bintang FC", "Harimau FC", "Garuda XI", "Sao FC",
+        "Hvězdy FC", "Kopaná FC", "Penalta", "Dorost FC", "Ofsajd FC", "Nůžky", "Šajtle FC", "Tečka FC",
+        "Stará Garda", "Okresní Přebor", "Náhradníci", "Zlatý Gól", "Hlavička FC", "Kanonýři", "Kopačky",
+    ],
+    places: &["Horní Lhota", "Dolní Bříza", "Lesná Ves", "Kamenice Nová", "Vysoké Pole", "Bílý Potok", "Lipová Hora", "Zelený Dvůr", "Studánka", "Březina Horní"],
+    before: &["FK", "SK", "TJ", "Sokol", "Slavoj", "Spartak", "Dynamo", "Viktoria", "Slovan", "Baník", "Tatran", "Jiskra"],
+    after: &["FC", "SK", "Junior"],
+    adjs: &["Černí", "Rudí", "Bílí", "Zlatí", "Diví", "Rychlí", "Stateční", "Modří"],
+    nouns: &["Vlci", "Lvi", "Orli", "Sokoli", "Býci", "Draci", "Tygři", "Medvědi", "Rytíři", "Piráti"],
+    noun_first: false,
+    article: "",
+    of_town: "",
+    team_of: "Tým {p}",
+    people: &["Honzy", "Pepy", "Tomáše", "Kuby", "Ondry", "Lukáše", "Petra", "Míry"],
+    crews: &[""],
+};
+
+const HUNGARIAN: Lang = Lang {
+    weight: 3,
+    whole: &[
+        "Ördögök", "Csillagok", "Csillag FC", "Farkasok", "Aranycsapat", "Grund FC", "Kispad FC", "Tizenegyes",
+        "Lesgyanús", "Gólzsák", "Öregfiúk", "Vasárnapi Liga", "Kapufa FC", "Ollózás", "Bombázók",
+    ],
+    places: &["Nagyhegy", "Kőfalu", "Szőlőhegy", "Tóvár", "Fehérvölgy", "Diósliget", "Nyírfás", "Felsőmező", "Hársfalva", "Kisnyárád"],
+    before: &["FC"],
+    // The town takes -i, as Hungarian club names do (Tóvári SE).
+    after: &["-i FC", "-i SE", "-i TE", "-i Vasas", "-i Kinizsi", "-i Haladás", "-i Előre"],
+    adjs: &["Fekete", "Vörös", "Fehér", "Arany", "Vad", "Bátor", "Gyors", "Kék", "Zöld", "Ezüst"],
+    nouns: &["Farkasok", "Oroszlánok", "Sasok", "Sólymok", "Bikák", "Sárkányok", "Tigrisek", "Medvék", "Lovagok", "Kalózok", "Ördögök"],
+    noun_first: false,
+    article: "A",
+    of_town: "{t}i {n}",
+    team_of: "{p} {c}",
+    people: &["Peti", "Laci", "Gabi", "Zoli", "Pisti", "Bence", "Ádám", "Dani", "Feri", "Tomi"],
+    crews: &["csapata", "bandája", "fiai"],
+};
+
+const DANISH: Lang = Lang {
+    weight: 2,
+    whole: &[
+        "Ølstjerner", "Bænkevarmerne", "Søndagsholdet", "Frispark FC", "Hjørnespark", "Straffespark",
+        "Gamle Drenge", "Kantspillerne", "Målmaskinen", "Røde Hjerter", "Saksesparket",
+    ],
+    places: &["Egelund", "Bøgholm", "Strandby Nord", "Løvdal", "Nørreskov", "Sønderhav", "Ellemose", "Kløverhøj", "Fjordvig"],
+    before: &["FC", "BK", "IF", "B", "Boldklubben"],
+    after: &[" IF", " BK", " FC", " GF", " Boldklub"],
+    adjs: &["Røde", "Sorte", "Hvide", "Gyldne", "Vilde", "Blå", "Grønne", "Modige"],
+    nouns: &["Løver", "Ulve", "Ørne", "Tyre", "Drager", "Vikinger", "Falke", "Bjørne", "Ravne", "Hajer"],
+    noun_first: false,
+    article: "De",
+    of_town: "{t} {n}",
+    team_of: "{p}s {c}",
+    people: &["Søren", "Jesper", "Kasper", "Mikkel", "Frederik", "Henrik", "Rune", "Kim", "Peter", "Jakob"],
+    crews: &["Hold", "Drenge", "Bande", "Mandskab"],
+};
+
+const NORWEGIAN: Lang = Lang {
+    weight: 2,
+    whole: &["Søndagsligaen", "Gamlegutta", "Benkeslitere", "Frispark FC", "Corner FC", "Straffe FC", "Fjellgutta", "Hjørnespark FC", "Målfabrikken"],
+    places: &["Fjellby", "Sjøvik", "Bergnes", "Lindvik", "Øvreby", "Furuheim", "Granlia", "Elvebakken", "Dalsvik", "Åsheim"],
+    before: &["IL", "FK", "SK", "IF", "BK"],
+    after: &[" IL", " FK", " SK", " BK", " IF", " Ballklubb"],
+    adjs: &["Røde", "Svarte", "Hvite", "Gylne", "Ville", "Blå", "Grønne", "Modige"],
+    nouns: &["Løver", "Ulver", "Ørner", "Okser", "Drager", "Vikinger", "Falker", "Bjørner", "Ravner"],
+    noun_first: false,
+    article: "De",
+    of_town: "{t} {n}",
+    team_of: "{p}s {c}",
+    people: &["Ola", "Per", "Knut", "Erik", "Ole", "Håkon", "Sindre", "Even", "Jørgen", "Eirik"],
+    crews: &["Lag", "Gjeng", "Gutter"],
+};
+
+/// Kana and only the kanji the game's fonts hold (checked 2026-12-07).
+const JAPANESE: Lang = Lang {
+    weight: 2,
+    whole: &[
+        "蹴球団", "忍者FC", "富士FC", "赤い星", "青い嵐", "黒い風", "サムライFC", "ファンタジスタ", "ボランチ",
+        "ハットトリック", "オーバーヘッド", "カウンター", "ストライカーズ", "サッカー部", "天空FC", "星の子",
+    ],
+    places: &["北山", "南原", "東野", "西谷", "新港", "高台", "大沢", "小池", "中原", "白沢", "金谷", "青野", "赤岡", "光台", "星野", "本町"],
+    before: &["FC"],
+    after: &["-FC", "-SC", "-ユナイテッド", "-シティ", "-スターズ", "-レッズ"],
+    adjs: &["レッド", "ブルー", "ブラック", "ホワイト", "ゴールド", "シルバー", "グリーン", "ワイルド"],
+    nouns: &["イーグルス", "ドラゴンズ", "ライオンズ", "ファルコンズ", "スターズ", "ウルブズ", "シャークス", "ナイツ", "サムライズ", "ベアーズ", "パンサーズ"],
+    noun_first: false,
+    article: "",
+    of_town: "{t}{n}",
+    team_of: "{p}{c}",
+    people: &["タカシ", "ケンジ", "ユウタ", "ショウ", "ダイキ", "リョウ", "ハルト", "ソウタ", "ケイスケ", "ヒロ"],
+    crews: &["のチーム", "組", "の仲間", "FC"],
+};
+
+/// Languages the game's fonts cannot show (Arabic, Korean) are written in
+/// Latin letters here.
+const OTHERS: Lang = Lang {
+    weight: 3,
+    whole: &[
+        "Ísbirnir", "Horangi FC", "Byeol FC", "Al Nujoom", "Al Suqoor", "Al Nisoor", "Al Fursan", "Al Asood",
+        "Al Barq", "Nyota FC", "Simba XI", "Tembo FC", "Chui FC", "Aetos FC", "Lykoi FC", "Keravnos",
+        "Astrapi FC", "Orlovi FC", "Vukovi FC", "Sokolovi", "Munja FC", "Tähti FC", "Susi FC", "Úlfar FC",
+        "Stormur", "Bintang FC", "Harimau FC", "Garuda XI", "Sao FC",
     ],
     places: &[],
     before: &[],
@@ -370,9 +471,15 @@ const OTHERS: Lang = Lang {
     crews: &[],
 };
 
-const LANGS: [&Lang; 12] = [
-    &ENGLISH, &SPANISH, &PORTUGUESE, &ITALIAN, &FRENCH, &GERMAN, &DUTCH, &TURKISH, &POLISH, &SWEDISH, &RUSSIAN, &OTHERS,
+const LANGS: [&Lang; 17] = [
+    &ENGLISH, &SPANISH, &PORTUGUESE, &ITALIAN, &FRENCH, &GERMAN, &DUTCH, &TURKISH, &POLISH, &SWEDISH, &RUSSIAN,
+    &CZECH, &HUNGARIAN, &DANISH, &NORWEGIAN, &JAPANESE, &OTHERS,
 ];
+
+/// How wide a name shows: Japanese characters take two letters' room.
+pub fn width(name: &str) -> usize {
+    name.chars().map(|c| if c >= '\u{3000}' { 2 } else { 1 }).sum()
+}
 
 /// Club `n`'s name.
 pub fn name(n: u64) -> String {
@@ -380,11 +487,11 @@ pub fn name(n: u64) -> String {
     for attempt in 0..8u64 {
         let h = mix(n ^ attempt << 40 ^ 0x4E414D45);
         let name = made(h);
-        if !name.is_empty() && name.chars().count() <= LONGEST {
+        if !name.is_empty() && width(&name) <= LONGEST {
             return name;
         }
     }
-    let short: Vec<&str> = ENGLISH.whole.iter().copied().filter(|w| w.chars().count() <= LONGEST).collect();
+    let short: Vec<&str> = ENGLISH.whole.iter().copied().filter(|w| width(w) <= LONGEST).collect();
     short[(mix(n) % short.len() as u64) as usize].to_string()
 }
 
@@ -448,12 +555,44 @@ mod tests {
         let different: HashSet<&String> = names.iter().collect();
         assert!(different.len() > 15_000, "only {} different names", different.len());
         for n in &different {
-            assert!(!n.is_empty() && n.chars().count() <= LONGEST, "{n:?}");
+            assert!(!n.is_empty() && width(n) <= LONGEST, "{n:?}");
             assert!(n.chars().all(|c| c.is_alphanumeric() || " '-".contains(c)), "{n:?}");
         }
         // Every language's own words turn up.
-        for word in ["Los ", " de ", " di ", "Les ", "Die ", "spor", "Drużyna", " IF", "Dinamo", "Al ", "ß", "ñ", "ç", "ö", "ş", "ł"] {
+        for word in [
+            "Los ", " de ", " di ", "Les ", "Die ", "spor", "Drużyna", " IF", "Динамо", "Команда", "Tým ", "csapata",
+            "i SE", " IL", "Al ", "ß", "ñ", "ç", "ö", "ş", "ł", "ř", "ő", "ø", "の", "FC",
+        ] {
             assert!(names.iter().any(|n| n.contains(word)), "no name with {word:?}");
+        }
+    }
+
+    /// Letters beyond ASCII that all three of the game's menu fonts hold
+    /// (read from their character maps, 2026-12-07): Latin, Russian, and the
+    /// kanji these lists use. Kana are checked by range.
+    const IN_GAME_FONTS: &str = concat!(
+        "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĂăĄąĆćČčĎďĐđĖėĘęĚěĞğİı",
+        "ĺļĽľŁłŃńņŇňŌōŐőŒœŘřŚśŜŝŞşŠšŢţŤťŮůŰűŸŹźŻżŽž",
+        "ЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё",
+        "山野村町原島本中上下東西南北大小新古高花風雲火水金土日月海空天地光星港谷沢池岡口台市部組仲間友会団球蹴",
+        "赤青白黒緑紫銀鉄子鳥富士忍者嵐",
+    );
+    /// Kana the fonts lack.
+    const KANA_MISSING: &str = "゠ヂヅヰヱヲヵヷヸヹヺヽヾヿぃぅぇぉぢゎゐゑゔゕゖ";
+
+    #[test]
+    fn every_letter_shows_in_the_game() {
+        let shown = |c: char| {
+            c.is_ascii_alphanumeric()
+                || " '-".contains(c)
+                || IN_GAME_FONTS.contains(c)
+                || ('\u{3041}'..='\u{30FF}').contains(&c) && !KANA_MISSING.contains(c)
+        };
+        for lang in LANGS {
+            let lists = [lang.whole, lang.places, lang.before, lang.after, lang.adjs, lang.nouns, lang.people, lang.crews];
+            for word in lists.iter().flat_map(|l| l.iter()) {
+                assert!(word.chars().all(shown), "{word:?} has a letter the game cannot show");
+            }
         }
     }
 
