@@ -155,15 +155,34 @@ fifa13.exe
 - Package releases, so nobody has to build the DLL
 - Bot players that take part in the transfer market on the same terms as you
 - A mod platform on top of FIFA 13
-- **FUCM (FIFA Ultimate Career Mode)**, a hybrid of Ultimate Team and Career
-  Mode with its own menu entry. Every player in your career is a UT-style card,
-  revealed with the pack animation. The career's own awards (Team of the Week,
-  Team of the Season, Player of the Month, plus FUCM's Team of the Year and Record
-  Breakers) give temporary special cards, and each also helps the player's
-  long-term growth. Chemistry builds as players play together. It also adds
-  training with drills and coaches. Research into FIFA 13's Career Mode is under
-  way ([`re_notes/career_mode.md`](re_notes/career_mode.md)); nothing is built
-  yet.
+- **FUCM (FIFA Ultimate Career Mode)**: a hybrid of Ultimate Team and Career
+  Mode, with its own menu entry beside Career. Nothing is built yet.
+  - **Cards:** every player is a UT-style card (gold, silver or bronze by
+    rating, rare as FUT 13 marks it), shown in your lineup. Players come only
+    through career transfers, loans and youth: no packs or coins. Each new
+    signing or special card is revealed with the pack animation.
+  - **Special cards from the career's own awards:** in-forms from the Team of
+    the Week, Player of the Month, Team of the Season (the league's best team),
+    FUCM's own Team of the Year, and Record Breakers for club and league
+    records. Each gives a temporary boost that changes only the player's match
+    attributes and card, never his wages or value.
+  - **Long-term growth:** each special card (up to five per player) also
+    permanently raises a few stats, by more for lower-rated players, and raises
+    potential, on top of the game's own development.
+  - **Chemistry:** starts like UT (club, league, nation, position) and grows as
+    players play together; links fade slowly once they stop.
+  - **Everyone takes part:** CPU clubs' players get special cards and
+    chemistry too, in both Manager and Player Career.
+  - **Training and youth:** weekly drill plans and playable drills, limited by
+    fatigue, age, potential and coaches hired with the club budget (FUT 13
+    staff cards). Youth reveals show a player's potential card, with a range
+    that narrows as he develops.
+  - **Research status:** FIFA 13's Career Mode is being mapped
+    ([`re_notes/career_mode.md`](re_notes/career_mode.md)). Found so far: where
+    the loader can add career scripts and native functions, how career reads and
+    writes its database (for permanent stat rises), and where a match takes
+    each player's attributes (for temporary boosts). How chemistry reaches a
+    match is being traced.
 - Later: multiplayer, and the original FIFA 09 Ultimate Team
 
 ## Legal
