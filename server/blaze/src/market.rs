@@ -4,7 +4,7 @@
 //! market is always full and a trade id alone says which card it is, what it
 //! costs and when it ends. Prices and bidding are this project's own (EA
 //! never published a price model); the selling clubs are in `sellers.rs`.
-//! Later, bot managers with their own coins and cards can replace this
+//! Later, AI Players with their own clubs, coins and cards can replace this
 //! (known_issues #10).
 
 use crate::cards::{training, CardDb, Player, Training};

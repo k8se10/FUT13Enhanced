@@ -72,6 +72,6 @@ real trade gives a target move in log terms, and each weight steps towards it
 Changes count from the next market hour, and each hour's version is kept for
 three days, so a listing keeps one price for its whole life. Weights halve
 after a week with no new trades. The simulated buyers and sellers price from
-the model, so their trades are not fed back. Bots and other players, once they
+the model, so their trades are not fed back. AI Players and other players, once they
 exist, would report trades the same way (`learn::observe`).
 

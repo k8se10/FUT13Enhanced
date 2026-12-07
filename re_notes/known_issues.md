@@ -11,7 +11,7 @@
 | 7 | Online notice and "OfficialK8 servers" naming | Roadmap Idea |
 | 8 | Match types show errors in Ultimate Team | Open |
 | 9 | Replace FIFA Points with a daily currency | Partially Resolved |
-| 10 | Bot players that make the transfer market live | Roadmap Idea |
+| 10 | AI Players that make the transfer market live | Roadmap Idea |
 | 11 | Ship FUT13Enhanced as a drag-and-drop DLL | Partially Resolved |
 | 12 | Input stops on the main menu after deleting the club | Open |
 | 13 | A scroll sound repeats on pause and during a match | Open |
@@ -625,32 +625,34 @@ the game hands it to Direct3D 9.
 
 ---
 
-## Issue #10 — Bot players that make the transfer market live
+## Issue #10 — AI Players that make the transfer market live
 **Status:** Roadmap Idea
 
-2026-12-03 (user): bot players that take part in the economy, so auctions are
-active. **They must take part exactly as any other player would.**
+2026-12-03 (user): players run by the AI that take part in the economy, so
+auctions are active. **They must take part exactly as any other player
+would.** They are called **AI Players** (user, 2026-12-07): that is the role
+they play, and they are like any other player (earlier notes said "bots").
 
 What that rules in (project reading, to confirm with the user):
-- Each bot has its own club: coins, currency, cards, piles with the same
+- Each AI Player has its own club: coins, currency, cards, piles with the same
   limits.
 - Cards exist only if someone got them the normal way (packs at the same odds,
   starter squad, rewards). No card is conjured for a listing.
-- **Bots never get free packs** (user, 2026-12-04). Whatever the player gets
-  free (FIFA Points while they last, test packs) is closed to bots: they pay
+- **AI Players never get free packs** (user, 2026-12-04). Whatever the player
+  gets free (FIFA Points while they last, test packs) is closed to them: they pay
   for every pack in coins or earned daily currency.
 - Coins are earned and spent under the same rules: same pack prices, same match
   rewards, the daily currency, quick sell values, 5% tax on sales, same
-  auction durations and bidding rules. A bot can't bid more than it has.
-- Bots **do play matches** (user, 2026-12-03, correcting the first version of
+  auction durations and bidding rules. An AI Player can't bid more than it has.
+- AI Players **do play matches** (user, 2026-12-03, correcting the first version of
   this note): the game's computer AI takes over for them, at a difficulty
   picked at random with weighting. Their results pay by the same reward rules.
 
 Open: only the player's own game can put a match on screen, so how a match
-between two bots is decided while no game is running it is not settled.
+between two AI Players is decided while no game is running it is not settled.
 
 Needed first: the transfer market itself (search, list, bid, watch, trade
-pile). Built 2026-12-03 with simulated sellers, which the bots would replace. Prices and durations known for FUT 13 are in
+pile). Built 2026-12-03 with simulated sellers, which the AI Players would replace. Prices and durations known for FUT 13 are in
 re_notes/fut13_game_design.md, "Transfer market".
 
 ---
