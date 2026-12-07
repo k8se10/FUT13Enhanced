@@ -1,6 +1,6 @@
 # FIFA 13 Career Mode (Manager and Player): static record
 
-Date: 2026-12-05. Static analysis only: the player's own install (read-only), the decrypted memory image of `fifa13.exe`, the shipped database meta, and server logs. Nothing here was tested in a running career.
+Date: 2026-12-05, extended 2026-12-07. Static analysis only: the player's own install (read-only), the decrypted memory image of `fifa13.exe`, the shipped database meta, and server logs. Nothing here was tested in a running career.
 
 **Markers.** *Established* means read directly from a file, table, column or address. *Inferred* means deduced from names, layout or values and not confirmed by running the game. Statements without a marker are established. Addresses are virtual addresses in `fifa13.exe` (image base `0x400000`).
 
@@ -167,16 +167,34 @@ Lua scripts plus `storyusageflags.csv`, `validcnoteshooks.csv`, `commentators_no
 
 ## 7. Lua scripts and the engine API
 
-52 scripts hold 631 functions. `eventtriggers.lua` provides the entry points (about to start the mode, new season, job switch and change, main competition scheduled, pre-season complete and others). `storylinestuning.lua` holds story tuning values.
+52 scripts hold 631 functions. `eventtriggers.lua` provides the entry points (about to start the mode, new season, job switch and change, main competition scheduled, pre-season complete and others). `storylinestuning.lua` holds story tuning values. The exe carries Lua 5.1.3.
 
-The scripts call 368 external names, and 367 of them appear as strings in the exe (the exception is one pre-season check). *Inferred:* these are the native functions registered for Lua. They include:
+### 7.1 The script runtime (established 2026-12-07)
 
-- Players: read overall, potential, attributes, wage, age; retire, injure, override contract, query by potential and age.
-- Morale and board: modify player morale and board confidence.
-- Transfers and money: create offers, force a transfer or a transfer listing, update a team budget, generate transfer activity.
-- Content: start and query stories and story variables, create news, send and configure emails.
-- Objectives and selection: add primary, secondary and match objectives, pick a team, override Player Career selection.
-- Time: add days to the current date.
+- **Class.** `GameModeServices::ScriptService`, vtable `0x3055838`, 0x38 bytes. `0x112FB00` creates it during boot (called from `0x43AB50`) and registers it with the service locator (`0x12D9340`) under id `0xD6DD491`. It has its own allocator (`CM-Lua-Alloc`, `CM-Lua-Realloc`). Fields: `+4` the `lua_State`, `+0x10` the file service, `+0x18` the allocator, `+0x28` the code buffer (`ScriptService::mLuaCodeBuff`), `+0x2C` a "scripts loaded" flag, `+0x30` the buffer's size.
+- **Loading** (vtable slot 10, `0x112F890`). Runs once: it returns at once if `+0x2C` is set. It reads 41 scripts, named by a pointer table at `0x3CC8DD8` (`News.lua` first, `FoulLanguage.lua` last), each at `dlc/dlc_FootballCompEng/dlc/FootballCompEng/data/Scripts/<name>`, through the game's file service: service `0xD91465A`, interface `0xD91465B`, method `+0x10`, which takes (allocator, path, &size). It joins them into **one buffer**, each followed by a newline, and sets `+0x2C`.
+- **Running** (slot 6, `0x112F020`). Compiles a string with `luaL_loadstring` and runs it with `lua_pcall`. It then fetches a global function by name (`lua_getfield` on `LUA_GLOBALSINDEX`), pushes the caller's arguments through each argument object's method `+4`, and calls it with `lua_pcall`. On a compile or runtime error it writes the code buffer to `fifa_live_lua_codebuff.txt` or `fifa_live_lua_codebuff_runtimeerr.txt` in the working folder (a debug dump; the "fifa_live" name is only the file's). *Inferred:* the string compiled is the code buffer, so each event runs the whole joined script before calling its function.
+- **Lua 5.1 functions** (by their call shapes): `luaL_loadstring` `0x207F890`, `lua_pcall` `0x207E3D0`, `lua_getfield` `0x207DEC0`, `lua_setfield` `0x207E0F0`, `lua_pushcclosure` `0x207DD80`.
+- Other script users with their own lists: the objective managers (`PAPSeasonObjectiveManager.lua`, `PAPMatchObjectiveManager.lua`, `ManagerModeSeasonObjectiveManager.lua`), commentator notes (`CommentatorNotes_*.lua`, with its own 50-entry native table at `0x3D80460`, registered by `0x1127F40`) and `Radio.lua`.
+
+### 7.2 Native functions (established 2026-12-07)
+
+The career registers **394 natives**, listed with argument counts and addresses in `career_lua_api.md`. The table at `0x3D756F0` has room for 400; its count is at `0x3D769B0`, and `0xC99770(L)` registers it. The shipped scripts call 329 of them; the other 65 are registered but unused, among them `IsSoakRunning`, `TestParseString` and several debug helpers.
+
+Groups that matter for a mod:
+- **Money and transfers:** `GetTeamBudget`, `UpdateTeamBudget`, `GetRemainingUserTeamBudget`, `CreateOfferForPlayer`, `ForceTransfer`, `ForceAcceptTransferOffer`, `ForceUserPlayerOntoTransferList`, `ForceCPUPlayerOntoTransferList`, `RemoveCPUPlayerFromTransferList`, `GenerateTransferActivityForTeam`, `FindSuitableTeamsForPlayer`, `FindSuitableReplacementPlayer`, `IsWithinTransferWindow`.
+- **Players:** `GetPlayerAttribute`, `GetPlayerOverall`, `GetPlayerPotential`, `GetPlayerDBValue`, `GetPlayerWage`, `OverridePlayerContract`, `PlayerContractAccept`, `RetirePlayer`, `InjurePlayer`, `ModifyPlayerMorale`, `QueryPlayersByDBOverall`, `QueryPlayersByPotentialAndAge`, `HasPlayerTrait`.
+- **Club and board:** `ModifyBoardConfidence`, `ModifyTeamPrestige`, `GetTeamOverall`, `PickTeam`, `AddPrimaryObjective`, `AddSecondaryObjective`, `AddMatchObjective`.
+- **Results and stats:** `GetPlayerMatchRating`, `GetManOfTheMatch`, `GetPlayerStat`, `IsPlayerTopInStat`, match incidents, fixtures and league tables.
+- **Presentation:** news (`CreateNews`, `SetNewsHeadline`, `AddParagraph`, `SendNews`), email (`SetEmailSubject`, `SetEmailBody`, `SendEmail`), stories, popups (`ShowPlayerPopup`), dates (`AddDaysToCurrentDate`, `MarkDate`, `AddDateEvent`).
+
+No native gives a player a new attribute value, and none writes the squad database directly.
+
+### 7.3 What this allows (inferred, not tested)
+
+- **New or replacement Lua without touching game files.** The loader DLL can replace vtable slot 10 with a wrapper that calls the original, then appends its own Lua to the buffer: allocate the new buffer with the same allocator (`+0x18`, method `+8`) and update `+0x28` and `+0x30`. Code compiled later in a Lua chunk replaces earlier global functions of the same name, so appended code can both add functions and replace any of the 631.
+- **New natives.** A wrapper around `0xC99770` can register more C functions with the same two Lua calls after the game's own. The six spare entries in the table are another way.
+- Together these give a two-way bridge between career scripts and the FUCM server inside the DLL: scripts get FUCM natives to call, and FUCM gets the 394 career natives (budgets, offers, morale, news, email) through its own Lua.
 
 ## 8. Save files
 
@@ -208,16 +226,19 @@ Anything that edits a save or database must recompute both layers.
 - At boot (`0x407B80`) the game also tries a set of root names through the same loader, including `career.ini`, `player.ini`, `user_initialplayers.ini` and `cl.ini`. `0x407E00` loads `test.ini`, then a file named by a `USERINI` argument (default `user.ini`). None of these career-named files was found in the install.
 - Not established: whether the loader reads loose files from the game folder, or only the archives. *Inferred:* even if it does, a boot-time file could not override keys that the career files set later.
 - Lua and ini names of note in the exe: the paths are literal, for example `cmsettings.ini` at `0x301F770`.
+- **How the loader reads a file (established 2026-12-07).** It calls method `+4` of a file interface at `[this+0x20]` with (category, name, 0, &size), or method `+0` with the category `System`, and gets a whole-file buffer back. It turns a UTF-8 byte-order mark into carriage returns, parses the buffer, then frees it through method `+8`. A hook on that interface would see every config file by name.
+- **The file system underneath (established).** It is RenderWare's `rw::core::filesystem::Manager`. It has two archive devices, `big:` and `bigm:` (`BigFileLoader`, set up at `0x1299990`), and one native device per drive letter, made at `0x5B0100` from `GetLogicalDrives`. A path with no device prefix gets the manager's default prefix (`manager+0x70`). The device is then chosen by matching names along the manager's device list at `+0x28` (`0x5AE780`). `patch.big` is mounted at boot (`0x40E816`) if it exists. `0x1295A50` (`GameFrameWork::FileSystem::LoadFileNoAssetStream`) is a synchronous whole-file load through the same queue.
+- **Still not established:** whether a loose file in the game folder takes the place of an archive entry. Answering it means following the default prefix and the archive device's lookup order. For a mod the question matters less now: §7.3 changes the Lua and §10 changes the config files without any file on disk.
 
-## 10. What a loader DLL or data mod could change (all inferred, none tested)
+## 10. What a loader DLL or data mod could change (inferred, none tested)
 
 No game file would need editing in any of these.
 
 | Approach | What it reaches | Open work |
 |---|---|---|
-| Serve replacement ini, csv, compdata or Lua content when the game loads them (hook at or below `0x513100`, or the file system under it) | Almost every rule in sections 4 to 7 | Find the common file-open path; compdata and Lua may not go through `0x513100` |
+| Serve replacement ini content when the game loads it (the file interface at `[this+0x20]` that `0x513100` calls, §9) | Every `SECTION/KEY` rule in section 5 | Lua goes through its own file service (§7.1); compdata's path is not yet traced |
 | Write into the config store after the career files load | Any `SECTION/KEY` value | Confirm when values are read (once at start or on each use) |
-| Add or replace Lua | Stories, objectives, events and news, through the existing native API | Find the script load path and registration |
+| Add or replace Lua (§7.3) | Stories, objectives, events, news, budgets, offers, morale, through 394 natives | Load path and registration found (2026-12-07); the wrapper is unwritten |
 | Change database rows in memory | Squads, budgets, calendar, career state | Locate the in-memory database API |
 | Edit saves outside the game | Career state | Confirm the career container and the unknown 16 bytes |
 | Hook the engine DLL | Scheduling, standings, advancement, sim | Plain on disk, loaded as a plug-in; exports are only init and deinit |
@@ -226,7 +247,18 @@ No game file would need editing in any of these.
 
 **Testing aid.** The soak-test ini names `SKIP_BOOTFLOW`, `CAREERMODE_SOAK_AUTOSTART` and `CAREERMODE_SOAK_TIMEOUT`, and `cmsettings.ini` has a `[SOAK]` section. Whether the retail build honours them is unknown.
 
-## 11. Online behaviour
+## 11. Awards (established 2026-12-07)
+
+Read from the exe's award classes, `cmsettings.ini` and the English text in `data/loc/locale.big` (decoded with `tools/re/loctext.py`).
+
+- **Player awards:** Team of the Week, Player of the Month, Best Player of the Competition, Best Team of the Competition, Golden Boot, Player of the Year, Club Player of the Year, Best Goalkeeper of the Competition. **Manager awards:** Manager of the Month and Manager of the Season.
+- Award classes in the exe: `TeamOfTheWeekAward`, `PlayerOfTheMonthAward`, `LeaguePlayerOfTheYearAward`, `TeamOfTheCompetitionAward`, `ManagerOfTheMonthAward`, `ManagerOfTheSeasonAward`. Each sends its own news item.
+- **Team of the Week** is 11 players (`[AWARDS]`: 1 GK, LB, RB, LM, RM; 2 CB, CM, ST), stored in `career_teamofweek` (player, match rating, weeks won 0..5, month).
+- Award history is in `career_playerawards` (team, type 0..30, season, player, count, competition object) and `career_managerawards`. How the type numbers map to the award names is not established.
+- The text has a "Team of the Year Award", and a Player Career objective asks to "Get on the Team of the Year". No Team of the Year class exists, though. *Inferred:* it is the league's Team of the Competition.
+- `MIN_NUMBER_GAMES_RATING = 15`: awards decided by the best match rating need 15 games (Team of the Week excepted). The `USER_*` keys can force the user's figures, a testing aid.
+
+## 12. Online behaviour
 
 - The server logs examined contain no career-specific request. There is no sign that a career has been played against the local server.
 - The store catalogue lists the Creation Centre "Career Mode Pack" (entitlement tag `CCCAREERMODE`), which gates Creation Centre teams and leagues in career.
@@ -234,10 +266,43 @@ No game file would need editing in any of these.
 - Other names: a career leaderboard update, leaderboard data, an "EA SPORTS Football Club hub closed" message and a career telemetry manager.
 - The local server answers the general EA SPORTS Football Club calls (`server/blaze/src/easw.rs`, `re_notes/easfc.md`); nothing there is specific to career.
 
-## 12. Open questions
+## 13. Open questions
 
 1. Which groups a real career save holds, and the meaning of header bytes `0x18`-`0x27`.
 2. Whether a player-manager career is reachable.
-3. The file-open path for ini, compdata and Lua, and whether loose files are honoured.
+3. Whether loose files are honoured (§9), and compdata's load path. The Lua and ini paths are found (§7.1, §9).
 4. How `CareerStats` travels, and what online calls a live career session makes (needs one played session with the server logging).
 5. Whether the debug menus or soak switches work in retail.
+6. Where the career reads a player's attributes for a match, and whether a temporary change there (FUCM special cards, §14) can be made and undone without the save keeping it. Likewise where team chemistry enters the match.
+7. The in-memory database API: how the career reads and writes table rows (`players`, `career_teamofweek`, `career_playerawards`) at run time.
+8. Whether FUT's card and pack-opening screens, which live in the FUT module (`CardsDLLzf.dll`) and its Apt screens, can be shown from inside a career (FUCM's card reveals, §14).
+
+## 14. FUCM: FIFA Ultimate Career Mode (design, 2026-12-07)
+
+FUCM is this project's planned hybrid of Ultimate Team and Career Mode. These are the owner's design decisions so far; nothing is built yet.
+
+- **Squad and transfers.** A career starts with a real club's squad. Players come only from the career's own transfers, loans, contracts and youth academy: no packs and no coins. Every player is shown as a UT-style card in the lineup.
+- **Base cards** grow through FIFA 13's own development (§5.5) and through training: a weekly drill plan, plus playable drills for a bigger gain.
+- **Special cards** are temporary cards that work like UT in-forms: a card with boosted attributes, whose overall is always worked out from the active attributes. The base card keeps developing underneath, so a +1 or +2 while a special card is active shows in the next one.
+  - **In-form:** the career's own Team of the Week (§11) gives an in-form for the next matchweek.
+  - **TOTS:** the league's Best Team of the Competition at season end.
+  - **TOTY:** FUCM picks its own each January from the calendar year's match ratings across all leagues, best eleven by position. Players with fewer than 5 matches do not count; the more matches a player has, the more likely he is to place well.
+  - **Player of the Month** (§11) and **Record Breaker** (records FUCM tracks itself) also give special cards.
+  - Every special card (up to five, below) also leaves a **permanent rise** in the base card's attributes, and these add up: a player who earns five special cards ends up fairly better overall, not only while each card is active. Each special card permanently raises **up to five attributes**, by at most 15% for a low-rated player and at least 5% for one rated 90 or more. Each attribute's rise is also scaled by how strong that attribute is in matches, so the strongest (pace, for example) rise least. Permanent rises stack from **at most five special cards** per player. Later special cards still give their temporary boost, but no further permanent rise. All of this comes on top of the game's own development (§5.5), which keeps working as it does now. The percentage is of the attribute's current value: 60 finishing on a low-rated player rises by 9. The attributes are a mix of the position's key attributes, those behind the award and the player's best, and now and then his weakest key attributes.
+  - The temporary boost changes **only** match attributes and the card's look, never wages, market value or transfer valuations. Those follow the base card, so the permanent rises do raise them over time.
+  - **Temporary boosts**, smaller than FUT 13's: in-form +2 to +4, Player of the Month +3 to +4, TOTS +4 to +6, TOTY +5 to +7, Record Breaker +3 to +5. As in FIFA, every new special card is rated at least one higher than the player's previous one.
+  - **How long they last:** in-form one matchweek; TOTS and TOTY four matchweeks each; Player of the Month and Record Breaker the whole of the next calendar month.
+  - **Record Breaker** comes from club records and league records.
+- **Chemistry** starts like UT's (links by league, club, nation and position) and grows the more players play together: two players with no link reach a full link after about 20 matches side by side. A link built this way fades three times slower than it grew once the two stop playing together, counted in gameweeks apart: for the first 30 it only trickles away, then over the next 30 it falls quickly, to no link at 60. As in UT, chemistry changes match attributes, raising them when it is good and lowering them when it is bad, but over a slightly narrower range than UT's, so it is neither as harsh nor as generous. The range is not yet set; FUT 13's own chemistry effect is to be measured first. A player who came from another club links through a former team-mate or a compatriot, or through matches played beside his neighbours.
+- **Who it applies to.** Every player in the world, CPU clubs included, earns special cards, permanent rises and chemistry the same way. FUCM covers both Manager Career and Player Career, where the user's pro earns them too.
+- **Potential.** Each special card within the five-card cap also raises potential, so a breakout youngster can pass his original ceiling. The rise depends on the card (in-form and Player of the Month +1, Record Breaker and TOTS +2, TOTY +3) and, like the attribute rises, is larger for low-rated players and smaller for those rated 90 or more. The exact scaling is not set.
+- **Card look** as in FUT 13: colour by overall (gold 75 and up, silver 65 to 74, bronze below), and rare where the game's own FUT card database marks the player rare. Players missing from it (new, regenerated and youth players) are non-rare.
+- **Chemistry and position.** Playing a player out of position lowers his chemistry, as in UT.
+- **Training limits:** fatigue before the next match, a cap per week and per season, age and potential (young high-potential players gain most), and coach quality. Career has no coaching staff, so FUCM adds coaches using FUT 13's staff cards (head coach, fitness coach, goalkeeper coach, physio and so on). Clubs hire them from a staff list with the club budget and pay them wages; better staff cost more.
+- **Transfers.** A player keeps everything when he moves: permanent rises, his special-card count, potential rises and records. His links start again at the new club under UT's rules.
+- **Reveals.** Every new player (signings, youth promotions) and every special card variant is shown through FUT 13's pack-opening animation, card by card. The new card then automatically replaces the player's existing card in the squad.
+- **Youth** is to be reworked. A youth player's reveal shows his potential card, rated at his potential rather than his current youth rating, and the card says so. Potential is given as a range that narrows as he develops, like a scouting report. How the card shows a range is not decided.
+- **Starting it.** FUCM has its own menu item beside Career and Ultimate Team; ordinary careers are unchanged.
+- Not part of FUCM: a Football Manager style front end that hands matches to FIFA. That is a separate, later idea.
+
+**Seams, as far as known.** Award winners are in `career_teamofweek` and `career_playerawards` (§11), and FUCM's own Lua can call the career natives (§7.3). No award event for scripts has been found yet (the script events are the `ScriptManager::EM_*` list: days and months passing, matches, injuries, form, transfers). Applying a boost needs §13 question 6: no Lua native writes attributes. Cards in the lineup need the squad screens (§1), which take their data from native code.
