@@ -124,11 +124,11 @@ fn entry(
     (starting_bid, current_bid, buy_now): (i64, i64, i64),
     expires: i64,
     watched: bool,
-    seller: &str,
+    (seller, established): (&str, u64),
 ) -> String {
     let state = state.map(|s| format!("\"tradeState\":\"{s}\",")).unwrap_or_default();
     format!(
-        "{{\"tradeId\":{trade_id},\"itemData\":{item},{state}\"buyNowPrice\":{buy_now},\"currentBid\":{current_bid},\"offers\":0,\"watched\":{watched},\"bidState\":\"{bid_state}\",\"startingBid\":{starting_bid},\"expires\":{expires},\"sellerName\":\"{seller}\",\"sellerEstablished\":1348790400}}"
+        "{{\"tradeId\":{trade_id},\"itemData\":{item},{state}\"buyNowPrice\":{buy_now},\"currentBid\":{current_bid},\"offers\":0,\"watched\":{watched},\"bidState\":\"{bid_state}\",\"startingBid\":{starting_bid},\"expires\":{expires},\"sellerName\":\"{seller}\",\"sellerEstablished\":{established}}}"
     )
 }
 
@@ -233,7 +233,7 @@ impl Club {
         let expires = if over { -1 } else { (l.ends - now) as i64 };
         let prices = (l.starting_bid, current, l.buy_now);
         let watched = watch.is_some_and(|w| w.state != COLLECTED);
-        Some(entry(l.trade_id, &item, Some(state), bid_state, prices, expires, watched, l.seller))
+        Some(entry(l.trade_id, &item, Some(state), bid_state, prices, expires, watched, (&l.seller.name, l.seller.established)))
     }
 
     fn sale_entry(&self, db: &CardDb, sale: &Sale, now: u64) -> Option<String> {
@@ -255,7 +255,7 @@ impl Club {
         let shown = if state == Some("active") { "forSale" } else { "free" };
         let item = self.any_item(db, sale.item, sale.card, shown, sale.listed, sale.sold);
         let prices = (sale.starting_bid, current, sale.buy_now);
-        Some(entry(sale.trade_id, &item, state, "none", prices, expires, false, &self.name))
+        Some(entry(sale.trade_id, &item, state, "none", prices, expires, false, (&self.name, self.established)))
     }
 
     fn auctions(&self, entries: Vec<String>, total: usize) -> Option<Reply> {

@@ -32,6 +32,7 @@ mod matches;
 mod packet;
 mod paths;
 mod seasons;
+mod sellers;
 mod settings;
 mod shop;
 mod store;

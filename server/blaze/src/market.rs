@@ -2,22 +2,18 @@
 //!
 //! Nothing here is stored: a listing is worked out from the clock, so the
 //! market is always full and a trade id alone says which card it is, what it
-//! costs and when it ends. Prices, bidding and seller names are this project's
-//! own (EA never published a price model). Later, bot managers with their own
-//! coins and cards can replace this (known_issues #10).
+//! costs and when it ends. Prices and bidding are this project's own (EA
+//! never published a price model); the selling clubs are in `sellers.rs`.
+//! Later, bot managers with their own coins and cards can replace this
+//! (known_issues #10).
 
 use crate::cards::{training, CardDb, Player, Training};
+use crate::sellers::Seller;
 
 /// How long every generated auction runs.
 const WINDOW: u64 = crate::learn::WINDOW;
 /// Ids from here are generated listings; the club's own are small numbers.
 pub const FIRST_MARKET_ID: i64 = 1 << 30;
-
-const SELLERS: [&str; 24] = [
-    "Rovers FC", "Athletic 09", "Dynamo XI", "The Reds", "Park Lane", "Kop End", "Samba Stars", "Tiki Taka",
-    "North Bank", "Calcio Club", "Old Boys", "Counter FC", "Galacticos", "Sunday Side", "Route One", "False Nine",
-    "Catenaccio", "Wing Play", "Total FC", "Super Subs", "Clean Sheet", "Top Bins", "Park The Bus", "Golden Boot",
-];
 
 #[derive(Debug, Clone)]
 pub struct Listing {
@@ -28,14 +24,14 @@ pub struct Listing {
     pub buy_now: i64,
     /// Unix time the auction ends.
     pub ends: u64,
-    pub seller: &'static str,
+    pub seller: Seller,
     /// What other buyers will bid up to. A bid of at least this holds.
     pub ceiling: i64,
     /// Seeds the other buyers' behaviour.
     seed: u64,
 }
 
-fn mix(mut x: u64) -> u64 {
+pub fn mix(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -265,7 +261,7 @@ fn listing(card: i64, value: i64, low: u64, copy: u64, window: u64) -> Listing {
         starting_bid,
         buy_now,
         ends: offset(card, copy) + (window + 1) * WINDOW,
-        seller: SELLERS[(seed >> 24) as usize % SELLERS.len()],
+        seller: crate::sellers::pick(seed >> 24, window * WINDOW),
         ceiling: ceiling.max(starting_bid),
         seed,
     }
