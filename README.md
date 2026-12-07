@@ -106,10 +106,18 @@ reads.
 
 ### Special cards (optional)
 
-The server adds special versions of players from `%APPDATA%\FUT13Enhanced\data\specials.txt`,
-which is yours and is not part of this repository.
-`python -I tools/import_specials.py <spreadsheet.zip>` builds it from a card
-spreadsheet you supply.
+The server adds special versions of players (in-forms, TOTW, TOTY and so on)
+from `%APPDATA%\FUT13Enhanced\data\specials.txt`.
+
+**FUT13Enhanced does not provide this card data.** It is not in this repository
+and never will be. You get it yourself, from an archive of FUT 13 card data or
+from your own game, and the file stays yours. Without it the game runs
+normally with ordinary cards only.
+
+`python -I tools/import_specials.py <spreadsheet.zip>` builds the file from a
+FUT 13 card spreadsheet you supply. The archive must hold
+`Players/Players/Fifa13.csv` and `GKs/GKs/FifA13gk.csv` (name, rating,
+position, card type, nation, the six card numbers).
 
 ## How it works
 
