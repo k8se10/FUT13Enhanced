@@ -153,7 +153,11 @@ fifa13.exe
 
 - Finish and confirm the single-player Ultimate Team modes
 - Package releases, so nobody has to build the DLL
-- Bot players that take part in the transfer market on the same terms as you
+- Bot players that keep the transfer market alive. Each bot has its own club,
+  plays matches with the game's AI in control and earns coins by the same
+  reward rules. It gets its cards only the normal way and follows the same
+  market rules (prices, tax, auction durations, never bidding more than it has).
+  Unlike you, a bot never gets anything free: it pays coins for every pack.
 - A mod platform on top of FIFA 13
 - **FUCM (FIFA Ultimate Career Mode)**: a hybrid of Ultimate Team and Career
   Mode, with its own menu entry beside Career. Nothing is built yet.
