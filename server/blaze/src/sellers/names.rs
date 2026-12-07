@@ -2,14 +2,14 @@
 //!
 //! Each language has its own football slang, made-up towns, club prefixes and
 //! suffixes, nicknames in its own word order (adjective first or last, with
-//! the article), "so-and-so's team" and numbered names. Everything is plain
-//! ASCII, spelt the way players type without accents (Leoes, Rot-Weiss),
-//! until a live test shows the game draws accented letters in a seller's
-//! name. No name copies a real club: the towns are invented.
+//! the article), "so-and-so's team" and numbered names, spelt with each
+//! language's own letters (ñ, ç, ß, ö, ş, ł...), as FUT players' own club names
+//! were. Russian and the others are in Latin letters. No name copies a real
+//! club: the towns are invented.
 
 use crate::market::mix;
 
-/// The longest name made (FUT's own club names were short).
+/// The longest name made, in letters (FUT's own club names were short).
 pub const LONGEST: usize = 20;
 
 struct Lang {
@@ -116,57 +116,60 @@ const ENGLISH: Lang = Lang {
 const SPANISH: Lang = Lang {
     weight: 12,
     whole: &[
-        "Los Galacticos", "La Remontada", "Golazo FC", "La Pausa", "El Bunker", "Los Cracks", "La Garra",
-        "Los Pibes", "La Cantera", "El Clasico", "Contragolpe", "La Volea", "El Pelotazo", "Los Invencibles",
+        "El Caño", "La Peña", "Los Cañoneros", "El Golazo Del Año",
+        "Los Galácticos", "La Remontada", "Golazo FC", "La Pausa", "El Bunker", "Los Cracks", "La Garra",
+        "Los Pibes", "La Cantera", "El Clásico", "Contragolpe", "La Volea", "El Pelotazo", "Los Invencibles",
         "Los Canteranos", "La Rabona", "El Toque", "La Gambeta", "Chilena FC", "La Vaselina", "El Taconazo",
-        "Los Fenomenos", "La Pizarra", "El Banquillo", "Tiki Taka CF", "Juego Bonito", "La Pachanga",
-        "El Potrero", "Futbol Total", "Los Suplentes", "El Descuento", "La Prorroga", "Los Veteranos",
-        "Garra Charrua", "El Area Chica", "La Escuadra", "Los Goleadores", "El Enganche", "Los Carrileros",
-        "Fuera De Juego", "Tarjeta Roja", "El Mister", "La Hinchada", "La Barra", "El Murcielago",
+        "Los Fenómenos", "La Pizarra", "El Banquillo", "Tiki Taka CF", "Juego Bonito", "La Pachanga",
+        "El Potrero", "Fútbol Total", "Los Suplentes", "El Descuento", "La Prórroga", "Los Veteranos",
+        "Garra Charrúa", "El Área Chica", "La Escuadra", "Los Goleadores", "El Enganche", "Los Carrileros",
+        "Fuera de Juego", "Tarjeta Roja", "El Mister", "La Hinchada", "La Barra", "El Murciélago",
     ],
     places: &[
+        "Cañada Honda", "Peñarroja", "Montaña Clara", "Logroñal",
         "Villaverde", "Montealto", "San Bernardo", "Puerto Claro", "Valdemar", "Torreblanca", "Castillejo",
         "Riosol", "Alcantar", "Santa Rosa", "Villamar", "Fuentenueva", "Pradera", "Aguaviva", "Monteluz",
-        "Sierra Alta", "Valleoscuro", "Campoalegre", "Lomaverde", "Rincon", "Arroyo Seco", "Playa Honda",
-        "San Telmo Sur", "Las Palmeras", "Robledo", "Miralrio", "Torrecampo", "Cerro Azul", "Barranco",
+        "Sierra Alta", "Valleoscuro", "Campoalegre", "Lomaverde", "Rincón", "Arroyo Seco", "Playa Honda",
+        "San Telmo Sur", "Las Palmeras", "Robledo", "Miralrío", "Torrecampo", "Cerro Azul", "Barranco",
         "Vegaclara", "El Mirador", "Puertollano Sur", "Villafria", "Laguna Real", "Castronuevo",
     ],
-    before: &["CD", "CF", "UD", "SD", "Real", "Atletico", "Deportivo", "Racing", "Union", "Club", "Sporting", "Juventud"],
-    after: &["CF", "FC", "Club", "Juniors", "Unido", "Atletico", "City", "Deportivo"],
+    before: &["CD", "CF", "UD", "SD", "Real", "Atlético", "Deportivo", "Racing", "Unión", "Club", "Sporting", "Juventud"],
+    after: &["CF", "FC", "Club", "Juniors", "Unido", "Atlético", "City", "Deportivo"],
     adjs: &["Rojos", "Negros", "Blancos", "Dorados", "Bravos", "Salvajes", "Valientes", "Azules", "Verdes", "Locos", "Feroces", "Indomables", "Plateados", "Oscuros"],
-    nouns: &["Lobos", "Leones", "Toros", "Halcones", "Tigres", "Piratas", "Guerreros", "Diablos", "Dragones", "Aguilas", "Gallos", "Reyes", "Gigantes", "Caballeros", "Pumas", "Jaguares", "Tiburones", "Cuervos", "Zorros", "Osos"],
+    nouns: &["Lobos", "Leones", "Toros", "Halcones", "Tigres", "Piratas", "Guerreros", "Diablos", "Dragones", "Águilas", "Gallos", "Reyes", "Gigantes", "Caballeros", "Pumas", "Jaguares", "Tiburones", "Cuervos", "Zorros", "Osos"],
     noun_first: true,
     article: "Los",
     of_town: "{n} de {t}",
     team_of: "{c} de {p}",
-    people: &["Pablo", "Diego", "Carlos", "Luis", "Jose", "Javi", "Dani", "Sergio", "Alvaro", "Raul", "Nacho", "Pepe", "Santi", "Rodri", "Mateo", "Lucas", "Hugo", "Iker", "Fede", "Juanma"],
-    crews: &["Los Chicos", "La Banda", "El Equipo", "Los Amigos", "La Pena", "Los Cracks"],
+    people: &["Pablo", "Diego", "Carlos", "Luis", "José", "Javi", "Dani", "Sergio", "Álvaro", "Raúl", "Nacho", "Pepe", "Santi", "Rodri", "Mateo", "Lucas", "Hugo", "Iker", "Fede", "Juanma"],
+    crews: &["Los Chicos", "La Banda", "El Equipo", "Los Amigos", "La Peña", "Los Cracks"],
 };
 
 const PORTUGUESE: Lang = Lang {
     weight: 9,
     whole: &[
-        "Joga Bonito", "Jogo Bonito", "Ginga FC", "Os Craques", "Pedalada", "Chapeu FC", "Os Meninos",
-        "Futebol Arte", "A Pelada", "Os Boleiros", "Varzea FC", "Bicicleta FC", "Os Fominhas", "Drible FC",
-        "Caneta FC", "Lambreta", "Elastico FC", "Os Artilheiros", "Gol De Placa", "A Virada", "Os Reservas",
-        "Futsal FC", "Cobra Criada", "Os Perebas", "Bola Na Rede", "Pe De Obra", "Os Matadores",
-        "Banco De Reservas", "Pelada Da Rua", "Os Moleques", "Bola Murcha", "Tiki Taka EC", "Os Fenomenos",
+        "Golaço FC", "Raça FC", "Os Cascudões", "Tabelinha FC",
+        "Joga Bonito", "Jogo Bonito", "Ginga FC", "Os Craques", "Pedalada", "Chapéu FC", "Os Meninos",
+        "Futebol Arte", "A Pelada", "Os Boleiros", "Várzea FC", "Bicicleta FC", "Os Fominhas", "Drible FC",
+        "Caneta FC", "Lambreta", "Elastico FC", "Os Artilheiros", "Gol de Placa", "A Virada", "Os Reservas",
+        "Futsal FC", "Cobra Criada", "Os Perebas", "Bola na Rede", "Pé de Obra", "Os Matadores",
+        "Banco de Reservas", "Pelada da Rua", "Os Moleques", "Bola Murcha", "Tiki Taka EC", "Os Fenômenos",
     ],
     places: &[
-        "Vila Nova", "Porto Alto", "Sao Bento", "Rio Claro", "Boa Vista Sul", "Santa Luzia", "Campo Verde",
+        "Vila Nova", "Porto Alto", "São Bento", "Rio Claro", "Boa Vista Sul", "Santa Luzia", "Campo Verde",
         "Alto Alegre", "Pedra Branca", "Lagoa Azul", "Serra Negra", "Vale Verde", "Monte Belo", "Ribeira",
-        "Agua Branca", "Pinhal", "Praia Grande", "Bela Vista", "Nova Esperanca", "Ponte Velha", "Santo Amaro",
+        "Água Branca", "Pinhal", "Praia Grande", "Bela Vista", "Nova Esperança", "Ponte Velha", "Santo Amaro",
         "Barra Alta", "Morro Azul", "Vila Rica", "Cruzeiro Sul", "Rio Fundo", "Arraial", "Campinas Sul",
     ],
-    before: &["SC", "CD", "EC", "Sporting", "Uniao", "Academica", "Desportivo", "Clube", "Atletico", "Gremio", "Associacao", "Esporte"],
-    after: &["FC", "EC", "SC", "Futebol", "Clube", "Juniores", "Atletico", "Esporte"],
+    before: &["SC", "CD", "EC", "Sporting", "União", "Acadêmica", "Desportivo", "Clube", "Atlético", "Grêmio", "Associação", "Esporte"],
+    after: &["FC", "EC", "SC", "Futebol", "Clube", "Juniores", "Atlético", "Esporte"],
     adjs: &["Vermelhos", "Negros", "Brancos", "Dourados", "Bravos", "Selvagens", "Azuis", "Verdes", "Loucos", "Ferozes", "Valentes"],
-    nouns: &["Lobos", "Tigres", "Touros", "Guerreiros", "Piratas", "Reis", "Gigantes", "Diabos", "Galos", "Jacares", "Tubaroes", "Corvos", "Ursos", "Cavaleiros", "Gavioes"],
+    nouns: &["Leões", "Falcões", "Dragões", "Lobos", "Tigres", "Touros", "Guerreiros", "Piratas", "Reis", "Gigantes", "Diabos", "Galos", "Jacarés", "Tubarões", "Corvos", "Ursos", "Cavaleiros", "Gaviões"],
     noun_first: true,
     article: "Os",
     of_town: "{n} de {t}",
     team_of: "{c} do {p}",
-    people: &["Bruno", "Tiago", "Rui", "Joao", "Pedro", "Andre", "Diogo", "Rafa", "Gui", "Lucas", "Thiago", "Neto", "Caio", "Igor", "Vitor", "Duda"],
+    people: &["Bruno", "Tiago", "Rui", "João", "Pedro", "André", "Diogo", "Rafa", "Gui", "Lucas", "Thiago", "Neto", "Caio", "Igor", "Vitor", "Duda"],
     crews: &["A Turma", "Os Meninos", "O Time", "A Galera", "Os Parceiros", "O Bonde"],
 };
 
@@ -176,10 +179,11 @@ const ITALIAN: Lang = Lang {
         "Il Trequartista", "La Bomba", "I Fenomeni", "La Grinta", "Il Muro", "Contropiede", "Il Fantasista",
         "Zona Mista", "La Rovesciata", "Il Bomber", "La Panchina", "I Mister", "Calcetto FC", "Il Regista",
         "Fuorigioco", "Cartellino Rosso", "La Curva", "Gli Ultras", "Il Cucchiaio", "Tiki Calcio", "Il Libero",
-        "La Sforbiciata", "Il Pallonetto", "Gol Al Volo", "I Bidoni", "La Riserva", "Il Derby", "Lo Scudetto",
+        "La Sforbiciata", "Il Pallonetto", "Gol al Volo", "I Bidoni", "La Riserva", "Il Derby", "Lo Scudetto",
         "Il Mercato", "La Melina", "Il Golazo", "I Panchinari", "Calcio Totale", "La Zona", "Il Tunnel",
     ],
     places: &[
+        "Città Alta", "Sant'Elia Nuova", "Pontevecchio",
         "Monteverde", "Villanova", "Castelnuovo", "Rocca Alta", "Pietrasanta Sud", "Borgo Fiume", "Valfredda",
         "Sanmarco", "Torrebella", "Colleverde", "Fontanella", "Porto Chiaro", "Campobello", "Roccalta",
         "Montefosco", "Castelfranco Sud", "Lagoscuro", "Valbruna", "Pratofiorito", "Serravalle Nord",
@@ -200,50 +204,51 @@ const ITALIAN: Lang = Lang {
 const FRENCH: Lang = Lang {
     weight: 9,
     whole: &[
-        "Les Bleuets", "Le Contre", "La Lucarne", "Les Crampons", "Le Petit Pont", "La Remontee", "Les Cadors",
+        "Les Bleuets", "Le Contre", "La Lucarne", "Les Crampons", "Le Petit Pont", "La Remontée", "Les Cadors",
         "Les Copains", "Le Coup Franc", "La Talonnade", "Le Mur", "Les Titis", "La Panenka", "Le Grand Pont",
-        "Les Remplacants", "La Reprise", "Le Hors Jeu", "Carton Rouge", "Les Ultras", "La Feinte",
-        "Le Coup Du Sombrero", "Les Gones", "Les Minots", "La Frappe", "Le Doubles", "La Volee", "Les Pros",
+        "Les Remplaçants", "La Reprise", "Le Hors-Jeu", "Carton Rouge", "Les Ultras", "La Feinte",
+        "Le Coup du Sombrero", "Les Gones", "Les Minots", "La Frappe", "Le Doublé", "La Volée", "Les Pros",
         "Foot Total", "Le Banc", "Les Mercenaires", "La Talonnette", "Les Seniors", "La Surface",
     ],
     places: &[
         "Saint Roch", "Valmont", "Beaulieu", "Montclair", "Rochefort Sud", "Clairval", "Bellerive", "Fontaine",
         "Mirabeau", "Villeneuve Sud", "Champlain", "Roquebrune", "Belcastel", "Pont Neuf", "Hautecour",
-        "Bois Joli", "Morteau Sud", "Lac Vert", "Vallon", "Saint Clair", "Montagnac", "Riviere Noire",
-        "Chateaublanc", "Beaumont Sud", "Plaine Haute",
+        "Bois Joli", "Morteau Sud", "Lac Vert", "Vallon", "Saint Clair", "Montagnac", "Rivière Noire",
+        "Châteaublanc", "Beaumont Sud", "Plaine Haute",
     ],
-    before: &["FC", "AS", "SC", "Olympique", "Stade", "Racing", "US", "AJ", "RC", "Etoile", "Union", "Entente", "Sporting", "Athletic"],
-    after: &["FC", "Athletic", "Sports", "Foot", "Olympique", "United", "Club", "Academie"],
-    adjs: &["Noirs", "Rouges", "Blancs", "Bleus", "Verts", "Sauvages", "Fous", "Braves", "Gris", "Terribles", "Fiers", "Volants"],
+    before: &["FC", "AS", "SC", "Olympique", "Stade", "Racing", "US", "AJ", "RC", "Étoile", "Union", "Entente", "Sporting", "Athletic"],
+    after: &["FC", "Athletic", "Sports", "Foot", "Olympique", "United", "Club", "Académie"],
+    adjs: &["Dorés", "Enragés", "Noirs", "Rouges", "Blancs", "Bleus", "Verts", "Sauvages", "Fous", "Braves", "Gris", "Terribles", "Fiers", "Volants"],
     nouns: &["Loups", "Lions", "Aigles", "Taureaux", "Corsaires", "Guerriers", "Faucons", "Dragons", "Pirates", "Chevaliers", "Renards", "Ours", "Requins", "Corbeaux", "Diables", "Tigres", "Coqs"],
     noun_first: true,
     article: "Les",
     of_town: "{n} de {t}",
     team_of: "{c} de {p}",
-    people: &["Pierre", "Yann", "Theo", "Hugo", "Lucas", "Nico", "Max", "Antoine", "Julien", "Kevin", "Bastien", "Mehdi", "Karim", "Moussa", "Seb", "Fabien"],
-    crews: &["Les Potes", "La Bande", "Les Gars", "L'Equipe", "Les Copains", "La Team"],
+    people: &["Pierre", "Yann", "Théo", "Hugo", "Lucas", "Nico", "Max", "Antoine", "Julien", "Kevin", "Bastien", "Mehdi", "Karim", "Moussa", "Seb", "Fabien"],
+    crews: &["Les Potes", "La Bande", "Les Gars", "L'Équipe", "Les Copains", "La Team"],
 };
 
 const GERMAN: Lang = Lang {
     weight: 9,
     whole: &[
+        "Torjäger", "Die Bolzplatzhelden", "Fußballzauber", "Die Rasenmäher",
         "Die Elf", "Kampfgeist", "Bolzplatz FC", "Flutlicht", "Gegenpressing", "Abseitsfalle", "Kopfball FC",
         "Die Knipser", "Die Ultras", "Kreisliga", "Sonntagself", "Die Kicker", "Doppelpass", "Steilpass",
-        "Strafraum", "Ehrenrunde", "Die Ersatzbank", "Tor Des Monats", "Abstiegskampf", "Aufsteiger",
-        "Pokalhelden", "Die Altherren", "Fussballgott", "Kampfschwein", "Blutgraetsche", "Die Bolzer",
-        "Freistoss FC", "Elfmeter", "Nachspielzeit", "Viererkette", "Die Wadenbeisser", "Torfabrik",
-        "Die Bankdruecker", "Ballzauber", "Der Kaiser XI",
+        "Strafraum", "Ehrenrunde", "Die Ersatzbank", "Tor des Monats", "Abstiegskampf", "Aufsteiger",
+        "Pokalhelden", "Die Altherren", "Fußballgott", "Kampfschwein", "Blutgrätsche", "Die Bolzer",
+        "Freistoß FC", "Elfmeter", "Nachspielzeit", "Viererkette", "Die Wadenbeißer", "Torfabrik",
+        "Die Bankdrücker", "Ballzauber", "Der Kaiser XI",
     ],
     places: &[
         "Nordheim", "Waldberg", "Rosenthal", "Lindau", "Bergfeld", "Heidenau", "Steinbach", "Tannenhof",
         "Eichwald", "Felsheim", "Sonnenberg", "Hohenstein", "Kirchdorf", "Wiesental", "Altenburg",
-        "Lichtenau", "Mittelberg", "Ostheim", "Rotenfels", "Schwarzbach", "Unterwald", "Weissenstein",
+        "Lichtenau", "Mittelberg", "Ostheim", "Rotenfels", "Schwarzbach", "Unterwald", "Weißenstein",
         "Grafenau", "Birkenfeld", "Falkenberg",
     ],
-    before: &["FC", "SV", "VfB", "VfL", "TSV", "SpVgg", "Eintracht", "Borussia", "Fortuna", "Union", "Rot-Weiss", "Blau-Weiss", "Alemannia", "Viktoria", "Preussen", "Germania", "SC", "TuS"],
+    before: &["FC", "SV", "VfB", "VfL", "TSV", "SpVgg", "Eintracht", "Borussia", "Fortuna", "Union", "Rot-Weiß", "Blau-Weiß", "Alemannia", "Viktoria", "Preußen", "Germania", "SC", "TuS"],
     after: &["04", "05", "09", "1860", "1899", "FC", "United", "Kickers", "Amateure", "II"],
-    adjs: &["Rote", "Schwarze", "Weisse", "Goldene", "Wilde", "Blaue", "Starke", "Tapfere", "Junge", "Alte", "Eiserne", "Stolze", "Dunkle", "Grosse", "Schnelle"],
-    nouns: &["Adler", "Falken", "Tiger", "Bullen", "Raben", "Haie", "Drachen", "Piraten", "Ritter", "Wikinger", "Panther", "Stiere", "Hirsche", "Greifen", "Titanen", "Rebellen", "Teufel", "Kobras", "Krieger"],
+    adjs: &["Grüne", "Kühne", "Mächtige", "Rote", "Schwarze", "Weiße", "Goldene", "Wilde", "Blaue", "Starke", "Tapfere", "Junge", "Alte", "Eiserne", "Stolze", "Dunkle", "Große", "Schnelle"],
+    nouns: &["Löwen", "Bären", "Wölfe", "Füchse", "Adler", "Falken", "Tiger", "Bullen", "Raben", "Haie", "Drachen", "Piraten", "Ritter", "Wikinger", "Panther", "Stiere", "Hirsche", "Greifen", "Titanen", "Rebellen", "Teufel", "Kobras", "Krieger"],
     noun_first: false,
     // "Die" would need the weak ending (Die Roten Adler).
     article: "",
@@ -276,48 +281,48 @@ const DUTCH: Lang = Lang {
 const TURKISH: Lang = Lang {
     weight: 4,
     whole: &[
-        "Gol Makinesi", "Ruzgar FC", "Firtina Spor", "Yildizlar", "Kartal Yuvasi", "Aslan Pencesi",
-        "Mahalle Spor", "Hali Saha FC", "Tiki Taka Spor", "Kaleci Yok", "Ofsayt FC", "Rovesata Spor",
-        "Gol Krallari", "Yedekler FC", "Tribun Spor",
+        "Gol Makinesi", "Rüzgar FC", "Fırtına Spor", "Yıldızlar", "Kartal Yuvası", "Aslan Pençesi",
+        "Mahalle Spor", "Halı Saha FC", "Tiki Taka Spor", "Kaleci Yok", "Ofsayt FC", "Rovesata Spor",
+        "Gol Kralları", "Yedekler FC", "Tribün Spor",
     ],
-    places: &["Karadere", "Yesilkoy", "Akcay", "Denizli Yeni", "Kocatepe", "Sarikaya", "Gokova", "Bayirli", "Kuzeykent", "Altintepe", "Ciftlik", "Yenikoy"],
+    places: &["Karadere", "Yeşilköy", "Akçay", "Denizli Yeni", "Kocatepe", "Sarıkaya", "Gökova", "Bayırlı", "Kuzeykent", "Altintepe", "Çiftlik", "Yeniköy"],
     before: &["FK"],
-    after: &["-spor", " Spor", " SK", " Gucu", " Idman Yurdu", " Belediye"],
-    adjs: &["Kara", "Kirmizi", "Sari", "Beyaz", "Mavi", "Yesil", "Altin", "Deli", "Cesur", "Firtina"],
-    nouns: &["Kartallar", "Aslanlar", "Kurtlar", "Kaplanlar", "Sahinler", "Bogalar", "Ejderler", "Korsanlar", "Simsekler"],
+    after: &["-spor", " Spor", " SK", " Gücü", " İdman Yurdu", " Belediye"],
+    adjs: &["Kara", "Kırmızı", "Sarı", "Beyaz", "Mavi", "Yeşil", "Altın", "Deli", "Cesur", "Fırtına"],
+    nouns: &["Kartallar", "Aslanlar", "Kurtlar", "Kaplanlar", "Şahinler", "Boğalar", "Ejderler", "Korsanlar", "Şimşekler"],
     noun_first: false,
     article: "",
     of_town: "{t} {n}",
     team_of: "{p}'nin {c}",
-    people: &["Emre", "Burak", "Mert", "Can", "Arda", "Kerem", "Ozan", "Hakan", "Selim", "Baris"],
-    crews: &["Takimi", "Ekibi", "Cocuklari"],
+    people: &["Emre", "Burak", "Mert", "Can", "Arda", "Kerem", "Ozan", "Hakan", "Selim", "Barış"],
+    crews: &["Takımı", "Ekibi", "Çocukları"],
 };
 
 const POLISH: Lang = Lang {
     weight: 3,
-    whole: &["Druzyna Marzen", "Podworko FC", "Gol Gol Gol", "Orlik FC", "Wielka Gra", "Kopacze", "Rezerwa FC", "Pilkarze", "Spalony FC", "Karny FC", "Niedzielna Liga"],
-    places: &["Zielonka", "Brzozowo", "Lesna Gora", "Kamionka", "Debowiec", "Grabowo", "Sosnowka", "Jeziorany Nowe", "Wierzbica", "Borowiec"],
-    before: &["KS", "MKS", "GKS", "LKS", "Polonia", "Zryw", "Iskra", "Orzel", "Sparta", "Unia", "Start", "Olimpia"],
+    whole: &["Drużyna Marzeń", "Podwórko FC", "Gol Gol Gol", "Orlik FC", "Wielka Gra", "Kopacze", "Rezerwa FC", "Pilkarze", "Spalony FC", "Karny FC", "Niedzielna Liga"],
+    places: &["Zielonka", "Brzozowo", "Leśna Góra", "Kamionka", "Dębowiec", "Grabowo", "Sosnówka", "Jeziorany Nowe", "Wierzbica", "Borowiec"],
+    before: &["KS", "MKS", "GKS", "LKS", "Polonia", "Zryw", "Iskra", "Orzeł", "Sparta", "Unia", "Start", "Olimpia"],
     after: &["FC", "Team", "United"],
-    adjs: &["Czarne", "Czerwone", "Biale", "Zlote", "Dzikie", "Szybkie", "Dumne", "Zielone"],
-    nouns: &["Wilki", "Orly", "Lwy", "Sokoly", "Byki", "Smoki", "Rekiny", "Tygrysy", "Kruki", "Pantery"],
+    adjs: &["Czarne", "Czerwone", "Białe", "Złote", "Dzikie", "Szybkie", "Dumne", "Zielone"],
+    nouns: &["Wilki", "Orły", "Lwy", "Sokoły", "Byki", "Smoki", "Rekiny", "Tygrysy", "Kruki", "Pantery"],
     noun_first: false,
     article: "",
     // "Wilki z Zielonki" needs the town's case ending.
     of_town: "",
-    team_of: "Druzyna {p}",
-    people: &["Kuby", "Bartka", "Piotrka", "Tomka", "Marka", "Kamila", "Pawla", "Lukasza"],
+    team_of: "Drużyna {p}",
+    people: &["Kuby", "Bartka", "Piotrka", "Tomka", "Marka", "Kamila", "Pawła", "Łukasza"],
     crews: &[""],
 };
 
 const SWEDISH: Lang = Lang {
     weight: 3,
-    whole: &["Bollkallarna", "Lilla Laget", "Gamla Gardet", "Bollklubben", "Sondagsligan", "Frisparken", "Reservlaget", "Korpen FC", "Hornan FC"],
-    places: &["Bergby", "Sjovik", "Lindholm", "Ekdala", "Norrby", "Strandvik", "Granby", "Ostervik", "Hagaby", "Tallbacka"],
+    whole: &["Bollkallarna", "Lilla Laget", "Gamla Gardet", "Bollklubben", "Söndagsligan", "Frisparken", "Reservlaget", "Korpen FC", "Hörnan FC"],
+    places: &["Bergby", "Sjövik", "Lindholm", "Ekdala", "Norrby", "Strandvik", "Granby", "Östervik", "Hagaby", "Tallbacka"],
     before: &["IFK", "IF", "BK", "FF", "IK", "GIF", "Sportklubb"],
     after: &[" IF", " BK", " FF", " IK", " GoIF", " SK", "-s IF", "-s BK"],
-    adjs: &["Svarta", "Roda", "Vita", "Gula", "Vilda", "Gyllene", "Bla", "Modiga"],
-    nouns: &["Vargar", "Lejon", "Ornar", "Tjurar", "Drakar", "Vikingar", "Falkar", "Bjornar", "Korpar"],
+    adjs: &["Svarta", "Röda", "Vita", "Gula", "Vilda", "Gyllene", "Blå", "Modiga"],
+    nouns: &["Vargar", "Lejon", "Örnar", "Tjurar", "Drakar", "Vikingar", "Falkar", "Björnar", "Korpar"],
     noun_first: false,
     article: "",
     of_town: "{t} {n}",
@@ -345,11 +350,12 @@ const RUSSIAN: Lang = Lang {
 const OTHERS: Lang = Lang {
     weight: 4,
     whole: &[
+        "Hvězdy FC", "Sokoły FC", "Ördögök", "Csillagok", "Ølstjerner", "Ísbirnir", "Kartallar FC",
         "Kaze FC", "Raijin", "Sakura XI", "Kitsune FC", "Ryu FC", "Kaminari", "Yuki FC", "Hoshi United",
         "Horangi FC", "Byeol FC", "Al Nujoom", "Al Suqoor", "Al Nisoor", "Al Fursan", "Al Asood", "Al Barq",
         "Nyota FC", "Simba XI", "Tembo FC", "Chui FC", "Aetos FC", "Lykoi FC", "Keravnos", "Astrapi FC",
-        "Orlovi FC", "Vukovi FC", "Sokolovi", "Munja FC", "Hvezda FC", "Blesk FC", "Csillag FC", "Farkasok",
-        "Tahti FC", "Susi FC", "Ulfar FC", "Stormur", "Bintang FC", "Harimau FC", "Garuda XI", "Sao FC",
+        "Orlovi FC", "Vukovi FC", "Sokolovi", "Munja FC", "Hvězda FC", "Blesk FC", "Csillag FC", "Farkasok",
+        "Tähti FC", "Susi FC", "Úlfar FC", "Stormur", "Bintang FC", "Harimau FC", "Garuda XI", "Sao FC",
     ],
     places: &[],
     before: &[],
@@ -374,11 +380,11 @@ pub fn name(n: u64) -> String {
     for attempt in 0..8u64 {
         let h = mix(n ^ attempt << 40 ^ 0x4E414D45);
         let name = made(h);
-        if !name.is_empty() && name.len() <= LONGEST {
+        if !name.is_empty() && name.chars().count() <= LONGEST {
             return name;
         }
     }
-    let short: Vec<&str> = ENGLISH.whole.iter().copied().filter(|w| w.len() <= LONGEST).collect();
+    let short: Vec<&str> = ENGLISH.whole.iter().copied().filter(|w| w.chars().count() <= LONGEST).collect();
     short[(mix(n) % short.len() as u64) as usize].to_string()
 }
 
@@ -442,11 +448,11 @@ mod tests {
         let different: HashSet<&String> = names.iter().collect();
         assert!(different.len() > 15_000, "only {} different names", different.len());
         for n in &different {
-            assert!(!n.is_empty() && n.len() <= LONGEST, "{n:?}");
-            assert!(n.chars().all(|c| c.is_ascii_alphanumeric() || " '-".contains(c)), "{n:?}");
+            assert!(!n.is_empty() && n.chars().count() <= LONGEST, "{n:?}");
+            assert!(n.chars().all(|c| c.is_alphanumeric() || " '-".contains(c)), "{n:?}");
         }
         // Every language's own words turn up.
-        for word in ["Los ", " de ", " di ", "Les ", "Die ", "spor", "Druzyna", " IF", "Dinamo", "Al "] {
+        for word in ["Los ", " de ", " di ", "Les ", "Die ", "spor", "Drużyna", " IF", "Dinamo", "Al ", "ß", "ñ", "ç", "ö", "ş", "ł"] {
             assert!(names.iter().any(|n| n.contains(word)), "no name with {word:?}");
         }
     }
@@ -456,7 +462,7 @@ mod tests {
         for lang in LANGS {
             let lists = [lang.whole, lang.places, lang.before, lang.after, lang.adjs, lang.nouns, lang.people, lang.crews];
             for word in lists.iter().flat_map(|l| l.iter()) {
-                assert!(word.chars().all(|c| c.is_ascii_alphanumeric() || " '-".contains(c)), "{word:?}");
+                assert!(word.chars().all(|c| c.is_alphanumeric() || " '-".contains(c)), "{word:?}");
             }
         }
     }
