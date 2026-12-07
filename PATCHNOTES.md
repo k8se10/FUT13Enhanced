@@ -133,6 +133,7 @@
 20. **Request body and parser walkers.** `tools/re/futbody.py` lists every JSON body the FUT module can send; `futwalk.py` walks a reply parser's nested fields.
 21. **Screen function lister.** `tools/re/futscreens.py` reads the player's own screen files and prints function names only.
 22. **Career and import listers.** `tools/re/careerlua.py` lists the career's native Lua functions from the memory image. `tools/re/loctext.py` decodes the game's own text from `locale.big`, as the loader does. `tools/re/iat.py` names the exe's imports.
+23. **Static index of the game.** `tools/re/staticdb.py` writes a searchable disassembly of the whole game, with every function's calls, callers, strings and constants, to `dumps/static/` (kept out of the repository).
 
 ### Documentation
 1. **No-empty-replies rule.** `CLAUDE.md` §6: every known command gets a fully populated reply, because the client doesn't null-check server data.
@@ -171,3 +172,4 @@
 34. **FUCM design recorded** in `re_notes/career_mode.md` §14: FIFA Ultimate Career Mode, the planned Ultimate Team and Career Mode hybrid (cards in the lineup, temporary special cards from career awards, chemistry that grows with matches played).
 35. **README and known issues updated.** The README lists the newer Ultimate Team features (training, position and formation cards, staff, club items on the market, learned prices) and adds FUCM to the roadmap. FUCM is known issue #14.
 36. **How career reads and writes its database is recorded** (`re_notes/career_mode.md` §3.3): a query layer named FCEData, with SELECT and UPDATE seen, for example the team budget update. FUCM's permanent stat rises could use it.
+37. **Career's in-match attribute modifiers are recorded** (`re_notes/career_mode.md` §5.10): captain, form, press conference and away effects, the 33 attributes they change, the limit on each change, and the match engine's own modifier types, chemistry among them. FUCM's special cards and chemistry are the same kind of change.
