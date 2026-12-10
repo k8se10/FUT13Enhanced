@@ -12,6 +12,10 @@
 
 </div>
 
+> [!NOTE]
+> **Development hiatus: 4 days (ETA about 2026-12-14).** The maintainer is taking a short break from this project, so
+> commits and replies will be quiet until then. Nothing is wrong with the project.
+
 ## About
 
 EA shut down FIFA 13's online services, and Ultimate Team went with them.
