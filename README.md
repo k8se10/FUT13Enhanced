@@ -12,6 +12,9 @@
 
 </div>
 
+> [!NOTE]
+> **The break is over (2026-12-14).** Development has returned to normal.
+
 ## About
 
 EA shut down FIFA 13's online services, and Ultimate Team went with them.

@@ -181,4 +181,4 @@
 42. **How chemistry changes a player in a match is recorded** (`re_notes/career_mode.md` §5.10): each player's chemistry (0–100) is averaged with his morale into one factor, and each of the 33 attributes moves along its own tuning curve. Who sets a player's chemistry before a normal match is still being traced.
 43. **The players the AI runs are called AI Players** (README roadmap, `re_notes/known_issues.md` #10), not bots: they play the role of a player and take part like any other player. The one difference stays: an AI Player never gets anything free.
 44. **A test list for the next game session** (`re_notes/test_list.md`): how to install the new DLL, then what to check, in order: getting in, the transfer market's sellers, names and dates, packs, club items, and matches.
-45. **The README's development hiatus notice is removed:** the break is over.
+45. **The README's hiatus notice now says the break is over** and development has returned to normal.
